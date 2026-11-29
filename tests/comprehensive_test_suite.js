@@ -5305,6 +5305,23 @@ runTest('WISH-083', 'Component catalog is a template, right rail exposes IEC qui
   }
 });
 
+runTest('WISH-084', 'Properties panel is docked left of the canvas with left-docked resize behavior', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const toolRailPos = html.indexOf('<nav id="tool-rail"');
+  const inspectorPos = html.indexOf('<aside id="inspector">');
+  const canvasPos = html.indexOf('<main id="canvas-container">');
+  const componentRailPos = html.indexOf('<aside id="sidebar-right"');
+
+  assertEqual(toolRailPos > -1 && inspectorPos > toolRailPos, true, 'Inspector follows the left tool rail');
+  assertEqual(canvasPos > inspectorPos && componentRailPos > canvasPos, true, 'Inspector docks left of the canvas and the component rail stays right');
+
+  assertEqual(/#inspector\s*\{[\s\S]{0,400}?border-right:\s*1px solid var\(--border-dim\)/.test(html), true, 'Left-docked inspector separates from the canvas on its right edge');
+  assertEqual(/#inspector\.collapsed\s*\{[\s\S]{0,200}?border-right:\s*none/.test(html), true, 'Collapsed inspector removes the right border');
+  assertEqual(/#inspector-resizer\s*\{[\s\S]{0,300}?right:\s*-3px/.test(html), true, 'Inspector resizer sits on the right edge');
+  assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*12px/.test(html), true, 'Expand button appears at the left edge of the canvas');
+  assertEqual(html.includes('const dx = e.clientX - startX;'), true, 'Dragging the left inspector resizer right increases its width');
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

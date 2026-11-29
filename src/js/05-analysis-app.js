@@ -8071,7 +8071,7 @@
 
         window.addEventListener('mousemove', (e) => {
           if (!isResizing) return;
-          const dx = startX - e.clientX;
+          const dx = e.clientX - startX;
           const maxW = Math.max(200, window.innerWidth * 0.55);
           const newW = Math.max(140, Math.min(maxW, startW + dx));
           inspector.style.width = `${Math.round(newW)}px`;
