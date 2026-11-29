@@ -603,3 +603,14 @@ commits.
 - **Prompt:**
 
 > Implement GitHub issue #5: Gate Preview on Canvas (hover outline of component being placed).
+
+---
+
+## 2026-11-29 — Editable simulator in simulation mode
+
+- **Author:** nicode
+- **Branch:** `feat/issues-3-4-5`
+- **Related:** GitHub issue #3
+- **Prompt:**
+
+> Implement GitHub issue #3: Editable Simulator while in Simulation mode. Gates and wiring should be editable even in sim mode. Edit/Simulate should have good icons using default icon provider (Tabler icons).

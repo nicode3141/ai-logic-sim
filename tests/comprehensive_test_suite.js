@@ -2330,7 +2330,7 @@ runTest('WISH-045', 'Component palette is dimmed and locked in simulation mode',
   assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar is not sim-locked in edit mode');
   app.engine.mode = 'sim';
   app.updateHUDAndToolbar();
-  assertEqual(sidebar.classList.contains('sim-locked'), true, 'Sidebar is sim-locked in sim mode');
+  assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar is not sim-locked in sim mode (editable)');
   const html = require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
   assertEqual(/#sidebar\.sim-locked\s*\{[^}]*opacity:\s*0\.55/.test(html), true, 'Locked sidebar is dimmed');
 });

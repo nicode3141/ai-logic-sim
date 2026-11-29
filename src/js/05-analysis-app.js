@@ -2642,7 +2642,6 @@
       }
 
       undo(targetTab = null) {
-        if (this.engine.mode === 'sim') return;
         const tab = this.resolveHistoryTab(targetTab);
         if (!tab) return;
         this.commitHistory(tab);
@@ -2660,7 +2659,6 @@
       }
 
       redo(targetTab = null) {
-        if (this.engine.mode === 'sim') return;
         const tab = this.resolveHistoryTab(targetTab);
         if (!tab) return;
         if (this.commitHistory(tab)) return; // a fresh edit invalidated the redo stack
@@ -3367,7 +3365,6 @@
       }
 
       pasteClipboard() {
-        if (this.engine.mode === 'sim') return;
         if (!this.clipboard || !this.clipboard.components || this.clipboard.components.length === 0) {
           return;
         }
@@ -3623,9 +3620,7 @@
         btnSim.className = 'mode-btn' + (isSim ? ' active-sim' : '');
 
         const sidebar = document.getElementById('sidebar');
-        sidebar.classList.toggle('sim-locked', isSim);
         const toolRail = document.getElementById('tool-rail');
-        if (toolRail) toolRail.classList.toggle('sim-locked', isSim);
         if (isSim && this.pendingPlacement) this.cancelPlacement();
         const alignSplit = document.getElementById('align-split');
         if (alignSplit) alignSplit.classList.toggle('sim-locked', isSim);
@@ -4109,7 +4104,7 @@
       }
 
       armPlacement(type) {
-        if (!type || this.engine.mode === 'sim') return;
+        if (!type) return;
         this.pendingPlacement = { type };
         this.setActiveRailTool('place');
         this.refreshPlacementUi();
@@ -4698,7 +4693,7 @@
           this._paletteDragRafId = null;
           const coords = this._pendingPaletteDragCoords;
           const type = this._paletteDragType;
-          if (!coords || !type || (this.engine && this.engine.mode === 'sim')) return;
+          if (!coords || !type) return;
           const target = this._getPaletteCanvasTargetAt(coords.clientX, coords.clientY);
           if (target && target.tab && target.renderer) {
             if (this._paletteGhostOverlayEl) this._paletteGhostOverlayEl.style.display = 'none';
@@ -4745,7 +4740,7 @@
               if (typeof this.syncPaletteDelayUi === 'function') this.syncPaletteDelayUi();
             }
           }
-          if (e.button !== 0 || (this.engine && this.engine.mode === 'sim')) return;
+          if (e.button !== 0) return;
           if (typeof e.preventDefault === 'function') e.preventDefault();
           if (type) {
             this._mousePaletteDrag = {
@@ -4759,10 +4754,6 @@
           }
         });
         item.addEventListener('dragstart', (e) => {
-          if (this.engine.mode === 'sim') {
-            e.preventDefault();
-            return;
-          }
           this.startPaletteDrag(e, item.dataset.type);
         });
         item.addEventListener('dragend', () => this.clearPaletteDragGhost());
@@ -4901,10 +4892,6 @@
           window.addEventListener('mousemove', (e) => {
             const md = this._mousePaletteDrag;
             if (!md) return;
-            if (this.engine && this.engine.mode === 'sim') {
-              this.clearPaletteDragGhost();
-              return;
-            }
             md.clientX = e.clientX;
             md.clientY = e.clientY;
             if (!md.started) {
@@ -4922,7 +4909,7 @@
             const target = this._getPaletteCanvasTargetAt(e.clientX, e.clientY);
             const dragType = md.type;
             this.clearPaletteDragGhost();
-            if (target && target.tab && target.renderer && (!this.engine || this.engine.mode !== 'sim')) {
+            if (target && target.tab && target.renderer) {
               this.dropPaletteTypeAt(target.canvas, () => target.tab, () => target.renderer, dragType, e.clientX, e.clientY);
             }
           });
@@ -4930,7 +4917,7 @@
             if (this._mousePaletteDrag || this._paletteDragType) this.clearPaletteDragGhost();
           });
           window.addEventListener('dragover', (e) => {
-            if (!this._paletteDragType || (this.engine && this.engine.mode === 'sim')) return;
+            if (!this._paletteDragType) return;
             const target = e.target;
             const onCanvas = target === this.gridCanvas || target === this.gridCanvasRight;
             if (onCanvas) {
@@ -4962,13 +4949,11 @@
           this.bindPaletteItemDrag(item);
 
           item.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             const type = item.dataset.type;
             if (type) this.armPlacement(type);
           });
 
           item.addEventListener('dblclick', () => {
-            if (this.engine.mode === 'sim') return;
             const type = item.dataset.type;
             if (type.startsWith('MODULE:')) {
               const rect = this.gridCanvas.getBoundingClientRect();
@@ -5037,7 +5022,6 @@
       attachPaletteDrop(canvas, getTargetTab, getRenderer) {
         if (!canvas) return;
         canvas.addEventListener('dragover', (e) => {
-          if (this.engine.mode === 'sim') return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
           if (this._paletteGhostOverlayEl) this._paletteGhostOverlayEl.style.display = 'none';
@@ -5063,7 +5047,6 @@
         });
 
         canvas.addEventListener('drop', (e) => {
-          if (this.engine.mode === 'sim') return;
           e.preventDefault();
           const type = (e.dataTransfer && typeof e.dataTransfer.getData === 'function' ? e.dataTransfer.getData('text/plain') : '') || this._paletteDragType;
           this.clearPaletteDragGhost();
@@ -5316,7 +5299,7 @@
             return;
           }
 
-          if (e.altKey && this.engine.mode === 'edit') {
+          if (e.altKey) {
             const pinHit = this.renderer.findPinAt(world.x, world.y, 10);
             if (pinHit) {
               const comp = this.circuit.getComponent(pinHit.compId);
@@ -5346,50 +5329,7 @@
             this._probeClickPending = { probeId: hitProbe.id, wasSelected, inBadge, clientX: e.clientX || 0, clientY: e.clientY || 0 };
             this.selectItem(null, null, hitProbe.id);
             this.highlightInspector();
-            if (this.engine.mode === 'edit') {
-              this.draggingProbe = hitProbe;
-            }
-            return;
-          }
-
-          if (this.engine.mode === 'sim') {
-            const clickedComp = this.renderer.findComponentAt(world.x, world.y);
-            if (clickedComp) {
-              if (clickedComp.type === 'SWITCH') {
-                clickedComp.state.value = clickedComp.state.value === 1 ? 0 : 1;
-                clickedComp.outputs[0].value = clickedComp.state.value;
-                clickedComp.nextOutputs[0] = clickedComp.state.value;
-                this.circuit.updateWireLevelsFromDrivers();
-                this.circuit.settleZeroDelayGates();
-                this.selectItem(clickedComp.id, null);
-                this.refreshAll();
-                return;
-              }
-              if (clickedComp.type === 'BUTTON') {
-                clickedComp.state.pressed = 1;
-                clickedComp.outputs[0].value = 1;
-                clickedComp.nextOutputs[0] = 1;
-                this.activeButtonComp = clickedComp;
-                this.circuit.updateWireLevelsFromDrivers();
-                this.circuit.settleZeroDelayGates();
-                this.selectItem(clickedComp.id, null);
-                this.refreshAll();
-                return;
-              }
-              this.selectItem(clickedComp.id, null);
-              return;
-            }
-            const clickedWire = this.renderer.findWireAt(world.x, world.y);
-            if (clickedWire) {
-              const forkWireIds = this.renderer.getForkWireIdsAt(world.x, world.y, clickedWire);
-              if (forkWireIds.length > 1) {
-                this.selectMulti([], forkWireIds);
-              } else {
-                this.selectItem(null, clickedWire.id);
-              }
-              return;
-            }
-            this.selectItem(null, null);
+            this.draggingProbe = hitProbe;
             return;
           }
 
@@ -5454,7 +5394,7 @@
             return;
           }
 
-          if (this.engine.mode === 'edit') {
+          {
             const hitJunction = (!e.shiftKey && !e.ctrlKey) ? this.renderer.findJunctionAt(world.x, world.y, 7) : null;
             if (hitJunction) {
               this.pushHistory(this.getActiveTab());
@@ -5494,7 +5434,7 @@
             }
           }
 
-          if (this.engine.mode === 'edit' && !e.shiftKey && !e.ctrlKey && (this.renderer.selectedWireIds.size > 0 || this.renderer.selectedWireId)) {
+          if (!e.shiftKey && !e.ctrlKey && (this.renderer.selectedWireIds.size > 0 || this.renderer.selectedWireId)) {
             const isWireSelected = (wid) => this.renderer.selectedWireIds.has(wid) || this.renderer.selectedWireId === wid;
             const hasMultiCompSel = this.renderer.selectedCompIds && this.renderer.selectedCompIds.size > 0;
             if (!hasMultiCompSel) {
@@ -5768,7 +5708,7 @@
             return;
           }
 
-          if (this.draggingJunction && this.engine.mode === 'edit') {
+          if (this.draggingJunction) {
             const nx = Math.max(-5000, Math.min(5000, Math.round(world.x / GRID_SIZE) * GRID_SIZE));
             const ny = Math.max(-5000, Math.min(5000, Math.round(world.y / GRID_SIZE) * GRID_SIZE));
             this.applyJunctionDragPosition(this.draggingJunction, nx, ny);
@@ -5781,7 +5721,7 @@
             return;
           }
 
-          if (this.draggingTerminus && this.engine.mode === 'edit') {
+          if (this.draggingTerminus) {
             const dragTerm = this.draggingTerminus;
             const wire = dragTerm.wire;
 
@@ -5813,7 +5753,7 @@
             return;
           }
 
-          if (this.draggingWaypoint && this.engine.mode === 'edit') {
+          if (this.draggingWaypoint) {
             const wpWire = this.draggingWaypoint.wire;
             const idx = this.draggingWaypoint.index;
             const nx = Math.round(world.x / GRID_SIZE) * GRID_SIZE;
@@ -5828,7 +5768,7 @@
             return;
           }
 
-          if (this.draggingSegment && this.engine.mode === 'edit') {
+          if (this.draggingSegment) {
             const dragSeg = this.draggingSegment;
             const { wire, isHorizontal, isVertical } = dragSeg;
             const p1 = dragSeg.p1 || (wire.waypoints && wire.waypoints[0]) || { x: 0, y: 0 };
@@ -6011,7 +5951,7 @@
             return;
           }
 
-          if (this.draggingProbe && this.engine.mode === 'edit') {
+          if (this.draggingProbe) {
             const wire = this.circuit.getWire(this.draggingProbe.wireId);
             if (wire) {
               const pts = this.renderer.getWirePolyline(wire);
@@ -6021,7 +5961,7 @@
             return;
           }
 
-          if (this.draggingComp && this.engine.mode === 'edit') {
+          if (this.draggingComp) {
             if (this.compMouseDownPos && !this.compMouseDownPos.hasMoved) {
               const minDragPx = (this.allowEditModeInteraction && this.draggingComp.type === 'BUTTON') ? 16 : 6;
               if (Number.isFinite(e.clientX) && Number.isFinite(e.clientY) &&
@@ -6058,11 +5998,11 @@
             const rawPin = !probe ? this.renderer.findPinAt(world.x, world.y, 8) : null;
             const isOccupiedInput = rawPin && !rawPin.isOutput && Boolean(this.circuit.getWireToInput(rawPin.compId, rawPin.pinIndex));
             const pin = (!this.renderer.activeWireDrag && isOccupiedInput) ? null : rawPin;
-            const hitJunction = (!probe && !pin && this.engine.mode === 'edit') ? this.renderer.findJunctionAt(world.x, world.y, 7) : null;
-            const hitTerminus = (!probe && !pin && !hitJunction && this.engine.mode === 'edit') ? this.renderer.findOpenTerminusAt(world.x, world.y, 12) : null;
-            const hitWp = (!probe && !pin && !hitJunction && !hitTerminus && this.engine.mode === 'edit') ? this.renderer.findWaypointAt(world.x, world.y, 9) : null;
-            const hitMid = (!probe && !pin && !hitJunction && !hitTerminus && !hitWp && this.engine.mode === 'edit') ? this.renderer.findMidpointHandleAt(world.x, world.y, 8) : null;
-            const hitSeg = (!probe && !pin && !hitJunction && !hitTerminus && !hitWp && !hitMid && this.engine.mode === 'edit') ? this.renderer.findWireSegmentAt(world.x, world.y, 6) : null;
+            const hitJunction = (!probe && !pin) ? this.renderer.findJunctionAt(world.x, world.y, 7) : null;
+            const hitTerminus = (!probe && !pin && !hitJunction) ? this.renderer.findOpenTerminusAt(world.x, world.y, 12) : null;
+            const hitWp = (!probe && !pin && !hitJunction && !hitTerminus) ? this.renderer.findWaypointAt(world.x, world.y, 9) : null;
+            const hitMid = (!probe && !pin && !hitJunction && !hitTerminus && !hitWp) ? this.renderer.findMidpointHandleAt(world.x, world.y, 8) : null;
+            const hitSeg = (!probe && !pin && !hitJunction && !hitTerminus && !hitWp && !hitMid) ? this.renderer.findWireSegmentAt(world.x, world.y, 6) : null;
             const wire = (!probe && !pin && !hitJunction && !hitTerminus && !hitWp && !hitMid && !hitSeg) ? this.renderer.findWireAt(world.x, world.y) : null;
 
             const prevProbe = this.renderer.hoveredProbeId;
@@ -6087,7 +6027,7 @@
               canvas.style.cursor = 'grab';
             } else if (probe) {
               canvas.style.cursor = 'pointer';
-            } else if (pin && this.engine.mode === 'edit') {
+            } else if (pin) {
               canvas.style.cursor = 'crosshair';
             } else if (hitJunction) {
               canvas.style.cursor = 'grab';
@@ -6099,13 +6039,13 @@
               canvas.style.cursor = 'pointer';
             } else if (hitSeg) {
               canvas.style.cursor = hitSeg.isHorizontal ? 'row-resize' : 'col-resize';
-            } else if (wire && this.engine.mode === 'edit') {
+            } else if (wire) {
               canvas.style.cursor = 'pointer';
             } else {
               const comp = this.renderer.findComponentAt(world.x, world.y);
               if (comp && this.engine.mode === 'sim' && (comp.type === 'SWITCH' || comp.type === 'BUTTON')) {
                 canvas.style.cursor = 'pointer';
-              } else if (comp && this.engine.mode === 'edit') {
+              } else if (comp) {
                 canvas.style.cursor = 'grab';
               } else {
                 canvas.style.cursor = 'default';
@@ -6490,50 +6430,6 @@
             return;
           }
 
-          if (this.engine.mode === 'sim') {
-            const clickedComp = this.rendererRight.findComponentAt(world.x, world.y);
-            if (clickedComp) {
-              if (clickedComp.type === 'SWITCH') {
-                clickedComp.state.value = clickedComp.state.value === 1 ? 0 : 1;
-                clickedComp.outputs[0].value = clickedComp.state.value;
-                clickedComp.nextOutputs[0] = clickedComp.state.value;
-                rTab.circuit.updateWireLevelsFromDrivers();
-                if (typeof rTab.circuit.settleZeroDelayGates === 'function') rTab.circuit.settleZeroDelayGates(false);
-                this.rendererRight.render();
-                return;
-              }
-              if (clickedComp.type === 'BUTTON') {
-                clickedComp.state.pressed = 1;
-                clickedComp.outputs[0].value = 1;
-                clickedComp.nextOutputs[0] = 1;
-                activeButtonCompRight = clickedComp;
-                rTab.circuit.updateWireLevelsFromDrivers();
-                if (typeof rTab.circuit.settleZeroDelayGates === 'function') rTab.circuit.settleZeroDelayGates(false);
-                this.rendererRight.render();
-                return;
-              }
-              this.rendererRight.selectedCompId = clickedComp.id;
-              this.rendererRight.render();
-              return;
-            }
-            const clickedWire = this.rendererRight.findWireAt(world.x, world.y);
-            if (clickedWire) {
-              const forkWireIds = this.rendererRight.getForkWireIdsAt(world.x, world.y, clickedWire);
-              if (forkWireIds.length > 1) {
-                this.rendererRight.selectedWireIds = new Set(forkWireIds);
-                this.rendererRight._primaryWireId = null;
-              } else {
-                this.rendererRight.selectedWireId = clickedWire.id;
-              }
-              this.rendererRight.render();
-              return;
-            }
-            this.rendererRight.selectedCompId = null;
-            this.rendererRight.selectedWireId = null;
-            this.rendererRight.render();
-            return;
-          }
-
           const hitComp = this.rendererRight.findComponentAt(world.x, world.y);
           if (hitComp) {
             this.rendererRight.selectedCompId = hitComp.id;
@@ -6681,7 +6577,7 @@
 
         canvas.addEventListener('dblclick', (e) => {
           const rTab = this.getRightTab();
-          if (!rTab || this.engine.mode === 'sim') return;
+          if (!rTab) return;
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -6731,7 +6627,7 @@
             return;
           }
 
-          const hitTerminus = this.engine.mode === 'edit' ? this.renderer.findOpenTerminusAt(world.x, world.y, 12) : null;
+          const hitTerminus = this.renderer.findOpenTerminusAt(world.x, world.y, 12);
           if (hitTerminus) {
             this.selectItem(null, hitTerminus.wire.id);
             this.highlightInspector();
@@ -6739,7 +6635,7 @@
             return;
           }
 
-          const hitWp = this.engine.mode === 'edit' ? this.renderer.findWaypointAt(world.x, world.y, 10) : null;
+          const hitWp = this.renderer.findWaypointAt(world.x, world.y, 10);
           if (hitWp) {
             this.selectItem(null, hitWp.wire.id);
             this.highlightInspector();
@@ -6828,7 +6724,6 @@
         delWireItem.className = 'ctx-item danger';
         delWireItem.innerHTML = `<span>${ICONS.trash}</span> <span>Ganze Leitung löschen</span>`;
         delWireItem.addEventListener('click', () => {
-          if (this.engine.mode === 'sim') return;
           this.circuit.removeWire(hitWp.wire.id, this.ringBuffer);
           this.selectItem(null, null);
           this.commitHistory(this.getActiveTab());
@@ -6846,7 +6741,6 @@
         cleanBendsWire.className = 'ctx-item';
         cleanBendsWire.innerHTML = `<span>${ICONS.autoRoute}</span> <span>Begradigen</span>`;
         cleanBendsWire.addEventListener('click', () => {
-          if (this.engine.mode === 'sim') return;
           this.cleanWireWaypoints(hitWp.wire);
           this.commitHistory(this.getActiveTab());
           this.refreshAll();
@@ -6915,7 +6809,7 @@
           });
           menu.appendChild(openInspect);
 
-          if (selComps.size >= 2 && this.engine.mode === 'edit') {
+          if (selComps.size >= 2) {
             const addAction = (icon, text, fn) => {
               const item = document.createElement('div');
               item.className = 'ctx-item';
@@ -6929,7 +6823,7 @@
             addAction(ICONS.autoLayout, 'Alles anordnen (A)', () => this.runAlignAction('all'));
           }
 
-          if (selComps.size >= 1 && this.engine.mode === 'edit') {
+          if (selComps.size >= 1) {
             const saveModule = document.createElement('div');
             saveModule.className = 'ctx-item';
             saveModule.innerHTML = `<span>${ICONS.copy}</span> <span>Als eigenes Modul speichern…</span>`;
@@ -6948,7 +6842,6 @@
           dupItem.className = 'ctx-item';
           dupItem.innerHTML = `<span>${ICONS.copy}</span> <span>Auswahl duplizieren (Strg+D)</span>`;
           dupItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.duplicateSelection();
             this.highlightInspector();
             this.refreshAll();
@@ -6960,7 +6853,6 @@
           delItem.className = 'ctx-item danger ctx-danger-btn';
           delItem.innerHTML = `<span>${ICONS.trash}</span> <span>Auswahl löschen (Entf)</span>`;
           delItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             const wireIds = Array.from(selWires);
             const compIds = Array.from(selComps);
             wireIds.forEach(wid => this.circuit.removeWire(wid, this.ringBuffer));
@@ -6998,7 +6890,6 @@
             invOutItem.className = 'ctx-item';
             invOutItem.innerHTML = `<span>${isOutInv ? ICONS.check : ICONS.circle}</span> <span>Ausgang invertieren (○)</span>`;
             invOutItem.addEventListener('click', () => {
-              if (this.engine.mode === 'sim') return;
               comp.params.invertedOutput = !isOutInv;
               this.circuit.syncImmediateWireLevels();
               this.inspector.render(comp.id, null);
@@ -7025,7 +6916,6 @@
               chip.textContent = `○ ${pinLabel}`;
               chip.title = `Eingang ${pinLabel} ${isInv ? 'ent-negieren' : 'negieren'}`;
               chip.addEventListener('click', () => {
-                if (this.engine.mode === 'sim') return;
                 if (!Array.isArray(comp.params.invertedInputs)) {
                   comp.params.invertedInputs = new Array(comp.inputs.length).fill(false);
                 }
@@ -7053,7 +6943,6 @@
               chip.className = 'ctx-chip' + (comp.params.numInputs === cnt ? ' active' : '');
               chip.textContent = `${cnt}`;
               chip.addEventListener('click', () => {
-                if (this.engine.mode === 'sim') return;
                 this.circuit.updateGateInputCount(comp.id, cnt);
                 this.inspector.render(comp.id, null);
                 this.refreshAll();
@@ -7158,7 +7047,6 @@
           dupItem.className = 'ctx-item';
           dupItem.innerHTML = `<span>${ICONS.copy}</span> <span>Bauteil duplizieren</span>`;
           dupItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             const newComp = this.circuit.addComponent(
               comp.type,
               comp.x + 40,
@@ -7180,7 +7068,6 @@
           delItem.className = 'ctx-item danger ctx-danger-btn';
           delItem.innerHTML = `<span>${ICONS.trash}</span> <span>Bauteil löschen</span>`;
           delItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.circuit.removeComponent(comp.id, this.ringBuffer);
             this.selectItem(null, null);
             this.refreshAll();
@@ -7221,7 +7108,6 @@
           delWire.className = 'ctx-item danger';
           delWire.innerHTML = `<span>${ICONS.trash}</span> <span>Leitung löschen</span>`;
           delWire.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.checkpointHistory();
             this.circuit.removeWire(wire.id, this.ringBuffer);
             this.selectItem(null, null);
@@ -7247,7 +7133,6 @@
           branchItem.className = 'ctx-item';
           branchItem.innerHTML = `<span>${ICONS.wire}</span> <span>Hier abzweigen</span>`;
           branchItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             const pts = this.renderer.getWirePolyline(wire);
             const proj = this.renderer.getClosestPointOnPolyline(pts, worldPos);
             const startX = proj ? Math.round(proj.x / GRID_SIZE) * GRID_SIZE : Math.round(worldPos.x / GRID_SIZE) * GRID_SIZE;
@@ -7280,7 +7165,6 @@
           } else {
             styleItem.innerHTML = `<span>${ICONS.autoRoute}</span> <span>Verlegungsart: ${isDiag ? 'Zu Rechtwinklig' : 'Zu Diagonal'}</span>`;
             styleItem.addEventListener('click', () => {
-              if (this.engine.mode === 'sim') return;
               this.checkpointHistory();
               wire.style = isDiag ? 'orthogonal' : 'diagonal';
               this.inspector.render(null, wire.id);
@@ -7294,7 +7178,6 @@
           addWpItem.className = 'ctx-item';
           addWpItem.innerHTML = `<span>${ICONS.plus}</span> <span>Eckpunkt hier hinzufügen</span>`;
           addWpItem.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.checkpointHistory();
             this.addWaypointToWire(wire, worldPos);
             this.inspector.render(null, wire.id);
@@ -7307,7 +7190,6 @@
           cleanBendsWire.className = 'ctx-item';
           cleanBendsWire.innerHTML = `<span>${ICONS.autoRoute}</span> <span>Begradigen</span>`;
           cleanBendsWire.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.checkpointHistory();
             this.cleanWireWaypoints(wire);
             this.inspector.render(null, wire.id);
@@ -7321,7 +7203,6 @@
           autoRouteWire.className = 'ctx-item';
           autoRouteWire.innerHTML = `<span>${ICONS.autoRoute}</span> <span>Neu verlegen (Auto)</span>`;
           autoRouteWire.addEventListener('click', () => {
-            if (this.engine.mode === 'sim') return;
             this.checkpointHistory();
             wire.waypoints = [];
             wire.channelOffset = 0;
@@ -7352,7 +7233,6 @@
             chip.className = 'ctx-chip';
             chip.textContent = gt;
             chip.addEventListener('click', () => {
-              if (this.engine.mode === 'sim') return;
               const c = this.circuit.addComponent(gt, worldPos.x - 30, worldPos.y - 20, this.getDefaultParamsForNewComponent(gt));
               this.selectItem(c.id, null);
               this.highlightInspector();
@@ -7381,7 +7261,6 @@
             chip.className = 'ctx-chip';
             chip.textContent = item.l;
             chip.addEventListener('click', () => {
-              if (this.engine.mode === 'sim') return;
               const c = this.circuit.addComponent(item.t, worldPos.x - 30, worldPos.y - 20, this.getDefaultParamsForNewComponent(item.t));
               this.selectItem(c.id, null);
               this.highlightInspector();
@@ -7974,7 +7853,7 @@
             }
             e.preventDefault();
           } else if (e.key === 'Delete' || e.key === 'Backspace') {
-            if (this.engine.mode === 'edit') {
+            if (true) {
               if (this.renderer.hoveredWaypoint) {
                 const { wire, index, waypointIndex } = this.renderer.hoveredWaypoint;
                 const wpIdx = waypointIndex !== undefined ? waypointIndex : (index || 0);
@@ -9861,7 +9740,6 @@
           this.bindPaletteItemDrag(item);
           item.addEventListener('dblclick', (e) => {
             if (e.target.closest('.palette-module-del')) return;
-            if (this.engine.mode === 'sim') return;
             const rect = this.gridCanvas.getBoundingClientRect();
             const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
             const tab = this.getActiveTab();
@@ -10075,7 +9953,7 @@
           const targetY = Math.max(-5000, Math.min(5000, Math.round((Number.isFinite(rawY) ? rawY : 0) / GRID_SIZE) * GRID_SIZE));
 
           let movedComp = null;
-          if (this.engine.mode === 'edit' && this.renderer.selectedCompId) {
+          if (this.renderer.selectedCompId) {
             const comp = this.circuit.getComponent(this.renderer.selectedCompId);
             if (comp) {
               const clampedX = Math.max(-5000, Math.min(5000 - (comp.width || 80), targetX));
