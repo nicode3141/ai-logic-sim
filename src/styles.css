@@ -1055,7 +1055,7 @@
     }
 
     #grid-canvas.placement-active, #grid-canvas-right.placement-active {
-      cursor: crosshair !important;
+      cursor: pointer !important;
     }
 
     .shortcut-list {
@@ -1167,7 +1167,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      cursor: grab;
+      cursor: pointer;
       transition: background 0.1s ease, border-color 0.1s ease;
       position: relative;
       overflow: hidden;
@@ -1181,7 +1181,7 @@
     }
 
     .palette-item:active {
-      cursor: grabbing;
+      cursor: pointer;
     }
 
     .palette-icon {
