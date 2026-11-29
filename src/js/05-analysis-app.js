@@ -1697,6 +1697,7 @@
         this.allowEditModeInteraction = true;
         this.uiScale = 1;
         this.paletteView = 'labels';     // 'labels' | 'preview' (drawn component thumbnails)
+        this.libraryCategory = 'all';
         this.smartWires = true;          // re-route automatic wires when components move
         this.layoutSpacing = 'normal';   // 'compact' | 'normal' | 'wide'
         this.layoutInputs = 'auto';      // 'auto' (best of both) | 'left' | 'near'
@@ -1722,6 +1723,7 @@
 
         this.currentTruthTableData = null;
 
+        this.renderComponentLibrary();
         hydrateTablerIcons(document);
 
         this.initMenubarEvents();
@@ -3585,6 +3587,11 @@
         if (iconBUF)  iconBUF.innerHTML  = getGateSvgForNorm('BUFFER', norm);
         if (iconTRI)  iconTRI.innerHTML  = getGateSvgForNorm('TRI_STATE', norm);
         if (iconMAJ)  iconMAJ.innerHTML  = getGateSvgForNorm('MAJORITY', norm);
+
+        ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR'].forEach((type) => {
+          const quick = document.getElementById(`quick-icon-${type}`);
+          if (quick) quick.innerHTML = getGateSvgForNorm(type, 'DIN_EN_60617');
+        });
       }
 
       refreshAll() {
@@ -3620,7 +3627,6 @@
         btnEdit.className = 'mode-btn' + (!isSim ? ' active-edit' : '');
         btnSim.className = 'mode-btn' + (isSim ? ' active-sim' : '');
 
-        const sidebar = document.getElementById('sidebar');
         const toolRail = document.getElementById('tool-rail');
         if (isSim && this.pendingPlacement) this.cancelPlacement();
         const alignSplit = document.getElementById('align-split');
@@ -4016,8 +4022,7 @@
           },
           'rail-place': () => {
             this.setActiveRailTool('place');
-            const search = document.getElementById('palette-search-input');
-            if (search && typeof search.focus === 'function') search.focus();
+            focusPaletteSearch();
           },
           'rail-wire': () => {
             this.setActiveRailTool('wire');
@@ -4068,6 +4073,97 @@
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        document.querySelectorAll('#sidebar-right .right-tool-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-action') === name);
+        });
+      }
+
+      renderComponentLibrary() {
+        const template = document.getElementById('component-library-template');
+        const mount = document.getElementById('component-library-content');
+        if (!template || !mount || mount.childElementCount > 0) return;
+        const source = template.content || (template.innerHTML ? template : null);
+        if (!source) return;
+        mount.appendChild(typeof source.cloneNode === 'function' ? source.cloneNode(true) : source);
+        const delay = document.querySelector('#component-library-content .palette-delay-bar');
+        const slot = document.getElementById('library-delay-slot');
+        if (delay && slot) slot.appendChild(delay);
+        this.refreshLibraryCategoryRail();
+      }
+
+      refreshLibraryCategoryRail() {
+        const rail = document.getElementById('library-category-rail');
+        if (!rail || typeof document.createElement !== 'function') return;
+        rail.innerHTML = '';
+        const categories = Array.from(document.querySelectorAll('#component-library-content .palette-category'));
+        const makeButton = (key, label, count) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'library-cat-btn' + (key === (this.libraryCategory || 'all') ? ' active' : '');
+          if (btn.dataset) btn.dataset.libraryCategory = key;
+          else if (typeof btn.setAttribute === 'function') btn.setAttribute('data-library-category', key);
+          btn.textContent = label;
+          if (Number.isFinite(count)) {
+            const badge = document.createElement('span');
+            badge.className = 'library-cat-count';
+            badge.textContent = String(count);
+            btn.appendChild(badge);
+          }
+          btn.addEventListener('click', () => this.setLibraryCategory(key));
+          rail.appendChild(btn);
+        };
+        const total = categories.reduce((n, cat) => n + cat.querySelectorAll('.palette-item').length, 0);
+        makeButton('all', I18N.t('palette.category.all'), total);
+        categories.forEach(cat => {
+          const key = cat.dataset && cat.dataset.category ? cat.dataset.category : '';
+          if (!key || key === 'custom') return;
+          const title = cat.querySelector('.category-title');
+          const label = title ? (title.textContent || I18N.t(`palette.cat.${key}`)) : I18N.t(`palette.cat.${key}`);
+          makeButton(key, label, cat.querySelectorAll('.palette-item').length);
+        });
+        const custom = document.getElementById('palette-category-modules');
+        if (custom) makeButton('custom', I18N.t('palette.category.custom'), custom.querySelectorAll('.palette-item').length);
+      }
+
+      setLibraryCategory(key) {
+        this.libraryCategory = key || 'all';
+        const rail = document.getElementById('library-category-rail');
+        if (rail && typeof rail.querySelectorAll === 'function') {
+          rail.querySelectorAll('.library-cat-btn').forEach(btn => {
+            let key;
+            if (btn.dataset) key = btn.dataset.libraryCategory;
+            else if (typeof btn.getAttribute === 'function') key = btn.getAttribute('data-library-category');
+            btn.classList.toggle('active', key === this.libraryCategory);
+          });
+        }
+        if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
+      }
+
+      applyLibraryFilters() {
+        const input = document.getElementById('palette-search-input');
+        const clear = document.getElementById('palette-search-clear');
+        const q = (input && typeof input.value === 'string' ? input.value : '').trim().toLowerCase();
+        const active = this.libraryCategory || 'all';
+        let any = false;
+        let revealed = false;
+        document.querySelectorAll('#component-library-content .palette-category').forEach(cat => {
+          let visible = 0;
+          cat.querySelectorAll('.palette-item').forEach(item => {
+            const hay = `${item.textContent || ''} ${item.getAttribute('title') || ''} ${item.getAttribute('data-type') || ''}`.toLowerCase();
+            const match = (!q || hay.includes(q)) && (active === 'all' || cat.dataset.category === active);
+            item.classList.toggle('is-hidden', !match);
+            if (match) visible++;
+          });
+          const categoryVisible = visible > 0;
+          cat.classList.toggle('is-hidden', !categoryVisible);
+          if (q && categoryVisible && cat.classList.contains('collapsed')) revealed = true;
+          if (q && categoryVisible) cat.classList.remove('collapsed');
+          if (categoryVisible) any = true;
+        });
+        const empty = document.getElementById('palette-empty');
+        if (empty) empty.style.display = any ? 'none' : 'block';
+        if (clear) clear.style.display = q ? 'block' : 'none';
+        if (revealed && this.paletteView === 'preview') this.renderPalettePreviews();
       }
 
       initPlacementEvents() {
@@ -4085,27 +4181,6 @@
       }
 
       initMoreGatesDialog() {
-        const grids = [
-          document.getElementById('more-gates-grid'),
-          document.getElementById('gate-dialog-grid'),
-          document.getElementById('gate-picker-grid'),
-          document.getElementById('component-dialog-grid')
-        ].filter(Boolean);
-        grids.forEach((grid) => {
-          if (grid.childElementCount > 0) return;
-          document.querySelectorAll('#sidebar .palette-item[data-type]').forEach((item) => {
-            const clone = item.cloneNode(true);
-            clone.addEventListener('click', () => {
-              const type = clone.dataset && clone.dataset.type;
-              if (type) {
-                this.armPlacement(type);
-                this.closeMoreGatesDialog();
-              }
-            });
-            grid.appendChild(clone);
-          });
-        });
-
         document.querySelectorAll('[data-open-more-gates]').forEach((btn) => {
           btn.addEventListener('click', () => this.openMoreGatesDialog());
         });
@@ -4118,21 +4193,17 @@
         const backdrop = document.getElementById('modal-backdrop');
         const modal = document.getElementById('more-gates-modal');
         if (backdrop) backdrop.style.display = 'flex';
-        if (modal) modal.style.display = 'block';
-        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = 'block';
-        });
-        if (typeof this.renderPalettePreviews === 'function') this.renderPalettePreviews();
+        if (modal) {
+          modal.style.display = 'flex';
+          this.refreshLibraryCategoryRail();
+          if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
+        }
+        if (this.paletteView === 'preview' && typeof this.renderPalettePreviews === 'function') this.renderPalettePreviews();
       }
 
       closeMoreGatesDialog() {
         const modal = document.getElementById('more-gates-modal');
         if (modal) modal.style.display = 'none';
-        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = 'none';
-        });
         const backdrop = document.getElementById('modal-backdrop');
         if (backdrop) backdrop.style.display = 'none';
       }
@@ -5009,11 +5080,14 @@
 
           item.addEventListener('click', () => {
             const type = item.dataset.type;
-            if (type) this.armPlacement(type);
+            if (!type) return;
+            this.armPlacement(type);
+            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
           });
 
           item.addEventListener('dblclick', () => {
             const type = item.dataset.type;
+            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
             if (type.startsWith('MODULE:')) {
               const rect = this.gridCanvas.getBoundingClientRect();
               const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
@@ -9343,8 +9417,8 @@
 
       setPaletteView(view, options = {}) {
         this.paletteView = view === 'preview' ? 'preview' : 'labels';
-        const sidebar = document.getElementById('sidebar');
-        if (sidebar) sidebar.classList.toggle('palette-preview', this.paletteView === 'preview');
+        const modal = document.getElementById('more-gates-modal');
+        if (modal) modal.classList.toggle('palette-preview', this.paletteView === 'preview');
         document.querySelectorAll('[data-palette-view]').forEach(btn => {
           const on = btn.getAttribute('data-palette-view') === this.paletteView;
           btn.classList.toggle('active', on);
@@ -9358,7 +9432,7 @@
       renderPalettePreviews() {
         if (!this.renderer || typeof document === 'undefined') return;
         const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 3);
-        document.querySelectorAll('#sidebar .palette-item[data-type], #more-gates-modal .palette-item[data-type], #gate-dialog .palette-item[data-type], #gate-picker-modal .palette-item[data-type], #component-dialog .palette-item[data-type]').forEach(item => {
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
           let canvas = item.querySelector('canvas.palette-preview-canvas');
           if (!canvas) {
             canvas = document.createElement('canvas');
@@ -9756,13 +9830,14 @@
 
       /** Palette category "Eigene Module": one entry per saved module (drag or double-click to place). */
       renderCustomModulePalette() {
-        const sidebar = document.getElementById('sidebar');
-        if (!sidebar) return;
+        const mount = document.getElementById('component-library-content');
+        if (!mount) return;
         let cat = document.getElementById('palette-category-modules');
         if (!cat) {
           cat = document.createElement('div');
           cat.className = 'palette-category';
           cat.id = 'palette-category-modules';
+          cat.dataset.category = 'custom';
           const title = document.createElement('div');
           title.className = 'category-title';
           title.textContent = 'Eigene Module';
@@ -9775,9 +9850,7 @@
           grid.id = 'palette-modules-grid';
           cat.appendChild(title);
           cat.appendChild(grid);
-          const anchor = document.getElementById('palette-empty');
-          if (anchor && anchor.parentNode === sidebar) anchor.insertAdjacentElement('afterend', cat);
-          else sidebar.insertBefore(cat, sidebar.children[2] || null);
+          mount.appendChild(cat);
         }
         const grid = document.getElementById('palette-modules-grid');
         grid.innerHTML = '';
@@ -9835,38 +9908,15 @@
           });
           grid.appendChild(item);
         }
+        this.refreshLibraryCategoryRail();
         if (this.paletteView === 'preview') this.renderPalettePreviews();
-        const q = document.getElementById('palette-search-input');
-        if (q && q.value && typeof q.dispatchEvent === 'function') q.dispatchEvent(new Event('input'));
+        if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
       }
 
       initPaletteSearchEvents() {
         const input = document.getElementById('palette-search-input');
         const clear = document.getElementById('palette-search-clear');
-        const apply = () => {
-          const q = (input && typeof input.value === 'string' ? input.value : '').trim().toLowerCase();
-          let any = false;
-          let revealed = false;
-          document.querySelectorAll('#sidebar .palette-category').forEach(cat => {
-            let visible = 0;
-            cat.querySelectorAll('.palette-item').forEach(item => {
-              const hay = `${item.textContent || ''} ${item.getAttribute('title') || ''} ${item.getAttribute('data-type') || ''}`.toLowerCase();
-              const match = !q || hay.includes(q);
-              item.classList.toggle('is-hidden', !match);
-              if (match) visible++;
-            });
-            cat.classList.toggle('is-hidden', visible === 0);
-            if (q && visible > 0) {
-              if (cat.classList.contains('collapsed')) revealed = true;
-              cat.classList.remove('collapsed');
-            }
-            if (visible > 0) any = true;
-          });
-          if (revealed && this.paletteView === 'preview') this.renderPalettePreviews();
-          const empty = document.getElementById('palette-empty');
-          if (empty) empty.style.display = any ? 'none' : 'block';
-          if (clear) clear.style.display = q ? 'block' : 'none';
-        };
+        const apply = () => this.applyLibraryFilters();
         if (input) {
           input.addEventListener('input', apply);
           input.addEventListener('keydown', (e) => {
@@ -9874,7 +9924,7 @@
           });
         }
         if (clear) clear.addEventListener('click', () => { if (input) { input.value = ''; apply(); if (typeof input.focus === 'function') input.focus(); } });
-        document.querySelectorAll('#sidebar .palette-category .category-title').forEach(title => {
+        document.querySelectorAll('#component-library-content .palette-category .category-title').forEach(title => {
           title.addEventListener('click', () => {
             const cat = title.parentElement;
             if (!cat) return;
@@ -10741,7 +10791,7 @@
         if (ttModal) ttModal.style.display = 'none';
         if (synthModal) synthModal.style.display = 'none';
         if (settingsModal) settingsModal.style.display = 'none';
-        ['scenario-modal', 'help-modal'].forEach(id => {
+        ['scenario-modal', 'help-modal', 'more-gates-modal'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.style.display = 'none';
         });

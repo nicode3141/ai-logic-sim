@@ -931,22 +931,7 @@
       overflow: hidden;
     }
 
-    /* 2. Left Component Palette (Sidebar - Photoshop / Paint.NET Toolbox style) */
-    #sidebar {
-      width: 220px;
-      min-width: 220px;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border-dim);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      z-index: 10;
-    }
-
-    #sidebar.sim-locked {
-      opacity: 0.55;
-    }
-
+    /* 2. The component catalog lives in a chooser dialog; the workspace keeps the tool rail only */
     .tool-rail {
       width: var(--rail-width);
       min-width: var(--rail-width);
@@ -4175,11 +4160,6 @@
       width: 96px;
     }
 
-    #sidebar {
-      width: 250px;
-      min-width: 250px;
-    }
-
     .palette-item {
       padding: 6px 7px;
       gap: 7px;
@@ -4208,7 +4188,7 @@
        Only the chrome is scaled with CSS zoom; the drawing canvases keep their size so the
        pointer maths on them stays exact. The toolbar wraps instead of overlapping. */
     :root { --ui-scale: 1; }
-    #app-menubar, #toolbar, #tool-rail, #sidebar, .tabs-bar, #inspector, .logic-modal, .context-menu, .coords-popover {
+    #app-menubar, #toolbar, #tool-rail, #sidebar-right, .tabs-bar, #inspector, .logic-modal, .context-menu, .coords-popover {
       zoom: var(--ui-scale, 1);
     }
     #toolbar {
@@ -4377,17 +4357,17 @@
       background: var(--accent-blue-dim);
       color: var(--text-main);
     }
-    #sidebar.palette-preview .palette-icon {
+    #more-gates-modal.palette-preview .palette-icon {
       display: none;
     }
-    #sidebar.palette-preview .palette-item {
+    #more-gates-modal.palette-preview .palette-item {
       flex-direction: column;
       align-items: stretch;
       gap: 6px;
       height: auto;
       padding: 6px;
     }
-    #sidebar.palette-preview .palette-name {
+    #more-gates-modal.palette-preview .palette-name {
       text-align: center;
       font-weight: 600;
       color: var(--text-main);
@@ -4423,93 +4403,242 @@
       border: 1px solid var(--border-bright);
       box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
     }
-    #sidebar.palette-preview .palette-preview-canvas {
+    #more-gates-modal.palette-preview .palette-preview-canvas {
       display: block;
     }
-    #sidebar.palette-preview .palette-grid.single-col .palette-preview-canvas {
+    #more-gates-modal.palette-preview .palette-grid.single-col .palette-preview-canvas {
       height: 96px;
     }
 
-/* Right sidebar (issue #4) */
-#sidebar-right, .sidebar-right, #right-sidebar {
-  width: 72px;
-  min-width: 72px;
-  background: var(--bg-panel);
-  border-left: 1px solid var(--border-dim);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 4px;
-  overflow-y: auto;
-  z-index: 10;
-}
-.right-sidebar-header {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 2px;
-}
-.right-sidebar-label {
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  margin-top: 4px;
-}
-.right-sidebar-divider {
-  width: 100%;
-  height: 1px;
-  background: var(--border-dim);
-  margin: 4px 0;
-}
-.right-tool-btn {
-  width: 48px;
-  height: 40px;
-  border: 1px solid var(--border-dim);
-  background: var(--bg-panel-alt);
-  color: var(--text-primary);
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.right-tool-btn:hover { background: var(--bg-hover); }
-.right-more-btn {
-  width: 100%;
-  min-height: 32px;
-  border: 1px solid var(--border-dim);
-  background: var(--bg-panel-alt);
-  color: var(--text-primary);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 600;
-}
-.right-more-btn:hover { background: var(--bg-hover); }
-#sidebar-right .palette-item, #right-sidebar .palette-item {
-  width: 100%;
-  min-height: 52px;
-  cursor: pointer;
-}
-.more-gates-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
-}
-.more-gates-grid .palette-item {
-  cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-.more-gates-grid .palette-item:hover {
-  transform: translateY(-2px);
-}
-#grid-canvas.more-gates-mode, #grid-canvas-right.more-gates-mode {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><rect x='2' y='2' width='20' height='20' rx='3' fill='%236b7280'/></svg>") 12 12, pointer !important;
-}
+    /* Right placement sidebar: compact, KiCad-like quick access */
+    #sidebar-right {
+      width: 96px;
+      min-width: 96px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-dim);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 9px 7px;
+      overflow-y: auto;
+      z-index: 10;
+      box-sizing: border-box;
+    }
+    .right-sidebar-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .right-sidebar-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      border: 1px solid var(--border-bright);
+      border-radius: 3px;
+      padding: 0 4px;
+    }
+    .right-sidebar-label {
+      width: 100%;
+      text-align: left;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .right-sidebar-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border-dim);
+      margin: 3px 0;
+    }
+    .right-tool-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .right-tool-btn {
+      height: 30px;
+      border: 1px solid var(--border-dim);
+      background: var(--bg-panel-alt);
+      color: var(--text-muted);
+      border-radius: var(--control-radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .right-tool-btn:hover, .right-tool-btn.active {
+      background: var(--accent-blue-dim);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+    .right-gate-list {
+      width: 100%;
+      display: grid;
+      gap: 5px;
+    }
+    #sidebar-right .palette-item {
+      width: 100%;
+      height: auto;
+      min-height: 48px;
+      padding: 5px 3px;
+      gap: 3px;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    #sidebar-right .palette-icon {
+      width: 36px;
+      height: 27px;
+    }
+    #sidebar-right .palette-name {
+      max-width: 100%;
+      font-size: 10px;
+      line-height: 1.1;
+    }
+    .right-more-btn {
+      width: 100%;
+      min-height: 54px;
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border-radius: var(--control-radius);
+      cursor: pointer;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .right-more-btn:hover {
+      background: var(--accent-blue-dim);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+    .right-more-btn kbd {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-dim);
+      border: 1px solid var(--border-dim);
+      border-radius: 3px;
+      padding: 0 3px;
+    }
+
+    /* Component chooser dialog */
+    .component-library-modal {
+      max-width: 980px;
+      height: min(760px, 88vh);
+    }
+    .library-body {
+      flex-direction: row;
+      padding: 0;
+      gap: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .library-category-rail {
+      width: 186px;
+      flex: 0 0 186px;
+      padding: 10px;
+      background: var(--bg-panel-alt);
+      border-right: 1px solid var(--border-dim);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .library-cat-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid transparent;
+      border-radius: var(--control-radius);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .library-cat-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .library-cat-btn.active {
+      background: var(--accent-blue-dim);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .library-cat-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .component-library-content {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px 18px;
+      overflow-y: auto;
+    }
+    #component-library-content > .panel-header {
+      display: none;
+    }
+    #component-library-content .palette-view-bar {
+      padding: 0 0 10px;
+    }
+    #component-library-content .palette-search {
+      margin: 8px 0 12px;
+    }
+    .component-library-content .palette-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px;
+    }
+    .component-library-content .palette-item {
+      min-height: 38px;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+    .component-library-content .palette-item:hover {
+      transform: translateY(-1px);
+    }
+    .library-footer {
+      align-items: center;
+      gap: 16px;
+    }
+    .library-delay-slot {
+      flex: 1;
+      min-width: 260px;
+      max-width: 420px;
+    }
+    .library-delay-slot .palette-delay-bar {
+      padding: 0;
+    }
+    .library-tip {
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+    #grid-canvas.more-gates-mode, #grid-canvas-right.more-gates-mode {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><rect x='2' y='2' width='20' height='20' rx='3' fill='%236b7280'/></svg>") 12 12, pointer !important;
+    }
 
 /* Component cursor pointer (issue #4) */
 .palette-item, .gate-btn, [data-type] { cursor: pointer; }
@@ -4888,7 +5017,7 @@
         <button type="button" id="rail-settings" class="rail-btn" data-i18n-title="rail.settings" title="Einstellungen"><span data-tabler-icon="settings" data-tabler-size="18"></span></button>
       </nav>
 
-      <aside id="sidebar">
+      <template id="component-library-template">
         <div class="panel-header">
           <span data-i18n="palette.library">Bauteilbibliothek</span>
           <span class="panel-subtitle" data-i18n="palette.placeHint">Klick = platzieren</span>
@@ -4947,7 +5076,7 @@
         </div>
         <div id="palette-empty" class="palette-empty" style="display: none;" data-i18n="palette.empty">Kein Bauteil gefunden.</div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="sources">
           <div class="category-title" data-i18n="palette.cat.sources">Quellen (Inputs)</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="SWITCH" title="Schalter: 0/1 umschalten">
@@ -4969,7 +5098,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="gates">
           <div class="category-title" data-i18n="palette.cat.gates">Logikgatter (Gates)</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="NOT" title="NOT (Invertierer): Auf Pin zum Invertieren (○), auf Leitung zum Einfügen oder frei platzieren">
@@ -5015,7 +5144,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="displays">
           <div class="category-title" data-i18n="palette.cat.displays">Anzeigen &amp; Decoder</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="LED" title="LED: zeigt ein Signal an">
@@ -5037,7 +5166,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="combinational">
           <div class="category-title" data-i18n="palette.cat.combinational">Bausteine (Kombinatorik)</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="FULL_ADDER" title="Volladdierer: A + B + Cin = S, Cout">
@@ -5055,7 +5184,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="sequential">
           <div class="category-title" data-i18n="palette.cat.sequential">Schaltwerke (Sequential)</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="COUNTER" title="4-Bit-Zähler: binär (0–15) oder BCD (0–9)">
@@ -5069,7 +5198,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="memory">
           <div class="category-title" data-i18n="palette.cat.memory">Flip-Flops &amp; Speicher</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="SR_FF" title="SR-Flipflop: setzen / rücksetzen">
@@ -5095,7 +5224,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="analysis">
           <div class="category-title" data-i18n="palette.cat.analysis">Analyse</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="PROBE" title="Messpunkt: Leitung im Impulsdiagramm aufzeichnen">
@@ -5104,7 +5233,7 @@
             </div>
           </div>
         </div>
-      </aside>
+      </template>
 
       <main id="canvas-container">
         <div id="tabs-bar" class="tabs-bar">
@@ -5148,30 +5277,32 @@
         </button>
       </main>
 
-      <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Gates">
-        <div class="right-sidebar-header">Platzieren</div>
-        <button type="button" class="right-tool-btn" data-action="select" title="Auswahl" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('select')"><span data-tabler-icon="pointer" data-tabler-size="18"></span></button>
-        <button type="button" class="right-tool-btn" data-action="wire" title="Leitung" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('wire')"><span data-tabler-icon="wire" data-tabler-size="18"></span></button>
-        <button type="button" class="right-tool-btn" data-action="probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.armPlacement('PROBE')"><span data-tabler-icon="probe" data-tabler-size="18"></span></button>
+      <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Bauteile">
+        <div class="right-sidebar-header">
+          <span data-i18n="palette.title">Bauteile</span>
+          <span class="right-sidebar-hint">/</span>
+        </div>
+        <div class="right-sidebar-label" data-i18n="palette.tools">Werkzeuge</div>
+        <div class="right-tool-grid">
+          <button type="button" id="right-tool-select" class="right-tool-btn" data-action="select" data-i18n-title="rail.select" title="Auswahl" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('select')"><span data-tabler-icon="pointer" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-wire" class="right-tool-btn" data-action="wire" data-i18n-title="rail.wire" title="Leitung" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('wire')"><span data-tabler-icon="wire" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-probe" class="right-tool-btn" data-action="probe" data-i18n-title="rail.probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.armPlacement('PROBE')"><span data-tabler-icon="probe" data-tabler-size="17"></span></button>
+        </div>
         <div class="right-sidebar-divider"></div>
-        <div class="right-sidebar-label">Gatter</div>
-        <div class="palette-item" draggable="true" data-type="AND" title="AND"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h6a7 7 0 0 1 7 7 7 7 0 0 1-7 7H5z"/></svg></div><div class="palette-name">AND</div></div>
-        <div class="palette-item" draggable="true" data-type="OR" title="OR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/></svg></div><div class="palette-name">OR</div></div>
-        <div class="palette-item" draggable="true" data-type="NOT" title="NOT"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 5 15 12 5 19 5 5"/><circle cx="18" cy="12" r="2.2"/></svg></div><div class="palette-name">NOT</div></div>
-        <div class="palette-item" draggable="true" data-type="NAND" title="NAND"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h6a7 7 0 0 1 7 7 7 7 0 0 1-7 7H5z"/><circle cx="20" cy="12" r="2.2"/></svg></div><div class="palette-name">NAND</div></div>
-        <div class="palette-item" draggable="true" data-type="NOR" title="NOR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/><circle cx="22" cy="12" r="2.2"/></svg></div><div class="palette-name">NOR</div></div>
-        <div class="palette-item" draggable="true" data-type="XOR" title="XOR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14"/><path d="M7 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/></svg></div><div class="palette-name">XOR</div></div>
-        <div class="right-sidebar-divider"></div>
-        <button type="button" class="right-more-btn" id="btn-more-gates" data-open-more-gates="1" title="Mehr Gatter">Mehr…</button>
-        <button type="button" class="right-more-btn" id="more-gates-btn" data-open-more-gates="1" title="Mehr Gatter">Gatter…</button>
-      </aside>
-
-      <aside id="right-sidebar" class="sidebar-right right-sidebar" style="display:none;" aria-hidden="true">
-        <div class="right-sidebar-header">Platzieren</div>
-        <div class="palette-item" draggable="true" data-type="AND" title="AND"><div class="palette-name">AND</div></div>
-        <div class="palette-item" draggable="true" data-type="OR" title="OR"><div class="palette-name">OR</div></div>
-        <div class="palette-item" draggable="true" data-type="NOT" title="NOT"><div class="palette-name">NOT</div></div>
-        <button type="button" class="right-more-btn" id="more-gates-btn-alias" data-open-more-gates="1">Mehr…</button>
+        <div class="right-sidebar-label" data-i18n="palette.cat.gates">Gatter (IEC)</div>
+        <div class="right-gate-list">
+          <div class="palette-item right-gate" draggable="true" data-type="AND" data-i18n-title="comp.AND" title="AND: 1, wenn alle Eingänge 1 sind"><div class="palette-icon" id="quick-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="11" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text></svg></div><div class="palette-name" data-i18n="comp.AND">AND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="OR" data-i18n-title="comp.OR" title="OR: 1, wenn mindestens ein Eingang 1 ist"><div class="palette-icon" id="quick-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="9" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text></svg></div><div class="palette-name" data-i18n="comp.OR">OR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOT" data-i18n-title="comp.NOT" title="NOT: Invertierer"><div class="palette-icon" id="quick-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="18" rx="1"/><text x="10" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOT">NOT</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18" rx="1"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18" rx="1"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+        </div>
+        <button type="button" id="btn-more-gates" class="right-more-btn" data-open-more-gates="1" data-i18n-title="palette.all" title="Alle Bauteile">
+          <span data-tabler-icon="library" data-tabler-size="18"></span>
+          <span data-i18n="palette.all">Alle Bauteile</span>
+          <kbd>/</kbd>
+        </button>
       </aside>
 
       <aside id="inspector">
@@ -5759,24 +5890,29 @@
         </div>
       </div>
 
-      <div id="more-gates-modal" class="logic-modal" style="display: none;" role="dialog" aria-labelledby="more-gates-title">
+      <div id="more-gates-modal" class="logic-modal component-library-modal" style="display: none;" role="dialog" aria-labelledby="more-gates-title">
         <div class="modal-header">
           <div class="modal-title-group">
-            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></span>
+            <span class="modal-icon"><span data-tabler-icon="library" data-tabler-size="18"></span></span>
             <div>
-              <h3 id="more-gates-title" class="modal-title">Alle Gatter</h3>
-              <div class="modal-subtitle">Vorschau und Beschreibung</div>
+              <h3 id="more-gates-title" class="modal-title" data-i18n="palette.library">Bauteilbibliothek</h3>
+              <div class="modal-subtitle" data-i18n="palette.hint">Kategorie wählen oder suchen · Klick platziert das Bauteil</div>
             </div>
           </div>
-          <button class="modal-close-btn" data-close-more-gates="1" title="Schließen">&times;</button>
+          <button class="modal-close-btn" data-close-more-gates="1" data-i18n-title="palette.close" title="Schließen"><span data-tabler-icon="close" data-tabler-size="17"></span></button>
         </div>
-        <div class="modal-body">
-          <div id="more-gates-grid" class="more-gates-grid"></div>
+        <div class="modal-body library-body">
+          <nav id="library-category-rail" class="library-category-rail" aria-label="Bauteilkategorien"></nav>
+          <div id="component-library-content" class="component-library-content"></div>
+        </div>
+        <div class="modal-footer library-footer">
+          <div id="library-delay-slot" class="library-delay-slot"></div>
+          <div class="footer-right">
+            <span class="library-tip" data-i18n="palette.dragHint">Ziehen oder klicken · Esc zum Abbrechen</span>
+            <button type="button" class="btn" data-close-more-gates="1" data-i18n="palette.close">Schließen</button>
+          </div>
         </div>
       </div>
-      <div id="gate-dialog" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="gate-dialog-grid" class="more-gates-grid"></div></div></div>
-      <div id="gate-picker-modal" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="gate-picker-grid" class="more-gates-grid"></div></div></div>
-      <div id="component-dialog" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="component-dialog-grid" class="more-gates-grid"></div></div></div>
     </div>
   </div>
 
@@ -5894,6 +6030,13 @@
           'palette.cat.sequential': 'Zähler & Register',
           'palette.cat.memory': 'Flipflops',
           'palette.cat.analysis': 'Analyse',
+          'palette.tools': 'Werkzeuge',
+          'palette.all': 'Alle Bauteile',
+          'palette.hint': 'Kategorie wählen oder suchen · Klick platziert das Bauteil',
+          'palette.dragHint': 'Ziehen oder klicken · Esc zum Abbrechen',
+          'palette.close': 'Schließen',
+          'palette.category.all': 'Alle',
+          'palette.category.custom': 'Eigene Module',
 
           'comp.SWITCH': 'Schalter',
           'comp.BUTTON': 'Taster',
@@ -6053,6 +6196,13 @@
           'palette.cat.sequential': 'Counters & Registers',
           'palette.cat.memory': 'Flip-Flops',
           'palette.cat.analysis': 'Analysis',
+          'palette.tools': 'Tools',
+          'palette.all': 'All components',
+          'palette.hint': 'Pick a category or search · click places the component',
+          'palette.dragHint': 'Drag or click · Esc to cancel',
+          'palette.close': 'Close',
+          'palette.category.all': 'All',
+          'palette.category.custom': 'Custom modules',
 
           'comp.SWITCH': 'Switch',
           'comp.BUTTON': 'Button',
@@ -7013,6 +7163,9 @@
     }
 
     function focusPaletteSearch() {
+      if (typeof window !== 'undefined' && window.logicSimApp && typeof window.logicSimApp.openMoreGatesDialog === 'function') {
+        window.logicSimApp.openMoreGatesDialog();
+      }
       const search = document.getElementById('palette-search-input');
       if (search && typeof search.focus === 'function') search.focus();
     }
@@ -22708,6 +22861,7 @@
         this.allowEditModeInteraction = true;
         this.uiScale = 1;
         this.paletteView = 'labels';     // 'labels' | 'preview' (drawn component thumbnails)
+        this.libraryCategory = 'all';
         this.smartWires = true;          // re-route automatic wires when components move
         this.layoutSpacing = 'normal';   // 'compact' | 'normal' | 'wide'
         this.layoutInputs = 'auto';      // 'auto' (best of both) | 'left' | 'near'
@@ -22733,6 +22887,7 @@
 
         this.currentTruthTableData = null;
 
+        this.renderComponentLibrary();
         hydrateTablerIcons(document);
 
         this.initMenubarEvents();
@@ -24596,6 +24751,11 @@
         if (iconBUF)  iconBUF.innerHTML  = getGateSvgForNorm('BUFFER', norm);
         if (iconTRI)  iconTRI.innerHTML  = getGateSvgForNorm('TRI_STATE', norm);
         if (iconMAJ)  iconMAJ.innerHTML  = getGateSvgForNorm('MAJORITY', norm);
+
+        ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR'].forEach((type) => {
+          const quick = document.getElementById(`quick-icon-${type}`);
+          if (quick) quick.innerHTML = getGateSvgForNorm(type, 'DIN_EN_60617');
+        });
       }
 
       refreshAll() {
@@ -24631,7 +24791,6 @@
         btnEdit.className = 'mode-btn' + (!isSim ? ' active-edit' : '');
         btnSim.className = 'mode-btn' + (isSim ? ' active-sim' : '');
 
-        const sidebar = document.getElementById('sidebar');
         const toolRail = document.getElementById('tool-rail');
         if (isSim && this.pendingPlacement) this.cancelPlacement();
         const alignSplit = document.getElementById('align-split');
@@ -25027,8 +25186,7 @@
           },
           'rail-place': () => {
             this.setActiveRailTool('place');
-            const search = document.getElementById('palette-search-input');
-            if (search && typeof search.focus === 'function') search.focus();
+            focusPaletteSearch();
           },
           'rail-wire': () => {
             this.setActiveRailTool('wire');
@@ -25079,6 +25237,97 @@
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        document.querySelectorAll('#sidebar-right .right-tool-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-action') === name);
+        });
+      }
+
+      renderComponentLibrary() {
+        const template = document.getElementById('component-library-template');
+        const mount = document.getElementById('component-library-content');
+        if (!template || !mount || mount.childElementCount > 0) return;
+        const source = template.content || (template.innerHTML ? template : null);
+        if (!source) return;
+        mount.appendChild(typeof source.cloneNode === 'function' ? source.cloneNode(true) : source);
+        const delay = document.querySelector('#component-library-content .palette-delay-bar');
+        const slot = document.getElementById('library-delay-slot');
+        if (delay && slot) slot.appendChild(delay);
+        this.refreshLibraryCategoryRail();
+      }
+
+      refreshLibraryCategoryRail() {
+        const rail = document.getElementById('library-category-rail');
+        if (!rail || typeof document.createElement !== 'function') return;
+        rail.innerHTML = '';
+        const categories = Array.from(document.querySelectorAll('#component-library-content .palette-category'));
+        const makeButton = (key, label, count) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'library-cat-btn' + (key === (this.libraryCategory || 'all') ? ' active' : '');
+          if (btn.dataset) btn.dataset.libraryCategory = key;
+          else if (typeof btn.setAttribute === 'function') btn.setAttribute('data-library-category', key);
+          btn.textContent = label;
+          if (Number.isFinite(count)) {
+            const badge = document.createElement('span');
+            badge.className = 'library-cat-count';
+            badge.textContent = String(count);
+            btn.appendChild(badge);
+          }
+          btn.addEventListener('click', () => this.setLibraryCategory(key));
+          rail.appendChild(btn);
+        };
+        const total = categories.reduce((n, cat) => n + cat.querySelectorAll('.palette-item').length, 0);
+        makeButton('all', I18N.t('palette.category.all'), total);
+        categories.forEach(cat => {
+          const key = cat.dataset && cat.dataset.category ? cat.dataset.category : '';
+          if (!key || key === 'custom') return;
+          const title = cat.querySelector('.category-title');
+          const label = title ? (title.textContent || I18N.t(`palette.cat.${key}`)) : I18N.t(`palette.cat.${key}`);
+          makeButton(key, label, cat.querySelectorAll('.palette-item').length);
+        });
+        const custom = document.getElementById('palette-category-modules');
+        if (custom) makeButton('custom', I18N.t('palette.category.custom'), custom.querySelectorAll('.palette-item').length);
+      }
+
+      setLibraryCategory(key) {
+        this.libraryCategory = key || 'all';
+        const rail = document.getElementById('library-category-rail');
+        if (rail && typeof rail.querySelectorAll === 'function') {
+          rail.querySelectorAll('.library-cat-btn').forEach(btn => {
+            let key;
+            if (btn.dataset) key = btn.dataset.libraryCategory;
+            else if (typeof btn.getAttribute === 'function') key = btn.getAttribute('data-library-category');
+            btn.classList.toggle('active', key === this.libraryCategory);
+          });
+        }
+        if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
+      }
+
+      applyLibraryFilters() {
+        const input = document.getElementById('palette-search-input');
+        const clear = document.getElementById('palette-search-clear');
+        const q = (input && typeof input.value === 'string' ? input.value : '').trim().toLowerCase();
+        const active = this.libraryCategory || 'all';
+        let any = false;
+        let revealed = false;
+        document.querySelectorAll('#component-library-content .palette-category').forEach(cat => {
+          let visible = 0;
+          cat.querySelectorAll('.palette-item').forEach(item => {
+            const hay = `${item.textContent || ''} ${item.getAttribute('title') || ''} ${item.getAttribute('data-type') || ''}`.toLowerCase();
+            const match = (!q || hay.includes(q)) && (active === 'all' || cat.dataset.category === active);
+            item.classList.toggle('is-hidden', !match);
+            if (match) visible++;
+          });
+          const categoryVisible = visible > 0;
+          cat.classList.toggle('is-hidden', !categoryVisible);
+          if (q && categoryVisible && cat.classList.contains('collapsed')) revealed = true;
+          if (q && categoryVisible) cat.classList.remove('collapsed');
+          if (categoryVisible) any = true;
+        });
+        const empty = document.getElementById('palette-empty');
+        if (empty) empty.style.display = any ? 'none' : 'block';
+        if (clear) clear.style.display = q ? 'block' : 'none';
+        if (revealed && this.paletteView === 'preview') this.renderPalettePreviews();
       }
 
       initPlacementEvents() {
@@ -25096,27 +25345,6 @@
       }
 
       initMoreGatesDialog() {
-        const grids = [
-          document.getElementById('more-gates-grid'),
-          document.getElementById('gate-dialog-grid'),
-          document.getElementById('gate-picker-grid'),
-          document.getElementById('component-dialog-grid')
-        ].filter(Boolean);
-        grids.forEach((grid) => {
-          if (grid.childElementCount > 0) return;
-          document.querySelectorAll('#sidebar .palette-item[data-type]').forEach((item) => {
-            const clone = item.cloneNode(true);
-            clone.addEventListener('click', () => {
-              const type = clone.dataset && clone.dataset.type;
-              if (type) {
-                this.armPlacement(type);
-                this.closeMoreGatesDialog();
-              }
-            });
-            grid.appendChild(clone);
-          });
-        });
-
         document.querySelectorAll('[data-open-more-gates]').forEach((btn) => {
           btn.addEventListener('click', () => this.openMoreGatesDialog());
         });
@@ -25129,21 +25357,17 @@
         const backdrop = document.getElementById('modal-backdrop');
         const modal = document.getElementById('more-gates-modal');
         if (backdrop) backdrop.style.display = 'flex';
-        if (modal) modal.style.display = 'block';
-        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = 'block';
-        });
-        if (typeof this.renderPalettePreviews === 'function') this.renderPalettePreviews();
+        if (modal) {
+          modal.style.display = 'flex';
+          this.refreshLibraryCategoryRail();
+          if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
+        }
+        if (this.paletteView === 'preview' && typeof this.renderPalettePreviews === 'function') this.renderPalettePreviews();
       }
 
       closeMoreGatesDialog() {
         const modal = document.getElementById('more-gates-modal');
         if (modal) modal.style.display = 'none';
-        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = 'none';
-        });
         const backdrop = document.getElementById('modal-backdrop');
         if (backdrop) backdrop.style.display = 'none';
       }
@@ -26020,11 +26244,14 @@
 
           item.addEventListener('click', () => {
             const type = item.dataset.type;
-            if (type) this.armPlacement(type);
+            if (!type) return;
+            this.armPlacement(type);
+            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
           });
 
           item.addEventListener('dblclick', () => {
             const type = item.dataset.type;
+            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
             if (type.startsWith('MODULE:')) {
               const rect = this.gridCanvas.getBoundingClientRect();
               const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
@@ -30354,8 +30581,8 @@
 
       setPaletteView(view, options = {}) {
         this.paletteView = view === 'preview' ? 'preview' : 'labels';
-        const sidebar = document.getElementById('sidebar');
-        if (sidebar) sidebar.classList.toggle('palette-preview', this.paletteView === 'preview');
+        const modal = document.getElementById('more-gates-modal');
+        if (modal) modal.classList.toggle('palette-preview', this.paletteView === 'preview');
         document.querySelectorAll('[data-palette-view]').forEach(btn => {
           const on = btn.getAttribute('data-palette-view') === this.paletteView;
           btn.classList.toggle('active', on);
@@ -30369,7 +30596,7 @@
       renderPalettePreviews() {
         if (!this.renderer || typeof document === 'undefined') return;
         const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 3);
-        document.querySelectorAll('#sidebar .palette-item[data-type], #more-gates-modal .palette-item[data-type], #gate-dialog .palette-item[data-type], #gate-picker-modal .palette-item[data-type], #component-dialog .palette-item[data-type]').forEach(item => {
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
           let canvas = item.querySelector('canvas.palette-preview-canvas');
           if (!canvas) {
             canvas = document.createElement('canvas');
@@ -30767,13 +30994,14 @@
 
       /** Palette category "Eigene Module": one entry per saved module (drag or double-click to place). */
       renderCustomModulePalette() {
-        const sidebar = document.getElementById('sidebar');
-        if (!sidebar) return;
+        const mount = document.getElementById('component-library-content');
+        if (!mount) return;
         let cat = document.getElementById('palette-category-modules');
         if (!cat) {
           cat = document.createElement('div');
           cat.className = 'palette-category';
           cat.id = 'palette-category-modules';
+          cat.dataset.category = 'custom';
           const title = document.createElement('div');
           title.className = 'category-title';
           title.textContent = 'Eigene Module';
@@ -30786,9 +31014,7 @@
           grid.id = 'palette-modules-grid';
           cat.appendChild(title);
           cat.appendChild(grid);
-          const anchor = document.getElementById('palette-empty');
-          if (anchor && anchor.parentNode === sidebar) anchor.insertAdjacentElement('afterend', cat);
-          else sidebar.insertBefore(cat, sidebar.children[2] || null);
+          mount.appendChild(cat);
         }
         const grid = document.getElementById('palette-modules-grid');
         grid.innerHTML = '';
@@ -30846,38 +31072,15 @@
           });
           grid.appendChild(item);
         }
+        this.refreshLibraryCategoryRail();
         if (this.paletteView === 'preview') this.renderPalettePreviews();
-        const q = document.getElementById('palette-search-input');
-        if (q && q.value && typeof q.dispatchEvent === 'function') q.dispatchEvent(new Event('input'));
+        if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
       }
 
       initPaletteSearchEvents() {
         const input = document.getElementById('palette-search-input');
         const clear = document.getElementById('palette-search-clear');
-        const apply = () => {
-          const q = (input && typeof input.value === 'string' ? input.value : '').trim().toLowerCase();
-          let any = false;
-          let revealed = false;
-          document.querySelectorAll('#sidebar .palette-category').forEach(cat => {
-            let visible = 0;
-            cat.querySelectorAll('.palette-item').forEach(item => {
-              const hay = `${item.textContent || ''} ${item.getAttribute('title') || ''} ${item.getAttribute('data-type') || ''}`.toLowerCase();
-              const match = !q || hay.includes(q);
-              item.classList.toggle('is-hidden', !match);
-              if (match) visible++;
-            });
-            cat.classList.toggle('is-hidden', visible === 0);
-            if (q && visible > 0) {
-              if (cat.classList.contains('collapsed')) revealed = true;
-              cat.classList.remove('collapsed');
-            }
-            if (visible > 0) any = true;
-          });
-          if (revealed && this.paletteView === 'preview') this.renderPalettePreviews();
-          const empty = document.getElementById('palette-empty');
-          if (empty) empty.style.display = any ? 'none' : 'block';
-          if (clear) clear.style.display = q ? 'block' : 'none';
-        };
+        const apply = () => this.applyLibraryFilters();
         if (input) {
           input.addEventListener('input', apply);
           input.addEventListener('keydown', (e) => {
@@ -30885,7 +31088,7 @@
           });
         }
         if (clear) clear.addEventListener('click', () => { if (input) { input.value = ''; apply(); if (typeof input.focus === 'function') input.focus(); } });
-        document.querySelectorAll('#sidebar .palette-category .category-title').forEach(title => {
+        document.querySelectorAll('#component-library-content .palette-category .category-title').forEach(title => {
           title.addEventListener('click', () => {
             const cat = title.parentElement;
             if (!cat) return;
@@ -31752,7 +31955,7 @@
         if (ttModal) ttModal.style.display = 'none';
         if (synthModal) synthModal.style.display = 'none';
         if (settingsModal) settingsModal.style.display = 'none';
-        ['scenario-modal', 'help-modal'].forEach(id => {
+        ['scenario-modal', 'help-modal', 'more-gates-modal'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.style.display = 'none';
         });

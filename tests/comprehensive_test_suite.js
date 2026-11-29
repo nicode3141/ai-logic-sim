@@ -2322,17 +2322,19 @@ runTest('WISH-044', 'Signal color picker uses requestAnimationFrame throttling a
   }
 });
 
-runTest('WISH-045', 'Component palette is dimmed and locked in simulation mode', () => {
+runTest('WISH-045', 'No visible left palette remains and the chooser stays available in simulation mode', () => {
   const app = new LogicSimApp();
-  const sidebar = document.getElementById('sidebar');
+  const toolRail = document.getElementById('tool-rail');
   app.engine.mode = 'edit';
   app.updateHUDAndToolbar();
-  assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar is not sim-locked in edit mode');
+  assertEqual(toolRail.classList.contains('sim-locked'), false, 'Tool rail is not locked in edit mode');
   app.engine.mode = 'sim';
   app.updateHUDAndToolbar();
-  assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar is not sim-locked in sim mode (editable)');
+  assertEqual(toolRail.classList.contains('sim-locked'), false, 'Tool rail stays usable in sim mode');
   const html = require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
-  assertEqual(/#sidebar\.sim-locked\s*\{[^}]*opacity:\s*0\.55/.test(html), true, 'Locked sidebar is dimmed');
+  assertEqual(/<template id="component-library-template"/.test(html), true, 'Left palette is retained as a hidden catalog template');
+  assertEqual(/#sidebar\.sim-locked/.test(html), false, 'No visible left sidebar lock state remains');
+  assertEqual(/id="more-gates-modal"/.test(html), true, 'Component chooser modal is available');
 });
 
 runTest('WISH-046', 'Remove duplicate frequency and zoom readouts from timing diagram analyzer header', () => {
@@ -2544,8 +2546,8 @@ runTest('WISH-052', 'Palette Vorschau <-> Beschriftung toggle fix and larger, sh
   assertEqual(Boolean(defaultPreviewMatch), true, '.palette-preview-canvas CSS block present');
   assertEqual(/display\s*:\s*none\s*;/.test(defaultPreviewMatch[1]), true, '.palette-preview-canvas defaults to display: none so Beschriftung mode is not broken');
   assertEqual(/height\s*:\s*76px\s*;/.test(defaultPreviewMatch[1]), true, '.palette-preview-canvas uses enlarged 76px height');
-  assertEqual(/#sidebar\.palette-preview\s+\.palette-preview-canvas\s*\{[^}]*display\s*:\s*block\s*;/.test(currentHtml), true, '#sidebar.palette-preview .palette-preview-canvas shows preview canvas');
-  assertEqual(/#sidebar\.palette-preview\s+\.palette-grid\.single-col\s+\.palette-preview-canvas\s*\{[^}]*height\s*:\s*96px\s*;/.test(currentHtml), true, 'Single-col module previews use 96px height');
+  assertEqual(/#more-gates-modal\.palette-preview\s+\.palette-preview-canvas\s*\{[^}]*display\s*:\s*block\s*;/.test(currentHtml), true, '#more-gates-modal.palette-preview .palette-preview-canvas shows preview canvas');
+  assertEqual(/#more-gates-modal\.palette-preview\s+\.palette-grid\.single-col\s+\.palette-preview-canvas\s*\{[^}]*height\s*:\s*96px\s*;/.test(currentHtml), true, 'Single-col module previews use 96px height');
 
   const app = new LogicSimApp();
   const prevPaletteView = app.paletteView;
@@ -5274,6 +5276,33 @@ runTest('WISH-081', 'Render & simulation-loop optimizations keep behavior identi
   // 4. Static source contract
   assertEqual(html.includes('_deferTickUpdate'), true, 'Sim loop defers per-tick UI refresh');
   assertEqual(html.includes('_paletteMemo'), true, 'CanvasRenderer memoizes the theme palette');
+});
+
+runTest('WISH-083', 'Component catalog is a template, right rail exposes IEC quick gates, and the chooser uses a category rail', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  assertEqual(/<template id="component-library-template"/.test(html), true, 'Full catalog lives in a hidden template');
+  assertEqual(/<\/template>/.test(html), true, 'Catalog template is closed');
+  assertEqual(/id="sidebar-right"/.test(html), true, 'Right quick-placement rail exists');
+  assertEqual(/<button[^>]*id="btn-more-gates"[\s\S]{0,400}?data-tabler-icon="library"/.test(html), true, 'Single all-components button uses a Tabler library icon');
+  assertEqual(/(id="quick-icon-(AND|OR|NOT|NAND|NOR|XOR)"[\s\S]*?){6}/.test(html), true, 'Right rail exposes six common IEC gates');
+  assertEqual(/id="library-category-rail"/.test(html), true, 'Chooser category rail exists');
+  assertEqual(/id="component-library-content"/.test(html), true, 'Chooser content host exists');
+  assertEqual(/id="gate-dialog"|id="gate-picker-modal"|id="component-dialog"|id="right-sidebar"/.test(html), false, 'Legacy chooser alias dialogs are removed');
+  assertEqual(html.includes('renderComponentLibrary()'), true, 'Catalog template is cloned into the chooser');
+  assertEqual(html.includes("getGateSvgForNorm(type, 'DIN_EN_60617')"), true, 'Quick gates are forced to IEC symbols');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('palette.all'), 'Alle Bauteile', 'German all-components label');
+    assertEqual(I18N.t('palette.category.custom'), 'Eigene Module', 'German custom category label');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('palette.all'), 'All components', 'English all-components label');
+    assertEqual(I18N.t('palette.category.custom'), 'Custom modules', 'English custom category label');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
 });
 
 console.log('\n================================================================');

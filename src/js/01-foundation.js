@@ -111,6 +111,13 @@
           'palette.cat.sequential': 'Zähler & Register',
           'palette.cat.memory': 'Flipflops',
           'palette.cat.analysis': 'Analyse',
+          'palette.tools': 'Werkzeuge',
+          'palette.all': 'Alle Bauteile',
+          'palette.hint': 'Kategorie wählen oder suchen · Klick platziert das Bauteil',
+          'palette.dragHint': 'Ziehen oder klicken · Esc zum Abbrechen',
+          'palette.close': 'Schließen',
+          'palette.category.all': 'Alle',
+          'palette.category.custom': 'Eigene Module',
 
           'comp.SWITCH': 'Schalter',
           'comp.BUTTON': 'Taster',
@@ -270,6 +277,13 @@
           'palette.cat.sequential': 'Counters & Registers',
           'palette.cat.memory': 'Flip-Flops',
           'palette.cat.analysis': 'Analysis',
+          'palette.tools': 'Tools',
+          'palette.all': 'All components',
+          'palette.hint': 'Pick a category or search · click places the component',
+          'palette.dragHint': 'Drag or click · Esc to cancel',
+          'palette.close': 'Close',
+          'palette.category.all': 'All',
+          'palette.category.custom': 'Custom modules',
 
           'comp.SWITCH': 'Switch',
           'comp.BUTTON': 'Button',
@@ -1230,6 +1244,9 @@
     }
 
     function focusPaletteSearch() {
+      if (typeof window !== 'undefined' && window.logicSimApp && typeof window.logicSimApp.openMoreGatesDialog === 'function') {
+        window.logicSimApp.openMoreGatesDialog();
+      }
       const search = document.getElementById('palette-search-input');
       if (search && typeof search.focus === 'function') search.focus();
     }

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Feature:** Persistente Projekt-Workflow-Regel (`.agents/rules/project-workflow.md`) für Kontext-Check, Dokumentation (`WISHLIST.md`, `CHANGELOG.md`, `docu/PROMPT_LOG.md`), Tests und Git/PR-Konventionen hinzugefügt.
 - **Feature:** Die Kamera folgt beim Verschieben ausgewählter Module - am Rand der Arbeitsfläche scrollt die Ansicht automatisch mit (WISH-048).
 - **Feature (in progress):** KiCad-inspiriertes Professional-EDA-Design mit Werkzeug-Rail, Bauteilbibliothek, Properties-Panel, Klick-Platzierung, anpassbaren Shortcuts, Annotationen und Vektor-/Druckexport (WISH-049).
+- **UX:** Die sichtbare linke Bauteil-Palette wurde durch ein kompaktes rechtes Quick-Placement-Rail ersetzt: Werkzeuge, sechs häufige IEC-Gatter und eine „Alle Bauteile“-Schaltfläche mit Tabler-`library`-Icon; der vollständige Katalog liegt nun als `<template>` hinter einem neuen Kategorie-Dialog mit Suche, Filtern, Vorschau, Verzögerung und eigenen Modulen. `/`, der Platzieren-Modus und der More-Gates-Klick öffnen diesen Dialog; veraltete Alias-Dialoge wurden entfernt (WISH-083).
 
 ### 🔧 Changed
 - **Performance:** Simulationsschleife rendert Aufhol-Ticks eines Frames nur noch einmal (statt bis zu 5 vollständigen UI-Refreshes pro Frame), Theme-Palette des Canvas-Renderers wird memoisiert und das Punktraster wird pfadgebündelt gezeichnet (2,5× weniger Main-Thread-Zeit beim Herauszoomen) – ohne Funktions- oder sichtbare Darstellungsänderung (WISH-081).
