@@ -125,9 +125,15 @@ Never rewrite or delete prior entries. Redact secrets and personal data.
 
 ### 5.1 Single-file execution model
 
-`index.html` contains the DOM, CSS, and one large `<script>` block. It must remain directly openable in a browser without a server, build step, or external resources.
+Production is a single self-contained `index.html` (DOM, CSS, and one large `<script>` block) that must remain directly openable in a browser without a server, CDN, or external resources. It is **built** from the modular sources under `src/` by `scripts/build.js` (`npm run build`).
 
-The comprehensive test suite loads `index.html`, extracts the first `<script>` block, and executes it with `new Function(...)`. It then exposes selected classes and helpers through an explicit return object. If tests need a new top-level class or function, update that return object and the destructuring in `tests/comprehensive_test_suite.js`.
+Development sources:
+- `src/styles.css` — all CSS.
+- `src/body.html` — body markup.
+- `src/app.js` — the application script.
+- `scripts/build.js` — concatenates the sources into `index.html`.
+
+`index.html` is a generated artifact that is committed so GitHub Pages and the test harness keep working; edit `src/*`, then run `npm run build`. The comprehensive test suite loads `index.html`, extracts the first `<script>` block, and executes it with `new Function(...)`. It then exposes selected classes and helpers through an explicit return object. If tests need a new top-level class or function, update that return object and the destructuring in `tests/comprehensive_test_suite.js`.
 
 ### 5.2 Core domain classes
 

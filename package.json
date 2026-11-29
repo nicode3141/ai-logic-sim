@@ -8,7 +8,13 @@
     "test:comprehensive": "node tests/comprehensive_test_suite.js",
     "test:fuzz": "node tests/fuzz_torture_suite.js",
     "test:layout": "node tests/layout_eval.js",
-    "test:bench": "node tests/benchmark_sim.js"
+    "test:bench": "node tests/benchmark_sim.js",
+    "build": "node scripts/build.js",
+    "pretest": "npm run build",
+    "pretest:comprehensive": "npm run build",
+    "pretest:fuzz": "npm run build",
+    "pretest:layout": "npm run build",
+    "pretest:bench": "npm run build"
   },
   "keywords": [
     "digital-logic",
