@@ -556,3 +556,15 @@ commits.
 - **Prompt:**
 
 > optimiere das ganze projekt ohne auch ein tropfen funktion zu verlieren. Suche nach sämtlichen optimieren
+
+---
+
+## 2026-11-29 — Merge feat/kicad-prof cleanly to dev
+
+- **Author:** nicode
+- **Branch:** `dev`
+- **Related:** WISH-049
+- **Prompt:**
+
+> Please merge the code from feat/kicad-prof cleanly to dev. Make sure everything works
+
