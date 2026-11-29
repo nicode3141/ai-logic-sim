@@ -592,3 +592,34 @@ commits.
 
 > Make the cursor a pointer when placing a gate
 
+
+---
+
+## 2026-11-29 — Gate preview on canvas (issue #5)
+
+- **Author:** nicode
+- **Branch:** `feat/issues-3-4-5`
+- **Related:** Issue #5
+- **Prompt:**
+
+> Implement GitHub issue #5: Gate Preview on Canvas (hover outline of component being placed).
+
+---
+
+## 2026-11-29 — Editable simulator in simulation mode
+
+- **Author:** nicode
+- **Branch:** `feat/issues-3-4-5`
+- **Related:** GitHub issue #3
+- **Prompt:**
+
+> Implement GitHub issue #3: Editable Simulator while in Simulation mode. Gates and wiring should be editable even in sim mode. Edit/Simulate should have good icons using default icon provider (Tabler icons).
+
+## 2026-11-29 — Cleaner workspace / right sidebar (issue #4)
+
+- **Author:** nicode
+- **Branch:** `feat/issues-3-4-5`
+- **Related:** GitHub issue #4
+- **Prompt:**
+
+> Implement GitHub issue #4: Cleaner workspace in simulator. Multiple sidebars (keep current left), add right sidebar for gates. Most important gates get own buttons; special ones via dialog with preview and description + short animation. KiCad-like. Right sidebar about what to place (wires, top gates, more gates via dialog). When more gates selected, change cursor to custom icon; clicking canvas opens dialog. Industry standard, not too many colors.
