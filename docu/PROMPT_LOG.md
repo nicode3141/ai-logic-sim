@@ -634,3 +634,14 @@ commits.
 - **Prompt (faithful excerpt):**
 
 > Your task is to optimize the design. The simulator will be used in the industry and has to comply with industry design and standards. Things that are important: professional design, modular, customizable shortcuts, good labels, annotations, exports (PDF, etc). Also it should be able to have a design like KiCad. Toolbars / Sidebars (top left right), Properties Panels, Autoroute, when clicking on a component it should be in the current place mode, component system / component library. Please use docu/design/refs images as inspiration. Clean elegant design. Use Tabler Icons now as the primary icon library. Work incrementally with many commits. Smaller Changes (v2): The components should all have cursor pointer. Remove the current components box and create a top sidebar with the most important components. With a shortcut / button, other components are selectable (Top Sidebar). Properties are on the left side.
+
+---
+
+## 2026-11-29 — Dock the Properties panel on the left
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** WISH-084
+- **Prompt:**
+
+> The properties window should be on the left

@@ -1257,13 +1257,13 @@
     }
 
 
-    /* 4. Right Properties Panel (Inspector) */
+    /* 4. Left Properties Panel (Inspector) */
     #inspector {
       width: 265px;
       min-width: 140px;
       max-width: 50vw;
       background: var(--bg-panel);
-      border-left: 1px solid var(--border-dim);
+      border-right: 1px solid var(--border-dim);
       display: flex;
       flex-direction: column;
       z-index: 10;
@@ -1277,7 +1277,7 @@
       width: 0 !important;
       min-width: 0 !important;
       overflow: hidden;
-      border-left: none;
+      border-right: none;
     }
 
     #inspector-resizer {
@@ -1285,7 +1285,7 @@
       position: absolute;
       top: 0;
       bottom: 0;
-      left: -3px;
+      right: -3px;
       cursor: ew-resize;
       background: transparent;
       z-index: 25;

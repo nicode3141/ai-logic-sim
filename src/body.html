@@ -370,6 +370,21 @@
         <button type="button" id="rail-settings" class="rail-btn" data-i18n-title="rail.settings" title="Einstellungen"><span data-tabler-icon="settings" data-tabler-size="18"></span></button>
       </nav>
 
+      <aside id="inspector">
+        <div id="inspector-resizer" title="Breite ziehen"></div>
+        <div class="panel-header">
+          <span data-i18n="panel.properties">Eigenschaften</span>
+          <button id="btn-inspector-toggle" class="collapse-btn" title="Inspector einklappen" style="font-size: 11px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </div>
+        <div id="inspector-content">
+          <div class="empty-inspector">
+            Wähle ein Bauteil oder eine Leitung aus.
+          </div>
+        </div>
+      </aside>
+
       <template id="component-library-template">
         <div class="panel-header">
           <span data-i18n="palette.library">Bauteilbibliothek</span>
@@ -624,7 +639,7 @@
           </div>
         </div>
 
-        <button id="btn-inspector-expand" class="btn" style="position: absolute; right: 12px; top: 44px; z-index: 15; display: none; background: var(--bg-panel); border: 1px solid var(--border-bright);" title="Inspector wieder einblenden">
+        <button id="btn-inspector-expand" class="btn" style="position: absolute; left: 12px; top: 44px; z-index: 15; display: none; background: var(--bg-panel); border: 1px solid var(--border-bright);" title="Inspector wieder einblenden">
           <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
           <span>Eigenschaften</span>
         </button>
@@ -656,21 +671,6 @@
           <span data-i18n="palette.all">Alle Bauteile</span>
           <kbd>/</kbd>
         </button>
-      </aside>
-
-      <aside id="inspector">
-        <div id="inspector-resizer" title="Breite ziehen"></div>
-        <div class="panel-header">
-          <span data-i18n="panel.properties">Eigenschaften</span>
-          <button id="btn-inspector-toggle" class="collapse-btn" title="Inspector einklappen" style="font-size: 11px;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        </div>
-        <div id="inspector-content">
-          <div class="empty-inspector">
-            Wähle ein Bauteil oder eine Leitung aus.
-          </div>
-        </div>
       </aside>
     </div>
 
