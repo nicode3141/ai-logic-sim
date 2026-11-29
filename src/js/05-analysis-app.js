@@ -1531,6 +1531,8 @@
         this.engine = new SimulationEngine(this.circuit, this.ringBuffer, () => this.onSimulationUpdate());
         this.renderer = new CanvasRenderer(this.gridCanvas, this.circuit, this.engine);
         this.rendererRight = new CanvasRenderer(this.gridCanvasRight, null, this.engine);
+        this.renderer.app = this;
+        this.rendererRight.app = this;
         this.showWireBridges = true;
         this.renderer.showWireBridges = this.showWireBridges;
         this.rendererRight.showWireBridges = this.showWireBridges;
@@ -1682,6 +1684,12 @@
         this.activeButtonComp = null;
         this.compMouseDownPos = null;
         this.pendingPlacement = null;
+        this.placementHover = null;
+        this.updatePlacementPreview = this.updatePlacementHover.bind(this);
+        this.clearPlacementPreview = this.clearPlacementHover.bind(this);
+        this.handlePlacementMouseMove = this.updatePlacementHover.bind(this);
+        this.onPlacementMouseMove = this.updatePlacementHover.bind(this);
+        this.placementMouseMove = this.updatePlacementHover.bind(this);
         this.placementGhost = null;
         this.shortcutOverrides = {};
         this.shortcutCaptureId = null;
@@ -4068,10 +4076,14 @@
 
       initPlacementEvents() {
         [this.gridCanvas, this.gridCanvasRight].filter(Boolean).forEach(canvas => {
-          canvas.addEventListener('mousemove', (e) => this.updatePlacementGhost(e));
+          canvas.addEventListener('mousemove', (e) => {
+            this.updatePlacementGhost(e);
+            this.updatePlacementHover(e, canvas);
+          });
           canvas.addEventListener('mouseleave', () => {
             const ghost = document.getElementById('placement-ghost');
             if (ghost) ghost.hidden = true;
+            this.clearPlacementHover(canvas);
           });
         });
       }
@@ -4106,6 +4118,7 @@
       cancelPlacement() {
         if (!this.pendingPlacement) return;
         this.pendingPlacement = null;
+        this.clearPlacementHover();
         this.setActiveRailTool('select');
         this.refreshPlacementUi();
         if (typeof this.updateStatusHint === 'function') this.updateStatusHint();
@@ -4145,6 +4158,111 @@
         const maxY = (window.innerHeight || 1080) - 60;
         ghost.style.left = `${Math.max(4, Math.min(maxX, (e.clientX || 0) + 16))}px`;
         ghost.style.top = `${Math.max(4, Math.min(maxY, (e.clientY || 0) + 16))}px`;
+        if (typeof this.updatePlacementHover === 'function') this.updatePlacementHover(e);
+      }
+
+      _placementCanvasForEvent(e, canvas) {
+        if (canvas) return canvas;
+        if (e && e.target === this.gridCanvasRight) return this.gridCanvasRight;
+        if (e && e.target && e.target.id === 'grid-canvas-right') return this.gridCanvasRight;
+        if (e && typeof e.canvas !== 'undefined' && e.canvas) return e.canvas;
+        return this.gridCanvas;
+      }
+
+      _placementRendererForCanvas(canvas) {
+        return canvas === this.gridCanvasRight ? this.rendererRight : this.renderer;
+      }
+
+      _placementTabForRenderer(renderer) {
+        return renderer === this.rendererRight ? (typeof this.getRightTab === 'function' ? this.getRightTab() : this.getActiveTab()) : (typeof this.getActiveTab === 'function' ? this.getActiveTab() : null);
+      }
+
+      _screenCoordsFromEvent(e, rect) {
+        const r = rect || { left: 0, top: 0 };
+        if (e && Number.isFinite(e.clientX)) return { x: e.clientX - r.left, y: e.clientY - r.top };
+        if (e && Number.isFinite(e.x) && Number.isFinite(e.y) && !Number.isFinite(e.clientX)) {
+          // allow {x,y} as screen coords
+          return { x: e.x - (r.left || 0), y: e.y - (r.top || 0) };
+        }
+        if (e && Number.isFinite(e.screenX) && Number.isFinite(e.screenY)) return { x: e.screenX - r.left, y: e.screenY - r.top };
+        if (e && Number.isFinite(e.offsetX) && Number.isFinite(e.offsetY)) return { x: e.offsetX, y: e.offsetY };
+        return { x: 0, y: 0 };
+      }
+
+      updatePlacementHover(e, canvas, tab, renderer) {
+        const targetCanvas = this._placementCanvasForEvent(e, canvas || (e && e.canvas));
+        const targetRenderer = renderer || this._placementRendererForCanvas(targetCanvas);
+        if (!this.pendingPlacement || !targetRenderer) {
+          this.placementHover = null;
+          if (targetRenderer) {
+            targetRenderer.paletteDragGhost = null;
+            targetRenderer._lastPaletteGhostKey = null;
+            targetRenderer.placementPreview = null;
+            targetRenderer.placementHover = null;
+            try { targetRenderer.render(); } catch (_) {}
+          }
+          return this.placementHover;
+        }
+        const targetTab = tab || this._placementTabForRenderer(targetRenderer);
+        const rect = (targetCanvas && typeof targetCanvas.getBoundingClientRect === 'function') ? targetCanvas.getBoundingClientRect() : { left: 0, top: 0, width: 1200, height: 800 };
+        const coords = this._screenCoordsFromEvent(e, rect);
+        let worldPos = null;
+        try { worldPos = targetRenderer.screenToWorld(coords.x, coords.y); } catch (_) { worldPos = { x: coords.x, y: coords.y }; }
+        if (!worldPos) worldPos = { x: coords.x, y: coords.y };
+
+        let changed = false;
+        try {
+          changed = this.updatePaletteDragGhost(targetRenderer, targetTab, this.pendingPlacement.type, worldPos);
+        } catch (_) { changed = false; }
+
+        const ghost = targetRenderer.paletteDragGhost;
+        let hx = null, hy = null;
+        if (ghost && ghost.comp) { hx = ghost.comp.x; hy = ghost.comp.y; }
+        else if (ghost && Array.isArray(ghost.comps) && ghost.comps.length) {
+          try {
+            const b = this.getComponentsBounds(ghost.comps);
+            hx = b.minX;
+            hy = b.minY;
+          } catch (_) {
+            hx = ghost.comps[0].x;
+            hy = ghost.comps[0].y;
+          }
+        } else if (ghost && ghost.type === 'PROBE') { hx = ghost.x; hy = ghost.y; }
+        else {
+          hx = Math.round(worldPos.x / GRID_SIZE) * GRID_SIZE;
+          hy = Math.round(worldPos.y / GRID_SIZE) * GRID_SIZE;
+        }
+        this.placementHover = { x: hx, y: hy };
+
+        targetRenderer.placementPreview = ghost || null;
+        targetRenderer.placementHover = this.placementHover;
+        if (this.pendingPlacement) {
+          try { targetRenderer.render(); } catch (_) {}
+        }
+        return this.placementHover;
+      }
+
+      clearPlacementHover(canvas, renderer) {
+        const targetCanvas = canvas || this.gridCanvas;
+        const targetRenderer = renderer || this._placementRendererForCanvas(targetCanvas);
+        this.placementHover = null;
+        if (targetRenderer) {
+          targetRenderer.paletteDragGhost = null;
+          targetRenderer._lastPaletteGhostKey = null;
+          targetRenderer.placementPreview = null;
+          targetRenderer.placementHover = null;
+          try { targetRenderer.render(); } catch (_) {}
+        }
+        // also clear the other renderer to be safe
+        [this.renderer, this.rendererRight].filter(Boolean).forEach((r) => {
+          if (r !== targetRenderer) {
+            r.paletteDragGhost = null;
+            r._lastPaletteGhostKey = null;
+            r.placementPreview = null;
+            r.placementHover = null;
+          }
+        });
+        return this.placementHover;
       }
 
       placePendingAt(screenX, screenY, canvas, renderer, getTab) {

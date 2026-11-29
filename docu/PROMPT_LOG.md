@@ -592,3 +592,14 @@ commits.
 
 > Make the cursor a pointer when placing a gate
 
+
+---
+
+## 2026-11-29 — Gate preview on canvas (issue #5)
+
+- **Author:** nicode
+- **Branch:** `feat/issues-3-4-5`
+- **Related:** Issue #5
+- **Prompt:**
+
+> Implement GitHub issue #5: Gate Preview on Canvas (hover outline of component being placed).

@@ -1905,8 +1905,43 @@
         this.drawProbes(ctx);
         this.drawSelectionBox(ctx);
         this.drawPaletteDragGhost(ctx);
+        this.drawPlacementPreview(ctx);
 
         ctx.restore();
+        ctx.restore();
+      }
+
+      drawPlacementPreview(ctx) {
+        const app = this.app || (typeof window !== 'undefined' ? (window.logicSimApp || window.app) : null);
+        if (!app || !app.pendingPlacement || !app.placementHover) return;
+        // If the drag-ghost is already active, it has already been drawn above.
+        if (this.paletteDragGhost) return;
+        const ph = app.placementHover;
+        const x = Number(ph.x);
+        const y = Number(ph.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const type = app.pendingPlacement.type;
+        const actualType = (type === 'NEGATOR') ? 'NOT' : type;
+        let w = 80, h = 40;
+        if (actualType && !String(actualType).startsWith('MODULE:')) {
+          try {
+            const comp = new Component('__placement_preview__', actualType, x, y, (typeof app.getDefaultParamsForNewComponent === 'function') ? app.getDefaultParamsForNewComponent(actualType) : {});
+            w = comp.width || w;
+            h = comp.height || h;
+          } catch (_) {}
+        } else if (String(actualType).startsWith('MODULE:')) {
+          try {
+            const mod = (typeof app.findCustomModule === 'function') ? app.findCustomModule(actualType.slice(7)) : null;
+            if (mod && mod.kind === 'ic') { w = 120; h = 80; }
+          } catch (_) {}
+        }
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = '#00b0ff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.setLineDash([]);
         ctx.restore();
       }
 
