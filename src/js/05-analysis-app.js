@@ -1709,13 +1709,13 @@
         this.lowSignalColor = null;
         this.canvasTheme = 'tech_dots';
         this.appTheme = 'modern';
-        this.symbolStandard = 'DIN_40700';
+        this.symbolStandard = 'DIN_EN_60617';
         this.autoSaveCircuit = true;
         this.optimizePlanEnabled = false;
 
         this.loadSettings();
 
-        const savedNorm = localStorage.getItem('logicsim_symbol_norm') || this.symbolStandard || 'DIN_40700';
+        const savedNorm = localStorage.getItem('logicsim_symbol_norm') || this.symbolStandard || 'DIN_EN_60617';
         this.setSymbolStandard(savedNorm);
 
         const savedTheme = localStorage.getItem('logicsim_theme') || this.appTheme || 'modern';
@@ -3538,7 +3538,7 @@
       }
 
       setSymbolStandard(norm) {
-        if (!SYMBOL_STANDARDS[norm]) norm = 'DIN_40700';
+        if (!SYMBOL_STANDARDS[norm]) norm = 'DIN_EN_60617';
         this.symbolStandard = norm;
         this.renderer.symbolStandard = norm;
         localStorage.setItem('logicsim_symbol_norm', norm);
@@ -11360,7 +11360,7 @@
               }
             }
             this.setSignalColors('#00ff66', null);
-            this.setSymbolStandard('DIN_40700');
+            this.setSymbolStandard('DIN_EN_60617');
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
             this.setAllowDiagonalWires(true);

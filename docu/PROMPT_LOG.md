@@ -645,3 +645,14 @@ commits.
 - **Prompt:**
 
 > The properties window should be on the left
+
+---
+
+## 2026-11-29 — Solve GitHub Issue #6 (square IEC gates)
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** GitHub issue #6 / WISH-085
+- **Prompt:**
+
+> Please solve Issue #6. Issue body: "Make the gates in the canvas not rounded. They should look exactly like the IEC Gates"
