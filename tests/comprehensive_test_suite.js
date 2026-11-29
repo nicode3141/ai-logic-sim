@@ -4549,12 +4549,16 @@ runTest('WISH-049', 'Click-to-place mode arms, previews, places, and cancels', (
   assertEqual(app.gridCanvas.classList.contains('placement-active'), true, 'Canvas shows placement cursor');
 
   let placedArgs = null;
-  app.placePaletteItem = (...args) => { placedArgs = args; };
+  app.placePaletteItem = (...args) => { placedArgs = args; return true; };
   app.placePendingAt(40, 60, 'canvas', 'renderer', () => 'tab');
   assertEqual(placedArgs[0], 'AND', 'Canvas click reuses palette placement path');
   assertEqual(placedArgs[1], 40);
   assertEqual(placedArgs[2], 60);
+  assertEqual(app.pendingPlacement, null, 'Successful click placement leaves place mode');
+  assertEqual(app.activeRailTool, 'select', 'Successful click placement restores the selection tool');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), false, 'Successful click placement restores the canvas cursor');
 
+  app.armPlacement('AND');
   app.cancelPlacement();
   assertEqual(app.pendingPlacement, null, 'Escape/cancel clears pending placement');
   assertEqual(ghost.hidden, true, 'Placement ghost is hidden again');
@@ -5356,6 +5360,63 @@ runTest('WISH-085', 'IEC gates use square corners and are the default canvas sym
 
   for (const type of ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR']) {
     assertEqual(getGateSvgForNorm(type, 'DIN_EN_60617').includes('rx='), false, `${type} IEC preview has square corners`);
+  }
+});
+
+runTest('WISH-086', 'Successful placement returns to select mode and tool buttons clear stale placement (Issue #8)', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/'rail-select':\s*\(\)\s*=>\s*this\.activateRailTool\('select'\)/.test(html), true, 'Left select tool uses the central tool activator');
+  assertEqual(/'rail-place':\s*\(\)\s*=>\s*\{[\s\S]{0,120}?this\.activateRailTool\('place'\)/.test(html), true, 'Left place tool uses the central tool activator');
+  assertEqual(/'rail-wire':\s*\(\)\s*=>\s*this\.activateRailTool\('wire'\)/.test(html), true, 'Left wire tool uses the central tool activator');
+  assertEqual(/'rail-probe':\s*\(\)\s*=>\s*this\.activateRailTool\('probe'\)/.test(html), true, 'Left probe tool uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('select')"), true, 'Right select button uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('wire')"), true, 'Right wire button uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('probe')"), true, 'Right probe button uses the central tool activator');
+  assertEqual(html.includes("armPlacement(type, activeTool = 'place')"), true, 'Placement can preserve the probe tool selection');
+
+  const app = new LogicSimApp();
+  app.engine.mode = 'edit';
+  const ghost = document.getElementById('placement-ghost');
+
+  app.armPlacement('AND');
+  assertEqual(app.activeRailTool, 'place', 'Arming a gate activates the place tool');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), true, 'Placement cursor is active before the click');
+
+  app.placePaletteItem = () => true;
+  app.placePendingAt(40, 60, app.gridCanvas, app.renderer, () => app.getActiveTab());
+  assertEqual(app.pendingPlacement, null, 'Successful gate placement clears pending placement');
+  assertEqual(app.activeRailTool, 'select', 'Successful gate placement returns to the selection tool');
+  assertEqual(ghost.hidden, true, 'Placement ghost is hidden after placement');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), false, 'Placement cursor is removed after placement');
+
+  app.armPlacement('AND');
+  app.placePaletteItem = () => false;
+  app.placePendingAt(60, 80, app.gridCanvas, app.renderer, () => app.getActiveTab());
+  assertEqual(app.pendingPlacement.type, 'AND', 'Failed placement keeps the active placement request');
+
+  app.activateRailTool('wire');
+  assertEqual(app.pendingPlacement, null, 'Wire tool clears a stale placement request');
+  assertEqual(app.activeRailTool, 'wire', 'Wire tool becomes active');
+
+  app.armPlacement('AND');
+  app.activateRailTool('probe');
+  assertEqual(app.pendingPlacement.type, 'PROBE', 'Probe tool arms PROBE placement');
+  assertEqual(app.activeRailTool, 'probe', 'Probe tool stays visually active while armed');
+
+  app.activateRailTool('place');
+  assertEqual(app.pendingPlacement, null, 'Place tool clears stale placement before opening the chooser');
+  assertEqual(app.activeRailTool, 'place', 'Place tool becomes active');
+
+  app.activateRailTool('select');
+  assertEqual(app.pendingPlacement, null, 'Select tool clears placement');
+  assertEqual(app.activeRailTool, 'select', 'Select tool becomes active');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl'), 'Drag from pin to pin to wire · Esc: selection', 'Wire tool hint is translated to English');
+  } finally {
+    I18N.currentLang = prevLang;
   }
 });
 

@@ -1684,6 +1684,7 @@
         this.activeButtonComp = null;
         this.compMouseDownPos = null;
         this.pendingPlacement = null;
+        this.activeRailTool = 'select';
         this.placementHover = null;
         this.updatePlacementPreview = this.updatePlacementHover.bind(this);
         this.clearPlacementPreview = this.clearPlacementHover.bind(this);
@@ -4016,23 +4017,13 @@
           if (el && typeof el.click === 'function' && !el.disabled) el.click();
         };
         const actions = {
-          'rail-select': () => {
-            if (typeof this.cancelPlacement === 'function') this.cancelPlacement();
-            this.setActiveRailTool('select');
-          },
+          'rail-select': () => this.activateRailTool('select'),
           'rail-place': () => {
-            this.setActiveRailTool('place');
+            this.activateRailTool('place');
             focusPaletteSearch();
           },
-          'rail-wire': () => {
-            this.setActiveRailTool('wire');
-            const hint = document.getElementById('status-hint');
-            if (hint) hint.textContent = 'Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl';
-          },
-          'rail-probe': () => {
-            this.setActiveRailTool('probe');
-            if (typeof this.armPlacement === 'function') this.armPlacement('PROBE');
-          },
+          'rail-wire': () => this.activateRailTool('wire'),
+          'rail-probe': () => this.activateRailTool('probe'),
           'rail-route': () => click('btn-auto-route'),
           'rail-delete': () => this.deleteSelection(),
           'rail-undo': () => this.undo(),
@@ -4066,15 +4057,34 @@
         });
       }
 
+      activateRailTool(name) {
+        const tool = ['select', 'place', 'wire', 'probe'].includes(name) ? name : 'select';
+        if (tool === 'probe') {
+          if (this.pendingPlacement) this.cancelPlacement();
+          this.armPlacement('PROBE', 'probe');
+          return;
+        }
+        if (this.pendingPlacement) this.cancelPlacement();
+        this.setActiveRailTool(tool);
+        if (tool === 'wire') {
+          const hint = document.getElementById('status-hint');
+          if (hint) hint.textContent = I18N.phrase('Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl');
+        } else if (typeof this.updateStatusHint === 'function') {
+          this.updateStatusHint();
+        }
+      }
+
       setActiveRailTool(name) {
+        const tool = ['select', 'place', 'wire', 'probe'].includes(name) ? name : 'select';
+        this.activeRailTool = tool;
         if (typeof document.querySelectorAll !== 'function') return;
         document.querySelectorAll('#tool-rail .rail-btn').forEach(btn => {
-          const active = btn.id === `rail-${name}`;
+          const active = btn.id === `rail-${tool}`;
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         document.querySelectorAll('#sidebar-right .right-tool-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-action') === name);
+          btn.classList.toggle('active', btn.getAttribute('data-action') === tool);
         });
       }
 
@@ -4233,10 +4243,10 @@
         return 'place';
       }
 
-      armPlacement(type) {
+      armPlacement(type, activeTool = 'place') {
         if (!type) return;
         this.pendingPlacement = { type };
-        this.setActiveRailTool('place');
+        this.setActiveRailTool(activeTool);
         this.refreshPlacementUi();
       }
 
@@ -4395,11 +4405,11 @@
         if (!pending) return;
         const tab = getTab && getTab();
         if (!tab) return;
-        this.placePaletteItem(pending.type, screenX, screenY, tab, renderer, canvas);
-        const hint = document.getElementById('status-hint');
-        if (hint) {
-          const label = this.getPlacementLabel(pending.type);
-          hint.textContent = `${label} ${I18N.t('placement.placed')} · ${I18N.t('placement.cancel')}`;
+        const placed = this.placePaletteItem(pending.type, screenX, screenY, tab, renderer, canvas);
+        if (placed && this.pendingPlacement) this.cancelPlacement();
+        if (placed) {
+          const hint = document.getElementById('status-hint');
+          if (hint) hint.textContent = `${this.getPlacementLabel(pending.type)} ${I18N.t('placement.placed')}`;
         }
       }
 
@@ -5087,6 +5097,8 @@
 
           item.addEventListener('dblclick', () => {
             const type = item.dataset.type;
+            if (!type) return;
+            this.cancelPlacement();
             if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
             if (type.startsWith('MODULE:')) {
               const rect = this.gridCanvas.getBoundingClientRect();
@@ -5244,11 +5256,12 @@
               if (probe) {
                 renderer.selectedProbeId = probe.id;
                 finalizeDrop();
+                return true;
               }
-              return;
+              return false;
             }
             this.showToast('📍 Ziehe den Messpunkt direkt auf eine Leitung.');
-            return;
+            return false;
           }
 
           if (type === 'NOT' || type === 'NEGATOR') {
@@ -5270,7 +5283,7 @@
                 }
                 tab.circuit.syncImmediateWireLevels();
                 finalizeDrop();
-                return;
+                return true;
               }
             }
 
@@ -5290,7 +5303,7 @@
                 }
                 finalizeDrop();
                 this.showToast('Invertierer (NOT-Gatter) in Leitung eingefügt');
-                return;
+                return true;
               }
             }
 
@@ -5316,15 +5329,16 @@
               }
             }
             finalizeDrop();
-            return;
+            return true;
           }
 
           if (type.startsWith('MODULE:')) {
             const placed = this.placeCustomModule(tab.circuit, renderer, type.slice(7), worldPos.x, worldPos.y);
             if (placed) {
               finalizeDrop();
+              return true;
             }
-            return;
+            return false;
           }
 
           const customParams = this.getDefaultParamsForNewComponent(type);
@@ -5348,6 +5362,7 @@
             this.highlightInspector();
           }
           finalizeDrop();
+          return !!comp;
       }
 
       snapOpenWiresToComponent(comp, snapRadius = 28, targetCircuit = this.circuit, targetRenderer = null) {
