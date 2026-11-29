@@ -144,9 +144,9 @@ if (!scriptMatch) throw new Error('No script tag found in index.html');
 
 const evalFn = new Function(
   'window', 'document', 'localStorage',
-  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl };'
+  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm };'
 );
-const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl } = evalFn(window, document, localStorage);
+const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm } = evalFn(window, document, localStorage);
 
 console.log('================================================================');
 console.log('       COMPREHENSIVE TEST, PEN-TEST & HARDENING SUITE           ');
@@ -5320,6 +5320,43 @@ runTest('WISH-084', 'Properties panel is docked left of the canvas with left-doc
   assertEqual(/#inspector-resizer\s*\{[\s\S]{0,300}?right:\s*-3px/.test(html), true, 'Inspector resizer sits on the right edge');
   assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*12px/.test(html), true, 'Expand button appears at the left edge of the canvas');
   assertEqual(html.includes('const dx = e.clientX - startX;'), true, 'Dragging the left inspector resizer right increases its width');
+});
+
+runTest('WISH-085', 'IEC gates use square corners and are the default canvas symbols (Issue #6)', () => {
+  const app = new LogicSimApp();
+  assertEqual(app.symbolStandard, 'DIN_EN_60617', 'Fresh app defaults to IEC symbol standard');
+  assertEqual(app.renderer.symbolStandard, 'DIN_EN_60617', 'Canvas renderer defaults to IEC symbol standard');
+
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/<div class="norm-card active" data-norm="DIN_EN_60617">/.test(html), true, 'IEC is the active symbol card in settings');
+
+  const c = new Circuit();
+  const comp = c.addComponent('AND', 100, 100, {});
+  const rend = new CanvasRenderer(createMockElem('canvas'), c);
+  const points = [];
+  const curves = [];
+  const rects = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    moveTo: (x, y) => points.push({ x, y }),
+    lineTo: (x, y) => points.push({ x, y }),
+    quadraticCurveTo: () => curves.push('quadratic'),
+    bezierCurveTo: () => curves.push('bezier'),
+    rect: (x, y, w, h) => rects.push({ x, y, w, h }),
+    arc: () => {},
+    fillText: () => {}
+  });
+  rend.drawGateIEC(spyCtx, comp, false);
+
+  assertEqual(curves.length, 0, 'IEC gate body draws no rounded curves');
+  assertEqual(rects.length, 0, 'IEC gate body uses an explicit square-corner path');
+  assertEqual(points[0].x, comp.x, 'IEC gate body starts at the exact left edge');
+  assertEqual(points[0].y, comp.y + 4, 'IEC gate body starts at the exact top edge');
+  assertEqual(points.some(p => p.x === comp.x + comp.width && p.y === comp.y + 4), true, 'IEC gate body has a square top-right corner');
+  assertEqual(points.some(p => p.x === comp.x + comp.width && p.y === comp.y + comp.height - 4), true, 'IEC gate body has a square bottom-right corner');
+
+  for (const type of ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR']) {
+    assertEqual(getGateSvgForNorm(type, 'DIN_EN_60617').includes('rx='), false, `${type} IEC preview has square corners`);
+  }
 });
 
 console.log('\n================================================================');

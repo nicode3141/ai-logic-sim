@@ -5,7 +5,7 @@
         this.circuit = circuit;
         this.engine = engine;
 
-        this.symbolStandard = 'DIN_40700'; // Default: DIN 40700 Deutsch
+        this.symbolStandard = 'DIN_EN_60617'; // Default: IEC rectangular gates
         this.highSignalColor = '#00ff66';
         this.highSignalGlow = 'rgba(0, 255, 102, 0.7)';
         this.lowSignalColor = null;
@@ -2909,7 +2909,12 @@
         ctx.strokeStyle = isSelected ? '#00b0ff' : pal.gateStroke;
         ctx.lineWidth = isSelected ? 2.2 : 1.6;
 
-        this.roundRect(ctx, gx1, gy1, gx2 - gx1, gy2 - gy1, pal.boxRadius);
+        ctx.beginPath();
+        ctx.moveTo(gx1, gy1);
+        ctx.lineTo(gx2, gy1);
+        ctx.lineTo(gx2, gy2);
+        ctx.lineTo(gx1, gy2);
+        ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.stroke();
