@@ -656,3 +656,17 @@ commits.
 - **Prompt:**
 
 > Please solve Issue #6. Issue body: "Make the gates in the canvas not rounded. They should look exactly like the IEC Gates"
+
+---
+
+## 2026-11-29 — Solve Issue #6 and Issue #8
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** GitHub issue #6 / WISH-085, GitHub issue #8 / WISH-086
+- **Prompt:**
+
+> Please solve Issue #6
+> Please solve Issue #8
+
+Issue #8 body: "After placing a gate, the cursor automatically should switch back to selection mode. Also, fix the cursor / tools buttons. They often dont work and are buggy. When clicking them, often the editor stays inside placing mode". Issue #6 was already implemented in commit `578fa1d`; Issue #8 is implemented as WISH-086.

@@ -433,6 +433,7 @@
       'Bauteile aus der Palette ziehen · G öffnet die Szenarien': 'Drag parts from the palette · G opens the scenarios',
       'Leitung ziehen: Pin, Leitung oder freie Stelle klicken · Enter: fertig · Esc: abbrechen · Umschalt: diagonal': 'Wiring: click a pin, a wire or empty space · Enter: finish · Esc: cancel · Shift: diagonal',
       'Von Pin zu Pin ziehen verdrahtet · A: anordnen': 'Drag from pin to pin to wire · A: align',
+      'Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl': 'Drag from pin to pin to wire · Esc: selection',
       'SIMULATION PAUSIERT': 'PAUSED', 'SIMULATION LÄUFT': 'RUNNING', 'SIM-MODUS': 'SIM',
       '📍 Zu Koordinate springen': '📍 Jump to coordinate', '-5000 bis +5000 px': '-5000 to +5000 px', 'Zentrieren': 'Center', 'Abbrechen': 'Cancel',
       // --- truth table ---
