@@ -403,3 +403,10 @@ Use Tabler Icons now as the primary icon library.
 ## Additional Rules
 
 Work incrementally with many commits.
+
+# Smaller Changes (v2)
+
+- The components should all have cursor pointer.
+- Remove the current compoents box and create a top sidebar with the most important components
+- With a shortcut /button, other components are selectable. (Top Sidebar).
+- Properties are on the left side
