@@ -370,7 +370,7 @@
         <button type="button" id="rail-settings" class="rail-btn" data-i18n-title="rail.settings" title="Einstellungen"><span data-tabler-icon="settings" data-tabler-size="18"></span></button>
       </nav>
 
-      <aside id="sidebar">
+      <template id="component-library-template">
         <div class="panel-header">
           <span data-i18n="palette.library">Bauteilbibliothek</span>
           <span class="panel-subtitle" data-i18n="palette.placeHint">Klick = platzieren</span>
@@ -429,7 +429,7 @@
         </div>
         <div id="palette-empty" class="palette-empty" style="display: none;" data-i18n="palette.empty">Kein Bauteil gefunden.</div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="sources">
           <div class="category-title" data-i18n="palette.cat.sources">Quellen (Inputs)</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="SWITCH" title="Schalter: 0/1 umschalten">
@@ -451,7 +451,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="gates">
           <div class="category-title" data-i18n="palette.cat.gates">Logikgatter (Gates)</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="NOT" title="NOT (Invertierer): Auf Pin zum Invertieren (○), auf Leitung zum Einfügen oder frei platzieren">
@@ -497,7 +497,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="displays">
           <div class="category-title" data-i18n="palette.cat.displays">Anzeigen &amp; Decoder</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="LED" title="LED: zeigt ein Signal an">
@@ -519,7 +519,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="combinational">
           <div class="category-title" data-i18n="palette.cat.combinational">Bausteine (Kombinatorik)</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="FULL_ADDER" title="Volladdierer: A + B + Cin = S, Cout">
@@ -537,7 +537,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="sequential">
           <div class="category-title" data-i18n="palette.cat.sequential">Schaltwerke (Sequential)</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="COUNTER" title="4-Bit-Zähler: binär (0–15) oder BCD (0–9)">
@@ -551,7 +551,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="memory">
           <div class="category-title" data-i18n="palette.cat.memory">Flip-Flops &amp; Speicher</div>
           <div class="palette-grid">
             <div class="palette-item" draggable="true" data-type="SR_FF" title="SR-Flipflop: setzen / rücksetzen">
@@ -577,7 +577,7 @@
           </div>
         </div>
 
-        <div class="palette-category">
+        <div class="palette-category" data-category="analysis">
           <div class="category-title" data-i18n="palette.cat.analysis">Analyse</div>
           <div class="palette-grid single-col">
             <div class="palette-item" draggable="true" data-type="PROBE" title="Messpunkt: Leitung im Impulsdiagramm aufzeichnen">
@@ -586,7 +586,7 @@
             </div>
           </div>
         </div>
-      </aside>
+      </template>
 
       <main id="canvas-container">
         <div id="tabs-bar" class="tabs-bar">
@@ -630,30 +630,32 @@
         </button>
       </main>
 
-      <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Gates">
-        <div class="right-sidebar-header">Platzieren</div>
-        <button type="button" class="right-tool-btn" data-action="select" title="Auswahl" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('select')"><span data-tabler-icon="pointer" data-tabler-size="18"></span></button>
-        <button type="button" class="right-tool-btn" data-action="wire" title="Leitung" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('wire')"><span data-tabler-icon="wire" data-tabler-size="18"></span></button>
-        <button type="button" class="right-tool-btn" data-action="probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.armPlacement('PROBE')"><span data-tabler-icon="probe" data-tabler-size="18"></span></button>
+      <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Bauteile">
+        <div class="right-sidebar-header">
+          <span data-i18n="palette.title">Bauteile</span>
+          <span class="right-sidebar-hint">/</span>
+        </div>
+        <div class="right-sidebar-label" data-i18n="palette.tools">Werkzeuge</div>
+        <div class="right-tool-grid">
+          <button type="button" id="right-tool-select" class="right-tool-btn" data-action="select" data-i18n-title="rail.select" title="Auswahl" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('select')"><span data-tabler-icon="pointer" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-wire" class="right-tool-btn" data-action="wire" data-i18n-title="rail.wire" title="Leitung" onclick="window.logicSimApp && window.logicSimApp.setActiveRailTool('wire')"><span data-tabler-icon="wire" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-probe" class="right-tool-btn" data-action="probe" data-i18n-title="rail.probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.armPlacement('PROBE')"><span data-tabler-icon="probe" data-tabler-size="17"></span></button>
+        </div>
         <div class="right-sidebar-divider"></div>
-        <div class="right-sidebar-label">Gatter</div>
-        <div class="palette-item" draggable="true" data-type="AND" title="AND"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h6a7 7 0 0 1 7 7 7 7 0 0 1-7 7H5z"/></svg></div><div class="palette-name">AND</div></div>
-        <div class="palette-item" draggable="true" data-type="OR" title="OR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/></svg></div><div class="palette-name">OR</div></div>
-        <div class="palette-item" draggable="true" data-type="NOT" title="NOT"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 5 15 12 5 19 5 5"/><circle cx="18" cy="12" r="2.2"/></svg></div><div class="palette-name">NOT</div></div>
-        <div class="palette-item" draggable="true" data-type="NAND" title="NAND"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h6a7 7 0 0 1 7 7 7 7 0 0 1-7 7H5z"/><circle cx="20" cy="12" r="2.2"/></svg></div><div class="palette-name">NAND</div></div>
-        <div class="palette-item" draggable="true" data-type="NOR" title="NOR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/><circle cx="22" cy="12" r="2.2"/></svg></div><div class="palette-name">NOR</div></div>
-        <div class="palette-item" draggable="true" data-type="XOR" title="XOR"><div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14"/><path d="M7 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/></svg></div><div class="palette-name">XOR</div></div>
-        <div class="right-sidebar-divider"></div>
-        <button type="button" class="right-more-btn" id="btn-more-gates" data-open-more-gates="1" title="Mehr Gatter">Mehr…</button>
-        <button type="button" class="right-more-btn" id="more-gates-btn" data-open-more-gates="1" title="Mehr Gatter">Gatter…</button>
-      </aside>
-
-      <aside id="right-sidebar" class="sidebar-right right-sidebar" style="display:none;" aria-hidden="true">
-        <div class="right-sidebar-header">Platzieren</div>
-        <div class="palette-item" draggable="true" data-type="AND" title="AND"><div class="palette-name">AND</div></div>
-        <div class="palette-item" draggable="true" data-type="OR" title="OR"><div class="palette-name">OR</div></div>
-        <div class="palette-item" draggable="true" data-type="NOT" title="NOT"><div class="palette-name">NOT</div></div>
-        <button type="button" class="right-more-btn" id="more-gates-btn-alias" data-open-more-gates="1">Mehr…</button>
+        <div class="right-sidebar-label" data-i18n="palette.cat.gates">Gatter (IEC)</div>
+        <div class="right-gate-list">
+          <div class="palette-item right-gate" draggable="true" data-type="AND" data-i18n-title="comp.AND" title="AND: 1, wenn alle Eingänge 1 sind"><div class="palette-icon" id="quick-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="11" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text></svg></div><div class="palette-name" data-i18n="comp.AND">AND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="OR" data-i18n-title="comp.OR" title="OR: 1, wenn mindestens ein Eingang 1 ist"><div class="palette-icon" id="quick-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="9" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text></svg></div><div class="palette-name" data-i18n="comp.OR">OR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOT" data-i18n-title="comp.NOT" title="NOT: Invertierer"><div class="palette-icon" id="quick-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="18" rx="1"/><text x="10" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOT">NOT</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18" rx="1"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18" rx="1"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+        </div>
+        <button type="button" id="btn-more-gates" class="right-more-btn" data-open-more-gates="1" data-i18n-title="palette.all" title="Alle Bauteile">
+          <span data-tabler-icon="library" data-tabler-size="18"></span>
+          <span data-i18n="palette.all">Alle Bauteile</span>
+          <kbd>/</kbd>
+        </button>
       </aside>
 
       <aside id="inspector">
@@ -1241,23 +1243,28 @@
         </div>
       </div>
 
-      <div id="more-gates-modal" class="logic-modal" style="display: none;" role="dialog" aria-labelledby="more-gates-title">
+      <div id="more-gates-modal" class="logic-modal component-library-modal" style="display: none;" role="dialog" aria-labelledby="more-gates-title">
         <div class="modal-header">
           <div class="modal-title-group">
-            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></span>
+            <span class="modal-icon"><span data-tabler-icon="library" data-tabler-size="18"></span></span>
             <div>
-              <h3 id="more-gates-title" class="modal-title">Alle Gatter</h3>
-              <div class="modal-subtitle">Vorschau und Beschreibung</div>
+              <h3 id="more-gates-title" class="modal-title" data-i18n="palette.library">Bauteilbibliothek</h3>
+              <div class="modal-subtitle" data-i18n="palette.hint">Kategorie wählen oder suchen · Klick platziert das Bauteil</div>
             </div>
           </div>
-          <button class="modal-close-btn" data-close-more-gates="1" title="Schließen">&times;</button>
+          <button class="modal-close-btn" data-close-more-gates="1" data-i18n-title="palette.close" title="Schließen"><span data-tabler-icon="close" data-tabler-size="17"></span></button>
         </div>
-        <div class="modal-body">
-          <div id="more-gates-grid" class="more-gates-grid"></div>
+        <div class="modal-body library-body">
+          <nav id="library-category-rail" class="library-category-rail" aria-label="Bauteilkategorien"></nav>
+          <div id="component-library-content" class="component-library-content"></div>
+        </div>
+        <div class="modal-footer library-footer">
+          <div id="library-delay-slot" class="library-delay-slot"></div>
+          <div class="footer-right">
+            <span class="library-tip" data-i18n="palette.dragHint">Ziehen oder klicken · Esc zum Abbrechen</span>
+            <button type="button" class="btn" data-close-more-gates="1" data-i18n="palette.close">Schließen</button>
+          </div>
         </div>
       </div>
-      <div id="gate-dialog" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="gate-dialog-grid" class="more-gates-grid"></div></div></div>
-      <div id="gate-picker-modal" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="gate-picker-grid" class="more-gates-grid"></div></div></div>
-      <div id="component-dialog" class="logic-modal" style="display: none;" role="dialog" aria-hidden="true"><div class="modal-body"><div id="component-dialog-grid" class="more-gates-grid"></div></div></div>
     </div>
   </div>
