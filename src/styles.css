@@ -4422,3 +4422,87 @@
     #sidebar.palette-preview .palette-grid.single-col .palette-preview-canvas {
       height: 96px;
     }
+
+/* Right sidebar (issue #4) */
+#sidebar-right, .sidebar-right, #right-sidebar {
+  width: 72px;
+  min-width: 72px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.right-sidebar-header {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+.right-sidebar-label {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.right-sidebar-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border-dim);
+  margin: 4px 0;
+}
+.right-tool-btn {
+  width: 48px;
+  height: 40px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-panel-alt);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.right-tool-btn:hover { background: var(--bg-hover); }
+.right-more-btn {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-panel-alt);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.right-more-btn:hover { background: var(--bg-hover); }
+#sidebar-right .palette-item, #right-sidebar .palette-item {
+  width: 100%;
+  min-height: 52px;
+  cursor: pointer;
+}
+.more-gates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+.more-gates-grid .palette-item {
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.more-gates-grid .palette-item:hover {
+  transform: translateY(-2px);
+}
+#grid-canvas.more-gates-mode, #grid-canvas-right.more-gates-mode {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><rect x='2' y='2' width='20' height='20' rx='3' fill='%236b7280'/></svg>") 12 12, pointer !important;
+}
+
+/* Component cursor pointer (issue #4) */
+.palette-item, .gate-btn, [data-type] { cursor: pointer; }

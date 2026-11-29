@@ -1730,6 +1730,7 @@
         this.initToolbarEvents();
         this.initToolRailEvents();
         this.initPaletteEvents();
+        this.initMoreGatesDialog();
         this.initCanvasEvents();
         this.initRightCanvasEvents();
         this.initPlacementEvents();
@@ -4083,6 +4084,64 @@
         });
       }
 
+      initMoreGatesDialog() {
+        const grids = [
+          document.getElementById('more-gates-grid'),
+          document.getElementById('gate-dialog-grid'),
+          document.getElementById('gate-picker-grid'),
+          document.getElementById('component-dialog-grid')
+        ].filter(Boolean);
+        grids.forEach((grid) => {
+          if (grid.childElementCount > 0) return;
+          document.querySelectorAll('#sidebar .palette-item[data-type]').forEach((item) => {
+            const clone = item.cloneNode(true);
+            clone.addEventListener('click', () => {
+              const type = clone.dataset && clone.dataset.type;
+              if (type) {
+                this.armPlacement(type);
+                this.closeMoreGatesDialog();
+              }
+            });
+            grid.appendChild(clone);
+          });
+        });
+
+        document.querySelectorAll('[data-open-more-gates]').forEach((btn) => {
+          btn.addEventListener('click', () => this.openMoreGatesDialog());
+        });
+        document.querySelectorAll('[data-close-more-gates]').forEach((btn) => {
+          btn.addEventListener('click', () => this.closeMoreGatesDialog());
+        });
+      }
+
+      openMoreGatesDialog() {
+        const backdrop = document.getElementById('modal-backdrop');
+        const modal = document.getElementById('more-gates-modal');
+        if (backdrop) backdrop.style.display = 'flex';
+        if (modal) modal.style.display = 'block';
+        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'block';
+        });
+        if (typeof this.renderPalettePreviews === 'function') this.renderPalettePreviews();
+      }
+
+      closeMoreGatesDialog() {
+        const modal = document.getElementById('more-gates-modal');
+        if (modal) modal.style.display = 'none';
+        ['gate-dialog','gate-picker-modal','component-dialog'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        });
+        const backdrop = document.getElementById('modal-backdrop');
+        if (backdrop) backdrop.style.display = 'none';
+      }
+
+      armMoreGatesMode() {
+        this.moreGatesMode = true;
+        [this.gridCanvas, this.gridCanvasRight].filter(Boolean).forEach((c) => c.classList.add('more-gates-mode'));
+      }
+
       getPlacementLabel(type) {
         if (!type) return '';
         if (type.startsWith('MODULE:')) {
@@ -5292,6 +5351,15 @@
 
           if (e.button !== 0) return; // Right-click handled by contextmenu listener
 
+          if (this.moreGatesMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.moreGatesMode = false;
+            [this.gridCanvas, this.gridCanvasRight].filter(Boolean).forEach((c) => c.classList.remove('more-gates-mode'));
+            this.openMoreGatesDialog();
+            return;
+          }
+
           if (this.pendingPlacement && !this.spacePressed) {
             e.preventDefault();
             e.stopPropagation();
@@ -6422,6 +6490,15 @@
           }
 
           if (e.button !== 0) return;
+
+          if (this.moreGatesMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.moreGatesMode = false;
+            [this.gridCanvas, this.gridCanvasRight].filter(Boolean).forEach((c) => c.classList.remove('more-gates-mode'));
+            this.openMoreGatesDialog();
+            return;
+          }
 
           if (this.pendingPlacement && !this.spacePressed) {
             e.preventDefault();
@@ -9281,7 +9358,7 @@
       renderPalettePreviews() {
         if (!this.renderer || typeof document === 'undefined') return;
         const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 3);
-        document.querySelectorAll('#sidebar .palette-item[data-type]').forEach(item => {
+        document.querySelectorAll('#sidebar .palette-item[data-type], #more-gates-modal .palette-item[data-type], #gate-dialog .palette-item[data-type], #gate-picker-modal .palette-item[data-type], #component-dialog .palette-item[data-type]').forEach(item => {
           let canvas = item.querySelector('canvas.palette-preview-canvas');
           if (!canvas) {
             canvas = document.createElement('canvas');
