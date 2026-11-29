@@ -580,3 +580,15 @@ commits.
 
 > Please stick to the commit conventions all listed in the MD Files (log my prompts also as stated in the md files). For this new bigger Issue I want to have a better dev orginazation, where the index.html is split in smaller files making it easier for agents to develop and contribute. Stick to code conventions. But the rule stays that the prod code must be one large big html file (index.html) which means there has to be some kind of CI/CD that builds a large single file html page out of the dev stuff
 
+
+---
+
+## 2026-11-29 — Pointer cursor when placing gates
+
+- **Author:** nicode
+- **Branch:** `dev`
+- **Related:** WISH-049
+- **Prompt:**
+
+> Make the cursor a pointer when placing a gate
+
