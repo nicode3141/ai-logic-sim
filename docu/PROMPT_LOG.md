@@ -568,3 +568,15 @@ commits.
 
 > Please merge the code from feat/kicad-prof cleanly to dev. Make sure everything works
 
+
+---
+
+## 2026-11-29 — Split index.html into modular src/ with build pipeline
+
+- **Author:** nicode
+- **Branch:** `dev`
+- **Related:** WISH-082
+- **Prompt:**
+
+> Please stick to the commit conventions all listed in the MD Files (log my prompts also as stated in the md files). For this new bigger Issue I want to have a better dev orginazation, where the index.html is split in smaller files making it easier for agents to develop and contribute. Stick to code conventions. But the rule stays that the prod code must be one large big html file (index.html) which means there has to be some kind of CI/CD that builds a large single file html page out of the dev stuff
+
