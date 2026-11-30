@@ -463,6 +463,14 @@
               <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10.5 10l2-1.5V16" stroke-width="2.2"/></svg></div>
               <div class="palette-name" data-i18n="comp.CONST">Konstante</div>
             </div>
+            <div class="palette-item" draggable="true" data-type="INPUT_PIN" title="Eingangspin: beschriftbar und umschaltbar">
+              <div class="palette-icon" data-tabler-icon="pin" data-tabler-size="17"></div>
+              <div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="OUTPUT_PIN" title="Ausgangspin: beschriftbarer Signalabgriff">
+              <div class="palette-icon" data-tabler-icon="pin" data-tabler-size="17"></div>
+              <div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div>
+            </div>
           </div>
         </div>
 
@@ -665,6 +673,12 @@
           <div class="palette-item right-gate" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
           <div class="palette-item right-gate" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
           <div class="palette-item right-gate" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+        </div>
+        <div class="right-sidebar-divider"></div>
+        <div class="right-sidebar-label" data-i18n="palette.pins">Pins</div>
+        <div class="right-gate-list">
+          <div class="palette-item right-gate" draggable="true" data-type="INPUT_PIN" data-i18n-title="comp.INPUT_PIN" title="Eingangspin: umschaltbar"><div class="palette-icon" id="quick-icon-INPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="OUTPUT_PIN" data-i18n-title="comp.OUTPUT_PIN" title="Ausgangspin: Signalabgriff"><div class="palette-icon" id="quick-icon-OUTPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div></div>
         </div>
         <button type="button" id="btn-more-gates" class="right-more-btn" data-open-more-gates="1" data-i18n-title="palette.all" title="Alle Bauteile">
           <span data-tabler-icon="library" data-tabler-size="18"></span>

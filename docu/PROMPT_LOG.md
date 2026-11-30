@@ -670,3 +670,31 @@ commits.
 > Please solve Issue #8
 
 Issue #8 body: "After placing a gate, the cursor automatically should switch back to selection mode. Also, fix the cursor / tools buttons. They often dont work and are buggy. When clicking them, often the editor stays inside placing mode". Issue #6 was already implemented in commit `578fa1d`; Issue #8 is implemented as WISH-086.
+
+---
+
+## 2026-11-30 — Solve GitHub Issue #7 with comments
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** GitHub issue #7 / WISH-087, WISH-088, WISH-089
+- **Prompt:**
+
+> Please solve Issue #7 also with the comments
+
+Issue #7 body: "Add to the simulator labelable input and output pins, which can be toggled and are also represented in the oscilloscope. You can orient yourself to Logisim. I don't want a Logisim clone, but the inputs should be toggleable and look similar."
+
+Comment 1: "Also, please remove the center 0,0 indication at the viewport"
+
+Comment 2: "When clicking on the end of a gate, it should switch to wiring mode and already start wriring a wire without holding the mouse down"
+
+---
+
+## 2026-11-30 — Continue GitHub Issue #7 implementation
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** GitHub issue #7 / WISH-087, WISH-088, WISH-089
+- **Prompt:**
+
+> Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.

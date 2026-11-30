@@ -2582,7 +2582,7 @@
           ctx.shadowBlur = pal.shadowBlur;
         }
 
-        const isInputSource = (type === 'SWITCH' || type === 'BUTTON' || type === 'CLOCK' || type === 'CONST');
+        const isInputSource = (type === 'SWITCH' || type === 'BUTTON' || type === 'CLOCK' || type === 'CONST' || type === 'INPUT_PIN');
         ctx.fillStyle = isInputSource ? (pal.gateFill || pal.chassisFill) : pal.chassisFill;
         ctx.strokeStyle = isSelected ? '#00b0ff' : pal.chassisStroke;
         ctx.lineWidth = isSelected ? 2 : 1.5;
@@ -3001,6 +3001,29 @@
         const highColor = this.highSignalColor || '#00e676';
 
         switch (type) {
+          case 'INPUT_PIN':
+          case 'OUTPUT_PIN': {
+            const isInput = type === 'INPUT_PIN';
+            const value = isInput
+              ? ((comp.state && comp.state.value) ? 1 : 0)
+              : (comp.inputs[0]?.value ? 1 : 0);
+            const label = String(comp.params.label || (isInput ? 'IN' : 'OUT')).slice(0, 12);
+
+            ctx.beginPath();
+            ctx.arc(isInput ? x + width - 1 : x + 1, cy, 3, 0, Math.PI * 2);
+            ctx.fillStyle = value ? highColor : pal.leadLine;
+            ctx.fill();
+
+            ctx.font = '600 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = pal.textLabel;
+            ctx.fillText(label, cx, cy - 3);
+            ctx.font = '700 11px monospace';
+            ctx.fillStyle = value ? highColor : pal.textMuted;
+            ctx.fillText(value ? '1' : '0', cx, cy + 12);
+            break;
+          }
+
           case 'SWITCH': {
             const isOn = comp.state.value === 1;
             const pivotX = x + width - 14;
@@ -3530,7 +3553,7 @@
           }
 
           const hasCustomInLabel = pin.defaultName !== undefined && pin.name !== pin.defaultName;
-          const drawDefaultInLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'LED', 'PROBE'].includes(comp.type);
+          const drawDefaultInLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'INPUT_PIN', 'OUTPUT_PIN', 'LED', 'PROBE'].includes(comp.type);
           if (pin.name && (drawDefaultInLabel || hasCustomInLabel)) {
             ctx.fillStyle = pal.textLabel;
             ctx.font = '600 9px monospace';
@@ -3575,7 +3598,7 @@
           }
 
           const hasCustomOutLabel = pin.defaultName !== undefined && pin.name !== pin.defaultName;
-          const drawDefaultOutLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'LED', 'PROBE'].includes(comp.type);
+          const drawDefaultOutLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'INPUT_PIN', 'OUTPUT_PIN', 'LED', 'PROBE'].includes(comp.type);
           if (pin.name && (drawDefaultOutLabel || hasCustomOutLabel)) {
             ctx.fillStyle = pal.textLabel;
             ctx.font = '600 9px monospace';
@@ -5522,7 +5545,8 @@
         }
 
         switch (comp.type) {
-          case 'SWITCH': {
+          case 'SWITCH':
+          case 'INPUT_PIN': {
             this.addSelectControl(
               'Startwert',
               String(comp.params.initialValue),
@@ -6157,6 +6181,8 @@
           SWITCH: 'Schalter',
           BUTTON: 'Taster',
           CLOCK: 'Taktgeber',
+          INPUT_PIN: I18N.phrase('Eingangspin'),
+          OUTPUT_PIN: I18N.phrase('Ausgangspin'),
           NOT: 'NOT-Gatter',
           BUFFER: 'Puffer',
           TRI_STATE: 'Tri-State-Puffer',

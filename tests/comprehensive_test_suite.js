@@ -5420,6 +5420,63 @@ runTest('WISH-086', 'Successful placement returns to select mode and tool button
   }
 });
 
+runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as truth-table ports (Issue #7)', () => {
+  const circuit = new Circuit();
+  const inPin = circuit.addComponent('INPUT_PIN', 0, 0, { label: 'Start' });
+  const inverter = circuit.addComponent('NOT', 100, 0, { label: 'Inv' });
+  const outPin = circuit.addComponent('OUTPUT_PIN', 200, 0, { label: 'Result' });
+  circuit.addWire(inPin.id, 0, inverter.id, 0);
+  circuit.addWire(inverter.id, 0, outPin.id, 0);
+  circuit.syncImmediateWireLevels();
+
+  assertEqual(inPin.params.label, 'Start', 'Input pin keeps its custom label');
+  assertEqual(outPin.params.label, 'Result', 'Output pin keeps its custom label');
+  assertEqual(inPin.outputs.length, 1, 'Input pin exposes one output pin');
+  assertEqual(outPin.inputs.length, 1, 'Output pin exposes one input pin');
+  assertEqual(outPin.outputs.length, 0, 'Output pin has no outgoing pin');
+
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  assertEqual(outPin.inputs[0].value, 0, 'Toggling the input pin propagates through wires and the inverter');
+
+  const texts = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text))
+  });
+  const rend = new CanvasRenderer(createMockElem('canvas'), circuit);
+  rend.drawSingleComponent(spyCtx, inPin);
+  rend.drawSingleComponent(spyCtx, outPin);
+  assertEqual(texts.includes('Start'), true, 'Input pin renders its label on the canvas');
+  assertEqual(texts.includes('Result'), true, 'Output pin renders its label on the canvas');
+  assertEqual(texts.includes('1'), true, 'Input pin renders its current level');
+
+  const tt = TruthTableGenerator.generate(circuit, null);
+  assertEqual(tt.error, undefined, 'Truth table generation succeeds with pin components');
+  assertEqual(tt.inputs.some(c => c.type === 'INPUT_PIN'), true, 'Input pin is an analysis input');
+  assertEqual(tt.outputs.some(c => c.type === 'OUTPUT_PIN'), true, 'Output pin is an analysis output');
+  assertEqual(tt.rows.length, 2, 'One input pin produces two truth-table rows');
+  assertEqual(tt.rows[0].outputs.Result, 1, 'Inverted row 0 is visible at the output pin');
+  assertEqual(tt.rows[1].outputs.Result, 0, 'Inverted row 1 is visible at the output pin');
+
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/data-type="INPUT_PIN"[\s\S]{0,240}?data-i18n="comp.INPUT_PIN"/.test(source), true, 'Catalog exposes the input pin');
+  assertEqual(/data-type="OUTPUT_PIN"[\s\S]{0,240}?data-i18n="comp.OUTPUT_PIN"/.test(source), true, 'Catalog exposes the output pin');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Eingangspin', 'German input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Ausgangspin', 'German output pin label');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Input Pin', 'English input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Output Pin', 'English output pin label');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

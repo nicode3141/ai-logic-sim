@@ -105,6 +105,7 @@
           'palette.search': 'Suchen…  ( / )',
           'palette.empty': 'Kein Bauteil gefunden.',
           'palette.cat.sources': 'Eingänge',
+          'palette.pins': 'Pins',
           'palette.cat.gates': 'Gatter',
           'palette.cat.displays': 'Anzeigen & Decoder',
           'palette.cat.combinational': 'Bausteine',
@@ -123,6 +124,8 @@
           'comp.BUTTON': 'Taster',
           'comp.CLOCK': 'Taktgeber',
           'comp.CONST': 'Konstante',
+          'comp.INPUT_PIN': 'Eingangspin',
+          'comp.OUTPUT_PIN': 'Ausgangspin',
           'comp.NEGATOR': 'Negation',
           'comp.NOT': 'NOT',
           'comp.AND': 'AND',
@@ -271,6 +274,7 @@
           'palette.search': 'Search…  ( / )',
           'palette.empty': 'No part found.',
           'palette.cat.sources': 'Inputs',
+          'palette.pins': 'Pins',
           'palette.cat.gates': 'Gates',
           'palette.cat.displays': 'Displays & Decoders',
           'palette.cat.combinational': 'Modules',
@@ -289,6 +293,8 @@
           'comp.BUTTON': 'Button',
           'comp.CLOCK': 'Clock',
           'comp.CONST': 'Constant',
+          'comp.INPUT_PIN': 'Input Pin',
+          'comp.OUTPUT_PIN': 'Output Pin',
           'comp.NEGATOR': 'Negation',
           'comp.NOT': 'NOT',
           'comp.AND': 'AND',
@@ -576,7 +582,8 @@
       '🗑 Messpunkt entfernen': '🗑 Remove probe', 'Mehrfachauswahl:': 'Selection:',
       'Strg+C/V: kopieren/einfügen · Strg+D: duplizieren · Entf: löschen': 'Ctrl+C/V: copy/paste · Ctrl+D: duplicate · Del: delete',
       // --- part names ---
-      'Schalter': 'Switch', 'Taster': 'Button', 'Taktgeber': 'Clock', 'Konstante': 'Constant', 'NOT-Gatter': 'NOT gate', 'AND-Gatter': 'AND gate',
+      'Schalter': 'Switch', 'Taster': 'Button', 'Taktgeber': 'Clock', 'Konstante': 'Constant', 'Eingangspin': 'Input pin', 'Ausgangspin': 'Output pin',
+      'NOT-Gatter': 'NOT gate', 'AND-Gatter': 'AND gate',
       'OR-Gatter': 'OR gate', 'NAND-Gatter': 'NAND gate', 'NOR-Gatter': 'NOR gate', 'XOR-Gatter': 'XOR gate', 'XNOR-Gatter': 'XNOR gate',
       'Tri-State-Puffer': 'Tri-state buffer', 'Mehrheitsgatter': 'Majority gate', '7-Segment-Anzeige': '7-segment display',
       'BCD-zu-7-Segment-Decoder': 'BCD to 7-segment decoder', 'SR-Flipflop': 'SR flip-flop', 'D-Flipflop': 'D flip-flop', 'JK-Flipflop': 'JK flip-flop',
@@ -1097,7 +1104,7 @@
     const GATE_DELAY_MIN = 0;
 
     const REFERENCE_PREFIXES = {
-      SWITCH: 'SW', BUTTON: 'BTN', CLOCK: 'CLK', CONST: 'PWR', PROBE: 'TP',
+      SWITCH: 'SW', BUTTON: 'BTN', CLOCK: 'CLK', CONST: 'PWR', INPUT_PIN: 'IN', OUTPUT_PIN: 'OUT', PROBE: 'TP',
       LED: 'D', LED_MATRIX: 'D', SEVEN_SEGMENT: 'DS', DISPLAY: 'DS',
       CUSTOM_IC: 'U', FULL_ADDER: 'U', HALF_ADDER: 'U', MUX: 'U', DEMUX: 'U',
       COUNTER: 'U', SHIFT_REG: 'U', D_FF: 'U', JK_FF: 'U', T_FF: 'U', RS_FF: 'U',
@@ -2077,6 +2084,17 @@
               label: customParams.label ?? 'BTN'
             };
             break;
+          case 'INPUT_PIN':
+            this.params = {
+              label: customParams.label ?? 'IN',
+              initialValue: customParams.initialValue ? 1 : 0
+            };
+            break;
+          case 'OUTPUT_PIN':
+            this.params = {
+              label: customParams.label ?? 'OUT'
+            };
+            break;
           case 'CLOCK': {
             const rawHalf = parseInt(customParams.halfPeriod ?? 5, 10);
             const hp = Number.isFinite(rawHalf) ? Math.max(1, Math.min(50, rawHalf)) : 5;
@@ -2267,11 +2285,20 @@
           case 'SWITCH':
           case 'BUTTON':
           case 'CLOCK':
+          case 'INPUT_PIN':
             this.width = 80;
             this.height = 40;
             inNames = [];
-            outNames = [this.type === 'CLOCK' ? 'CLK' : 'OUT'];
+            outNames = [this.type === 'CLOCK' ? 'CLK' : (this.type === 'INPUT_PIN' ? 'Q' : 'OUT')];
             outOffsets = [20];
+            break;
+
+          case 'OUTPUT_PIN':
+            this.width = 80;
+            this.height = 40;
+            inNames = ['IN'];
+            inOffsets = [20];
+            outNames = [];
             break;
 
           case 'LED':
@@ -2584,6 +2611,7 @@
 
         switch (this.type) {
           case 'SWITCH':
+          case 'INPUT_PIN':
             this.state = { value: this.params.initialValue ? 1 : 0 };
             this.outputs[0].value = this.state.value;
             this.nextOutputs[0] = this.state.value;
@@ -2715,7 +2743,8 @@
         const inv = params && params.invertedInputs;
 
         switch (this.type) {
-          case 'SWITCH': {
+          case 'SWITCH':
+          case 'INPUT_PIN': {
             this.nextOutputs[0] = this.state.value ? 1 : 0;
             break;
           }

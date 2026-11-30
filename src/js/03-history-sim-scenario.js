@@ -305,7 +305,7 @@
           totalOut += oc;
           totalNext += nc;
           const t = c.type;
-          if (t === 'SWITCH' || t === 'BUTTON' || t === 'CLOCK' || t === 'COUNTER' || t === 'SHIFT_REG' ||
+          if (t === 'SWITCH' || t === 'BUTTON' || t === 'CLOCK' || t === 'INPUT_PIN' || t === 'COUNTER' || t === 'SHIFT_REG' ||
               t === 'SR_FF' || t === 'D_FF' || t === 'JK_FF' || t === 'T_FF' || t === 'D_LATCH' || t === 'BCD_DEC' || t === 'CUSTOM_IC') {
             isStatefulType[i] = 1;
           }
