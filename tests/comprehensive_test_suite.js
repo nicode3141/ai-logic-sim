@@ -144,9 +144,9 @@ if (!scriptMatch) throw new Error('No script tag found in index.html');
 
 const evalFn = new Function(
   'window', 'document', 'localStorage',
-  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm };'
+  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit };'
 );
-const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm } = evalFn(window, document, localStorage);
+const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit } = evalFn(window, document, localStorage);
 
 console.log('================================================================');
 console.log('       COMPREHENSIVE TEST, PEN-TEST & HARDENING SUITE           ');
@@ -5634,6 +5634,73 @@ runTest('WISH-090', 'Gates use compact flush pin boxes without protruding input 
   rend.drawGateIEC(drawSpyCtx, andGate, false);
   rend.drawGateShape(drawSpyCtx, andGate, false, 'DIN_40700');
   assertEqual(moves.some(p => p.x < 200 || p.x > 240), false, 'Gate drawing no longer creates protruding pin stubs');
+});
+
+runTest('WISH-091', 'RISC-V assembler example exposes a gate-level R-type ALU with labeled CPU pins', () => {
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    const sc = SCENARIO_MAP.get('riscv_r_type_alu');
+    assertEqual(Boolean(sc), true, 'RISC-V assembler scenario is registered');
+    assertEqual(sc.level, 5, 'RISC-V assembler scenario is a master-level example');
+    assertEqual(SCENARIOS.length, 38, 'Scenario gallery includes the new example');
+
+    const json = buildScenarioCircuit('riscv_r_type_alu');
+    assertEqual(json.components.length, 56, 'Scenario builds the documented gate-level netlist');
+    assertEqual(json.wires.length, 103, 'Scenario routes every field, ALU and flag signal');
+    assertEqual(json.probes.length, 3, 'Scenario provides opcode, subtract and result analyzer channels');
+    const types = new Set(json.components.map(c => c.type));
+    for (const type of ['INPUT_PIN', 'OUTPUT_PIN', 'DECODER', 'FULL_ADDER', 'MUX', 'XOR', 'AND', 'OR', 'NOR', 'HEX_DISPLAY']) {
+      assertEqual(types.has(type), true, `${type} is used in the RISC-V example`);
+    }
+
+    const circuit = new Circuit();
+    circuit.fromJSON(json);
+    const byLabel = (label) => circuit.components.find(c => c.params.label === label);
+    assertEqual(byLabel('Opcode gültig').type, 'INPUT_PIN', 'Opcode is a labeled input pin');
+    assertEqual(byLabel('Y0').type, 'OUTPUT_PIN', 'Result bits are labeled output pins');
+    assertEqual(byLabel('Carry').type, 'OUTPUT_PIN', 'Carry flag is a labeled output pin');
+
+    const setPin = (label, value) => {
+      const comp = byLabel(label);
+      comp.state.value = value;
+      comp.outputs[0].value = value;
+      comp.nextOutputs[0] = value;
+    };
+    const readPin = (label) => byLabel(label).inputs[0].value;
+    const run = (a, b, fn, opcode) => {
+      for (let i = 0; i < 4; i++) {
+        setPin(`A${i}`, (a >> i) & 1);
+        setPin(`B${i}`, (b >> i) & 1);
+      }
+      setPin('Funktionsbit 0', fn & 1);
+      setPin('Funktionsbit 1', (fn >> 1) & 1);
+      setPin('Opcode gültig', opcode);
+      circuit.syncImmediateWireLevels();
+      return [0, 1, 2, 3].map(i => readPin(`Y${i}`)).join('');
+    };
+
+    assertEqual(run(5, 3, 0, 1), '0001', 'ADD produces 5 + 3 = 8 (LSB-first 0001)');
+    assertEqual(readPin('Carry'), 0, 'ADD does not assert carry for 5 + 3');
+    assertEqual(readPin('Negativ'), 1, 'ADD sets the negative flag for bit 3');
+    assertEqual(run(5, 3, 1, 1), '0100', 'SUB produces 5 - 3 = 2 (LSB-first 0100)');
+    assertEqual(readPin('Carry'), 1, 'SUB reports no borrow via the adder carry output');
+    assertEqual(run(5, 3, 2, 1), '0110', 'XOR produces 5 XOR 3 = 6');
+    assertEqual(run(5, 3, 3, 1), '1000', 'AND produces 5 AND 3 = 1');
+    assertEqual(run(5, 3, 0, 0), '0000', 'An invalid opcode gates all result bits low');
+    assertEqual(readPin('Zero'), 1, 'Zero flag is asserted for the gated-off result');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase(sc.title), 'RISC-V Assembler: R-Type ALU (Gate Level)', 'Scenario title is translated');
+    assertEqual(I18N.phrase(sc.summary).startsWith('A simplified RISC-V R-type instruction'), true, 'Scenario summary is translated');
+    assertEqual(I18N.phrase(sc.tryIt[0]).includes('Set the function bits'), true, 'Scenario instruction is translated');
+    assertEqual(sc.tags.map(tag => I18N.phrase(tag)).join(','), 'RISC-V,Assembler,Gate level', 'Scenario tags are translated');
+    assertEqual(I18N.label('Funktionsbit 0'), 'Function bit 0', 'Scenario input pin label is translated');
+    assertEqual(I18N.label('R-Typ Funktionsdecoder'), 'R-type function decoder', 'Scenario module label is translated');
+    assertEqual(html.includes('0 von 38 erkundet'), true, 'Static scenario count matches the gallery size');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
 });
 
 console.log('\n================================================================');
