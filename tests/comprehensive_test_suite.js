@@ -5523,6 +5523,75 @@ runTest('WISH-088', 'Viewport center origin crosshair and label are removed (Iss
   assertEqual(moveTos.some(p => p.x === 0 || p.y === 0), false, 'Grid renderer no longer draws center axis lines');
 });
 
+runTest('WISH-089', 'Clicking a pin starts sticky wiring and the next pin completes it (Issue #7)', () => {
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevMdCount = (canvasEl.listeners.mousedown || []).length;
+  const prevWinAdd = window.addEventListener;
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = canvasEl.getBoundingClientRect;
+  try {
+    canvasEl.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+    app.engine.mode = 'edit';
+    app.allowEditModeInteraction = true;
+    app.smartWires = false;
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    const initialWireCount = app.circuit.wires.length;
+    const sourceComp = app.circuit.addComponent('SWITCH', 120, 120);
+    const targetComp = app.circuit.addComponent('LED', 360, 120);
+    const sourcePin = sourceComp.getPinWorldPos(true, 0);
+    const targetPin = targetComp.getPinWorldPos(false, 0);
+    const mdHandlers = (canvasEl.listeners.mousedown || []).slice(prevMdCount);
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+    const eventAt = (x, y) => ({
+      button: 0, clientX: x, clientY: y, shiftKey: false, ctrlKey: false,
+      altKey: false, target: canvasEl, preventDefault: () => {}
+    });
+
+    lastMd(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Clicking an output pin starts a wire drag');
+
+    mu(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Releasing the click keeps the wire drag in sticky wiring mode');
+    assertEqual(app.isMouseDraggingWire, false, 'Sticky wiring does not require the mouse button to stay down');
+    assertEqual(canvasEl.style.cursor, 'crosshair', 'Sticky wiring shows the wiring cursor');
+
+    mm(eventAt(240, 180));
+    assertEqual(app.renderer.activeWireDrag.currX, 240, 'Sticky wire follows pointer movement');
+    assertEqual(app.renderer.activeWireDrag.currY, 180, 'Sticky wire follows pointer movement on both axes');
+
+    lastMd(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Clicking the next pin finishes the sticky wire');
+    assertEqual(app.renderer.activeWireDrag, null, 'Finishing the sticky wire exits wiring mode');
+    assertEqual(canvasEl.style.cursor, 'default', 'Finishing the sticky wire restores the default cursor');
+
+    mu(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Mouse release after finishing does not create a duplicate wire');
+  } finally {
+    canvasEl.getBoundingClientRect = prevRectFn;
+    if (app) {
+      app.renderer.activeWireDrag = null;
+      if (app.gridCanvas) app.gridCanvas.style.cursor = 'default';
+    }
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

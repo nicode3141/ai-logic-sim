@@ -698,3 +698,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+---
+
+## 2026-11-30 — Continue Issue #7 follow-ups
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** GitHub issue #7 / WISH-088, WISH-089
+- **Prompt:**
+
+> continue

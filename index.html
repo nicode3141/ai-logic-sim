@@ -24315,6 +24315,8 @@
           this.triggerEditPropagation(this.circuit);
         }
         this.renderer.activeWireDrag = null;
+        this.renderer.hoveredPin = null;
+        if (this.gridCanvas) this.gridCanvas.style.cursor = 'default';
         this.refreshAll();
         return Boolean(wire);
       }
@@ -26843,6 +26845,8 @@
             const selfPin = drag.compId ? this.renderer.findPinAt(world.x, world.y, 12) : null;
             if (selfPin && selfPin.compId === drag.compId && Boolean(selfPin.isOutput) === Boolean(drag.isOutput) && selfPin.pinIndex === drag.pinIndex) {
               this.renderer.activeWireDrag = null;
+              this.renderer.hoveredPin = null;
+              canvas.style.cursor = 'default';
               this.renderer.render();
               return;
             }
@@ -27595,8 +27599,12 @@
               this.finishActiveWireAtPoint({ x: snapX, y: snapY }, null, null);
               this.mergeOpenWireTermini(16);
             } else {
-              this.renderer.activeWireDrag = null;
-              this.refreshAll();
+              drag.sticky = true;
+              drag.currX = snapX;
+              drag.currY = snapY;
+              this.renderer.hoveredPin = null;
+              this.renderer.render();
+              canvas.style.cursor = 'crosshair';
             }
             this.isMouseDraggingWire = false;
           }
@@ -29363,6 +29371,8 @@
             this.closeAllModals();
             if (this.renderer.activeWireDrag) {
               this.renderer.activeWireDrag = null;
+              this.renderer.hoveredPin = null;
+              if (this.gridCanvas) this.gridCanvas.style.cursor = 'default';
               this.renderer.render();
             }
             this.hideContextMenu();
