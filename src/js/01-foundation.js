@@ -425,7 +425,7 @@
       'Loop-Anfang am Cursor setzen (I)': 'Set loop start at cursor (I)', 'Loop-Ende am Cursor setzen (O)': 'Set loop end at cursor (O)',
       'Bereich in Schleife abspielen (L)': 'Play range in a loop (L)', 'Loop-Bereich aufheben': 'Clear loop range',
       'Zeit-Zoom:': 'Zoom:', 'Aufzeichnung löschen': 'Clear recording', 'Leeren': 'Clear',
-      'KANAL': 'CHANNEL', '0, 0 px (Zentrum)': '0, 0 px (center)', '5000, 5000 px (Feldgrenze)': '5000, 5000 px (limit)',
+      'KANAL': 'CHANNEL', '5000, 5000 px (Feldgrenze)': '5000, 5000 px (limit)',
       'Nach oben verschieben': 'Move up', 'Nach unten verschieben': 'Move down',
       '▲ Nach oben': '▲ Move up', '▼ Nach unten': '▼ Move down',
       'Kanal-Reihenfolge:': 'Channel order:',

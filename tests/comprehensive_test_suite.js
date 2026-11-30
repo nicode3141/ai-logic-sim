@@ -5505,6 +5505,24 @@ runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as 
   }
 });
 
+runTest('WISH-088', 'Viewport center origin crosshair and label are removed (Issue #7)', () => {
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(source.includes('Center crosshair axis lines through origin (0, 0)'), false, 'Origin crosshair drawing code is removed');
+  assertEqual(source.includes("I18N.phrase('0, 0 px (Zentrum)')"), false, 'Center origin label drawing is removed');
+  assertEqual(source.includes("'0, 0 px (Zentrum)'"), false, 'Center origin label translation is removed');
+
+  const rend = new CanvasRenderer(createMockElem('canvas'), new Circuit());
+  const texts = [];
+  const moveTos = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text)),
+    moveTo: (x, y) => moveTos.push({ x, y })
+  });
+  rend.drawDotGrid(spyCtx, 400, 300);
+  assertEqual(texts.some(t => t.includes('0, 0')), false, 'Grid renderer no longer draws a center origin label');
+  assertEqual(moveTos.some(p => p.x === 0 || p.y === 0), false, 'Grid renderer no longer draws center axis lines');
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

@@ -2078,18 +2078,9 @@
         ctx.setLineDash([6, 6]);
         ctx.strokeRect(FIELD_MIN, FIELD_MIN, FIELD_MAX - FIELD_MIN, FIELD_MAX - FIELD_MIN);
 
-        // Center crosshair axis lines through origin (0, 0)
-        ctx.strokeStyle = pal.gridCrosshair;
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(FIELD_MIN, 0); ctx.lineTo(FIELD_MAX, 0);
-        ctx.moveTo(0, FIELD_MIN); ctx.lineTo(0, FIELD_MAX);
-        ctx.stroke();
-
         ctx.fillStyle = pal.gridText;
         ctx.font = '10px monospace';
         ctx.fillText('-5000, -5000 px', FIELD_MIN + 8, FIELD_MIN + 16);
-        ctx.fillText(I18N.phrase('0, 0 px (Zentrum)'), 8, -6);
         ctx.fillText(I18N.phrase('5000, 5000 px (Feldgrenze)'), FIELD_MAX - 165, FIELD_MAX - 10);
         ctx.restore();
       }
