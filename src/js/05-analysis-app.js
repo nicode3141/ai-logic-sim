@@ -612,7 +612,7 @@
     class TruthTableGenerator {
       static analyzeCircuit(circuit) {
         const inputs = circuit.components.filter(c =>
-          c.type === 'SWITCH' || c.type === 'BUTTON' || c.type === 'CLOCK'
+          c.type === 'SWITCH' || c.type === 'BUTTON' || c.type === 'CLOCK' || c.type === 'INPUT_PIN'
         );
 
         inputs.sort((a, b) => {
@@ -621,7 +621,7 @@
         });
 
         let outputs = circuit.components.filter(c =>
-          c.type === 'LED' || c.type === 'PROBE'
+          c.type === 'LED' || c.type === 'PROBE' || c.type === 'OUTPUT_PIN'
         );
 
         let wireProbes = [];
@@ -809,13 +809,13 @@
 
       static _tryEvaluateSWAR(circuit, cappedInputs, inputMeta, outputTargets) {
         const COMB_OK = {
-          SWITCH: 1, BUTTON: 1, CLOCK: 1, CONST: 1,
+          SWITCH: 1, BUTTON: 1, CLOCK: 1, CONST: 1, INPUT_PIN: 1,
           NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1,
           AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1,
           FULL_ADDER: 1, MUX: 1, DECODER: 1, BCD_DEC: 1,
-          LED: 1, PROBE: 1, SEVEN_SEG: 1, HEX_DISPLAY: 1, CUSTOM_IC: 1
+          LED: 1, PROBE: 1, OUTPUT_PIN: 1, SEVEN_SEG: 1, HEX_DISPLAY: 1, CUSTOM_IC: 1
         };
-        const SOURCE_ONLY = { SWITCH: 1, BUTTON: 1, CLOCK: 1, CONST: 1 };
+        const SOURCE_ONLY = { SWITCH: 1, BUTTON: 1, CLOCK: 1, CONST: 1, INPUT_PIN: 1 };
         const comps = circuit.components;
         const nComps = comps.length;
         if (nComps === 0) return null;
@@ -913,7 +913,8 @@
             switch (c.type) {
               case 'SWITCH':
               case 'BUTTON':
-              case 'CLOCK': {
+              case 'CLOCK':
+              case 'INPUT_PIN': {
                 const capPos = cappedIdxMap.get(c.id);
                 let w = 0;
                 if (capPos !== undefined) {
@@ -1117,7 +1118,7 @@
             } else {
               const tIdx = compIdxById.get(target.comp.id);
               if (tIdx !== undefined) {
-                if (target.comp.type === 'LED' || target.comp.type === 'PROBE') {
+                if (target.comp.type === 'LED' || target.comp.type === 'PROBE' || target.comp.type === 'OUTPUT_PIN') {
                   w = getEffInWord(tIdx, 0);
                 } else {
                   w = outWords[tIdx][target.outPin] >>> 0;
@@ -1276,7 +1277,7 @@
               inputValues[inputMeta[i].name] = bit;
               const comp = cappedInputs[i];
               if (comp) {
-                if (comp.type === 'SWITCH' && comp.state) {
+                if ((comp.type === 'SWITCH' || comp.type === 'INPUT_PIN') && comp.state) {
                   comp.state.value = bit;
                 } else if (comp.type === 'BUTTON' && comp.state) {
                   comp.state.pressed = bit;
@@ -1300,7 +1301,7 @@
               if (target.wireProbe) {
                 const w = circuit.getWire ? circuit.getWire(target.wireProbe.wireId) : circuit.wires.find(x => x.id === target.wireProbe.wireId);
                 val = w && w.level ? 1 : 0;
-              } else if (target.comp.type === 'LED' || target.comp.type === 'PROBE') {
+              } else if (target.comp.type === 'LED' || target.comp.type === 'PROBE' || target.comp.type === 'OUTPUT_PIN') {
                 val = target.comp.getEffectiveInputValue ? target.comp.getEffectiveInputValue(0) : (target.comp.inputs[0]?.value || 0);
               } else if (target.comp.outputs && target.comp.outputs[target.outPin]) {
                 val = target.comp.outputs[target.outPin].value || 0;
@@ -1322,7 +1323,7 @@
             for (const orig of origSwStates) {
               const c = circuit.getComponent(orig.id);
               if (c) {
-                if (c.type === 'SWITCH' && c.state) c.state.value = orig.value;
+                if ((c.type === 'SWITCH' || c.type === 'INPUT_PIN') && c.state) c.state.value = orig.value;
                 else if (c.type === 'BUTTON' && c.state) c.state.pressed = orig.pressed;
                 if (c.outputs && c.outputs[0]) c.outputs[0].value = orig.outVal;
                 if (c.nextOutputs) c.nextOutputs[0] = orig.outVal;
@@ -1578,15 +1579,21 @@
               this.highlightInspector();
               const probe = this.circuit.getProbe(probeId);
               if (probe) {
-                const wire = this.circuit.getWire(probe.wireId);
-                if (wire) {
-                  const pts = this.renderer.getWirePolyline(wire);
-                  const pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-                  if (pos) {
-                    this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
-                    this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
-                    this.renderer.render();
+                let pos = null;
+                if (probe.compId) {
+                  const comp = this.circuit.getComponent(probe.compId);
+                  if (comp) pos = comp.getPinWorldPos(comp.type === 'INPUT_PIN', 0);
+                } else {
+                  const wire = this.circuit.getWire(probe.wireId);
+                  if (wire) {
+                    const pts = this.renderer.getWirePolyline(wire);
+                    pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
                   }
+                }
+                if (pos) {
+                  this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
+                  this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
+                  this.renderer.render();
                 }
               }
             },
@@ -1610,6 +1617,16 @@
                 const probes = this.circuit.getProbes();
                 for (const probe of probes) {
                   const val = this.ringBuffer.getValueAtOffset(probe.id, offset);
+                  if (probe.compId) {
+                    const comp = this.circuit.getComponent(probe.compId);
+                    if (comp && comp.type === 'INPUT_PIN') {
+                      if (comp.outputs[0]) comp.outputs[0].value = val ? 1 : 0;
+                      if (comp.state) comp.state.value = val ? 1 : 0;
+                    } else if (comp && comp.inputs[0]) {
+                      comp.inputs[0].value = val ? 1 : 0;
+                    }
+                    continue;
+                  }
                   const wire = this.circuit.getWire(probe.wireId);
                   if (wire) {
                     wire.level = val;
@@ -2510,14 +2527,16 @@
 
         for (let i = 0; i < patch.upsertProbes.length; i++) {
           const pd = patch.upsertProbes[i].data;
+          const compId = pd.compId ? String(pd.compId) : '';
           let pr = circuit.probeMap.get(pd.id);
           if (pr) {
-            pr.wireId = pd.wireId;
+            pr.wireId = pd.wireId || '';
+            pr.compId = compId;
             pr.name = String(pd.name || pr.name).slice(0, 24);
             pr.color = pd.color || pr.color;
             pr.offsetRatio = Number.isFinite(pd.offsetRatio) ? Math.max(0.05, Math.min(0.95, pd.offsetRatio)) : 0.5;
           } else {
-            pr = new Probe(pd.id, pd.wireId, pd.name, pd.color, pd.offsetRatio);
+            pr = new Probe(pd.id, pd.wireId, pd.name, pd.color, pd.offsetRatio, compId);
             circuit.probeMap.set(pr.id, pr);
             circuit.probes.push(pr);
           }
@@ -2979,6 +2998,8 @@
           this.triggerEditPropagation(this.circuit);
         }
         this.renderer.activeWireDrag = null;
+        this.renderer.hoveredPin = null;
+        if (this.gridCanvas) this.gridCanvas.style.cursor = 'default';
         this.refreshAll();
         return Boolean(wire);
       }
@@ -3356,7 +3377,7 @@
 
         const probes = [];
         for (const p of (this.circuit.probes || [])) {
-          if (addedWireIds.has(p.wireId)) {
+          if (addedWireIds.has(p.wireId) || (p.compId && selectedCompIds.has(p.compId))) {
             probes.push(p.toJSON());
           }
         }
@@ -3491,6 +3512,17 @@
 
         if (Array.isArray(this.clipboard.probes)) {
           for (const pData of this.clipboard.probes) {
+            if (pData.compId) {
+              const mappedCompId = idMap.get(pData.compId);
+              const mappedComp = mappedCompId ? this.circuit.getComponent(mappedCompId) : null;
+              const probe = mappedComp ? this.circuit.ensurePinProbe(mappedComp) : null;
+              if (probe) {
+                probe.name = String(pData.name || probe.name).slice(0, 50);
+                probe.color = pData.color || probe.color;
+                probe.offsetRatio = Number.isFinite(pData.offsetRatio) ? Math.max(0.05, Math.min(0.95, pData.offsetRatio)) : probe.offsetRatio;
+              }
+              continue;
+            }
             const mappedWireId = wireIdMap.get(pData.wireId);
             if (mappedWireId) {
               this.circuit.addProbe(mappedWireId, {
@@ -4237,6 +4269,7 @@
         if (!type) return 'place';
         if (type === 'CLOCK') return 'clock';
         if (type === 'SWITCH' || type === 'BUTTON') return 'switch';
+        if (type === 'INPUT_PIN' || type === 'OUTPUT_PIN') return 'pin';
         if (type === 'PROBE') return 'probe';
         if (type.startsWith('MODULE:')) return 'chip';
         if (type.includes('LED') || type.includes('DISPLAY')) return 'led';
@@ -5486,7 +5519,7 @@
             this._probeClickPending = { probeId: hitProbe.id, wasSelected, inBadge, clientX: e.clientX || 0, clientY: e.clientY || 0 };
             this.selectItem(null, null, hitProbe.id);
             this.highlightInspector();
-            this.draggingProbe = hitProbe;
+            this.draggingProbe = hitProbe.compId ? null : hitProbe;
             return;
           }
 
@@ -5495,6 +5528,8 @@
             const selfPin = drag.compId ? this.renderer.findPinAt(world.x, world.y, 12) : null;
             if (selfPin && selfPin.compId === drag.compId && Boolean(selfPin.isOutput) === Boolean(drag.isOutput) && selfPin.pinIndex === drag.pinIndex) {
               this.renderer.activeWireDrag = null;
+              this.renderer.hoveredPin = null;
+              canvas.style.cursor = 'default';
               this.renderer.render();
               return;
             }
@@ -5708,7 +5743,7 @@
               this.triggerEditPropagation(this.circuit);
               this.refreshAll();
             }
-            canvas.style.cursor = (this.allowEditModeInteraction && (hitComp.type === 'BUTTON' || hitComp.type === 'SWITCH')) ? 'pointer' : 'move';
+            canvas.style.cursor = (this.allowEditModeInteraction && ['BUTTON', 'SWITCH', 'INPUT_PIN', 'OUTPUT_PIN'].includes(hitComp.type)) ? 'pointer' : 'move';
             return;
           }
 
@@ -6108,7 +6143,7 @@
             return;
           }
 
-          if (this.draggingProbe) {
+          if (this.draggingProbe && !this.draggingProbe.compId) {
             const wire = this.circuit.getWire(this.draggingProbe.wireId);
             if (wire) {
               const pts = this.renderer.getWirePolyline(wire);
@@ -6247,8 +6282,12 @@
               this.finishActiveWireAtPoint({ x: snapX, y: snapY }, null, null);
               this.mergeOpenWireTermini(16);
             } else {
-              this.renderer.activeWireDrag = null;
-              this.refreshAll();
+              drag.sticky = true;
+              drag.currX = snapX;
+              drag.currY = snapY;
+              this.renderer.hoveredPin = null;
+              this.renderer.render();
+              canvas.style.cursor = 'crosshair';
             }
             this.isMouseDraggingWire = false;
           }
@@ -6436,7 +6475,7 @@
               const dx = Math.abs(comp.x - this.compMouseDownPos.origX);
               const dy = Math.abs(comp.y - this.compMouseDownPos.origY);
               if (dx < 4 && dy < 4) {
-                if (comp.type === 'SWITCH') {
+                if (comp.type === 'SWITCH' || comp.type === 'INPUT_PIN') {
                   comp.state.value = comp.state.value === 1 ? 0 : 1;
                   comp.outputs[0].value = comp.state.value;
                   comp.nextOutputs[0] = comp.state.value;
@@ -6617,7 +6656,7 @@
               activeButtonCompRight = hitComp;
               this.triggerEditPropagation(rTab.circuit);
             }
-            canvas.style.cursor = (this.allowEditModeInteraction && (hitComp.type === 'BUTTON' || hitComp.type === 'SWITCH')) ? 'pointer' : 'move';
+            canvas.style.cursor = (this.allowEditModeInteraction && ['BUTTON', 'SWITCH', 'INPUT_PIN', 'OUTPUT_PIN'].includes(hitComp.type)) ? 'pointer' : 'move';
             this.rendererRight.render();
             return;
           }
@@ -6717,7 +6756,7 @@
                 this.commitHistory(rTab);
                 this.saveTabsToStorage();
               }
-            } else if (this.allowEditModeInteraction && draggingCompRight.type === 'SWITCH') {
+            } else if (this.allowEditModeInteraction && (draggingCompRight.type === 'SWITCH' || draggingCompRight.type === 'INPUT_PIN')) {
               if (rTab) this.pushHistory(rTab);
               draggingCompRight.state.value = draggingCompRight.state.value === 1 ? 0 : 1;
               draggingCompRight.outputs[0].value = draggingCompRight.state.value;
@@ -7047,8 +7086,8 @@
           });
           menu.appendChild(openInspect);
 
-          const canInvertOut = comp.outputs && comp.outputs.length > 0 && comp.type !== 'SWITCH' && comp.type !== 'BUTTON' && comp.type !== 'CLOCK' && comp.type !== 'CONST';
-          const canInvertIn = comp.inputs && comp.inputs.length > 0 && comp.type !== 'PROBE';
+          const canInvertOut = comp.outputs && comp.outputs.length > 0 && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'INPUT_PIN', 'OUTPUT_PIN'].includes(comp.type);
+          const canInvertIn = comp.inputs && comp.inputs.length > 0 && !['PROBE', 'INPUT_PIN', 'OUTPUT_PIN'].includes(comp.type);
 
           if (canInvertOut) {
             const isOutInv = comp.params.invertedOutput !== undefined ? Boolean(comp.params.invertedOutput) : (comp.type === 'NOT' || comp.type === 'NAND' || comp.type === 'NOR' || comp.type === 'XNOR');
@@ -7119,7 +7158,7 @@
             menu.appendChild(row);
           }
 
-          if (comp.type === 'SWITCH') {
+          if (comp.type === 'SWITCH' || comp.type === 'INPUT_PIN') {
             const toggleItem = document.createElement('div');
             toggleItem.className = 'ctx-item';
             const nextVal = comp.state.value === 1 ? 0 : 1;
@@ -7420,6 +7459,8 @@
             { t: 'SWITCH', l: 'Schalter' },
             { t: 'BUTTON', l: 'Taster' },
             { t: 'CLOCK',  l: 'Takt' },
+            { t: 'INPUT_PIN', l: 'Eingangspin' },
+            { t: 'OUTPUT_PIN', l: 'Ausgangspin' },
             { t: 'LED',    l: 'LED' },
             { t: 'PROBE',  l: 'Probe' }
           ].forEach(item => {
@@ -7538,15 +7579,21 @@
         centerCanvas.addEventListener('click', () => {
           this.selectItem(null, null, probe.id);
           this.highlightInspector();
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-          if (wire) {
-            const pts = this.renderer.getWirePolyline(wire);
-            const pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-            if (pos) {
-              this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
-              this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
-              this.renderer.render();
+          let pos = null;
+          if (probe.compId) {
+            const comp = this.circuit.getComponent(probe.compId);
+            if (comp) pos = comp.getPinWorldPos(comp.type === 'INPUT_PIN', 0);
+          } else {
+            const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+            if (wire) {
+              const pts = this.renderer.getWirePolyline(wire);
+              pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
             }
+          }
+          if (pos) {
+            this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
+            this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
+            this.renderer.render();
           }
           this.hideContextMenu();
         });
@@ -8007,6 +8054,8 @@
             this.closeAllModals();
             if (this.renderer.activeWireDrag) {
               this.renderer.activeWireDrag = null;
+              this.renderer.hoveredPin = null;
+              if (this.gridCanvas) this.gridCanvas.style.cursor = 'default';
               this.renderer.render();
             }
             this.hideContextMenu();
@@ -8198,6 +8247,7 @@
         }
         if (oldTrunkIds.size > 0) {
           for (const pr of (circuit.probes || [])) {
+            if (pr.compId) continue;
             if (oldTrunkIds.has(pr.wireId)) {
               const key = netKeyByWireId.get(pr.wireId);
               const leaf = key ? netLeafMap.get(key) : null;
@@ -10560,7 +10610,7 @@
           if (!comp || rawVal === undefined) return;
           const bit = rawVal ? 1 : 0;
           const outBit = (comp.params && comp.params.invertedOutput) ? (bit ^ 1) : bit;
-          if (comp.type === 'SWITCH') {
+          if (comp.type === 'SWITCH' || comp.type === 'INPUT_PIN') {
             if (comp.state) comp.state.value = bit;
             if (comp.outputs && comp.outputs[0]) comp.outputs[0].value = outBit;
             if (comp.nextOutputs) comp.nextOutputs[0] = outBit;

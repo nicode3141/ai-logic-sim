@@ -105,6 +105,7 @@
           'palette.search': 'Suchen…  ( / )',
           'palette.empty': 'Kein Bauteil gefunden.',
           'palette.cat.sources': 'Eingänge',
+          'palette.pins': 'Pins',
           'palette.cat.gates': 'Gatter',
           'palette.cat.displays': 'Anzeigen & Decoder',
           'palette.cat.combinational': 'Bausteine',
@@ -123,6 +124,8 @@
           'comp.BUTTON': 'Taster',
           'comp.CLOCK': 'Taktgeber',
           'comp.CONST': 'Konstante',
+          'comp.INPUT_PIN': 'Eingangspin',
+          'comp.OUTPUT_PIN': 'Ausgangspin',
           'comp.NEGATOR': 'Negation',
           'comp.NOT': 'NOT',
           'comp.AND': 'AND',
@@ -138,6 +141,7 @@
           'comp.SEVEN_SEG': '7-Segment',
           'comp.HALF_ADDER': 'Halbaddierer',
           'comp.FULL_ADDER': 'Volladdierer',
+          'comp.COMPARATOR': 'Komparator',
           'comp.MUX_2TO1': 'Multiplexer 2:1',
           'comp.DEMUX_1TO2': 'Demux 1:2',
           'comp.SR_LATCH': 'SR-Latch',
@@ -271,6 +275,7 @@
           'palette.search': 'Search…  ( / )',
           'palette.empty': 'No part found.',
           'palette.cat.sources': 'Inputs',
+          'palette.pins': 'Pins',
           'palette.cat.gates': 'Gates',
           'palette.cat.displays': 'Displays & Decoders',
           'palette.cat.combinational': 'Modules',
@@ -289,6 +294,8 @@
           'comp.BUTTON': 'Button',
           'comp.CLOCK': 'Clock',
           'comp.CONST': 'Constant',
+          'comp.INPUT_PIN': 'Input Pin',
+          'comp.OUTPUT_PIN': 'Output Pin',
           'comp.NEGATOR': 'Negation',
           'comp.NOT': 'NOT',
           'comp.AND': 'AND',
@@ -304,6 +311,7 @@
           'comp.SEVEN_SEG': '7-Segment',
           'comp.HALF_ADDER': 'Half Adder',
           'comp.FULL_ADDER': 'Full Adder',
+          'comp.COMPARATOR': 'Comparator',
           'comp.MUX_2TO1': 'Multiplexer 2:1',
           'comp.DEMUX_1TO2': 'Demux 1:2',
           'comp.SR_LATCH': 'SR Latch',
@@ -419,7 +427,7 @@
       'Loop-Anfang am Cursor setzen (I)': 'Set loop start at cursor (I)', 'Loop-Ende am Cursor setzen (O)': 'Set loop end at cursor (O)',
       'Bereich in Schleife abspielen (L)': 'Play range in a loop (L)', 'Loop-Bereich aufheben': 'Clear loop range',
       'Zeit-Zoom:': 'Zoom:', 'Aufzeichnung löschen': 'Clear recording', 'Leeren': 'Clear',
-      'KANAL': 'CHANNEL', '0, 0 px (Zentrum)': '0, 0 px (center)', '5000, 5000 px (Feldgrenze)': '5000, 5000 px (limit)',
+      'KANAL': 'CHANNEL', '5000, 5000 px (Feldgrenze)': '5000, 5000 px (limit)',
       'Nach oben verschieben': 'Move up', 'Nach unten verschieben': 'Move down',
       '▲ Nach oben': '▲ Move up', '▼ Nach unten': '▼ Move down',
       'Kanal-Reihenfolge:': 'Channel order:',
@@ -576,7 +584,8 @@
       '🗑 Messpunkt entfernen': '🗑 Remove probe', 'Mehrfachauswahl:': 'Selection:',
       'Strg+C/V: kopieren/einfügen · Strg+D: duplizieren · Entf: löschen': 'Ctrl+C/V: copy/paste · Ctrl+D: duplicate · Del: delete',
       // --- part names ---
-      'Schalter': 'Switch', 'Taster': 'Button', 'Taktgeber': 'Clock', 'Konstante': 'Constant', 'NOT-Gatter': 'NOT gate', 'AND-Gatter': 'AND gate',
+      'Schalter': 'Switch', 'Taster': 'Button', 'Taktgeber': 'Clock', 'Konstante': 'Constant', 'Eingangspin': 'Input pin', 'Ausgangspin': 'Output pin',
+      'NOT-Gatter': 'NOT gate', 'AND-Gatter': 'AND gate',
       'OR-Gatter': 'OR gate', 'NAND-Gatter': 'NAND gate', 'NOR-Gatter': 'NOR gate', 'XOR-Gatter': 'XOR gate', 'XNOR-Gatter': 'XNOR gate',
       'Tri-State-Puffer': 'Tri-state buffer', 'Mehrheitsgatter': 'Majority gate', '7-Segment-Anzeige': '7-segment display',
       'BCD-zu-7-Segment-Decoder': 'BCD to 7-segment decoder', 'SR-Flipflop': 'SR flip-flop', 'D-Flipflop': 'D flip-flop', 'JK-Flipflop': 'JK flip-flop',
@@ -627,6 +636,7 @@
       '4-Bit-Addierer mit Anzeige': '4-Bit Adder with Display', 'Addierer / Subtrahierer (Zweierkomplement)': "Adder / Subtractor (Two's Complement)",
       '4-Bit-Addierer auf Gatterebene': '4-Bit Adder at Gate Level', 'Stoppuhr 00–99': 'Stopwatch 00–99', 'Automat: Erkennung der Folge 1-0-1': 'State Machine: Detecting 1-0-1',
       'Fußgängerampel mit Anforderungstaster': 'Pedestrian Crossing with Request Button',
+      'RISC-V-Assembler: R-Typ-ALU (Gatterebene)': 'RISC-V Assembler: R-Type ALU (Gate Level)',
       // --- scenarios: summaries ---
       'Die kleinste Schaltung überhaupt: Ein Schalter gibt 1 oder 0 aus, die Lampe zeigt das Signal an.': 'The smallest circuit of all: a switch outputs 1 or 0, the lamp shows the signal.',
       'Ein NOT-Gatter dreht das Signal um: aus 1 wird 0, aus 0 wird 1.': 'A NOT gate flips the signal: 1 becomes 0, 0 becomes 1.',
@@ -665,6 +675,7 @@
       'Zwei kaskadierte BCD-Zähler: Der Übertrag der Einer gibt die Zehner frei. Jede Stelle hat ihren eigenen Decoder und ihre eigene Anzeige.': 'Two cascaded BCD counters: the carry of the ones enables the tens. Each digit has its own decoder and display.',
       'Ein endlicher Automat mit zwei D-Flipflops merkt sich, wie weit die Bitfolge 1-0-1 schon erkannt ist, und meldet einen Treffer.': 'A state machine with two D flip-flops tracks how much of the sequence 1-0-1 has been seen and signals a match.',
       'Ein RS-Speicher merkt sich den Tastendruck und gibt den Zähler frei. Der Zähler steuert die Phasen und löscht am Ende den Speicher wieder.': 'An SR latch remembers the request and enables the counter. The counter runs the phases and finally clears the latch.',
+      'Ein vereinfachter RISC-V-R-Typ-Befehl wird über Opcode- und Funktionsbits gesteuert: Der Decoder wählt ADD, SUB, XOR oder AND, ein gatterbasiertes Rechenwerk berechnet das Ergebnis und Beschriftungs-Pins bilden die CPU-Schnittstelle.': 'A simplified RISC-V R-type instruction is controlled by opcode and function bits: the decoder selects ADD, SUB, XOR or AND, a gate-level ALU computes the result and labeled pins form the CPU interface.',
       // --- scenarios: try it ---
       'Klicke auf den Schalter – die Leitung leuchtet grün, sobald sie eine 1 führt.': 'Click the switch – the wire glows green as soon as it carries a 1.',
       'Ziehe weitere Bauteile aus der Palette links auf die Fläche.': 'Drag more parts from the palette onto the canvas.',
@@ -713,12 +724,15 @@
       'Verfolge Q0 und Q1 im Impulsdiagramm.': 'Follow Q0 and Q1 in the timing diagram.',
       'Starte die Simulation – die Autos haben Grün.': 'Start the simulation – the cars have green.',
       'Drücke kurz den Anforderungstaster und beobachte den kompletten Ablauf.': 'Tap the request button and watch the whole sequence.',
+      'Stelle die Funktionsbits auf 00 (ADD), 01 (SUB), 10 (XOR) oder 11 (AND) und beobachte die Hex-Anzeige.': 'Set the function bits to 00 (ADD), 01 (SUB), 10 (XOR) or 11 (AND) and watch the hex display.',
+      'Schalte „Opcode gültig“ aus: Die Ergebnis-Pins fallen auf 0 und die Zero-Flamme leuchtet.': 'Switch “Opcode valid” off: the result pins drop to 0 and the zero flag lights up.',
       // --- scenarios: tags ---
       'Eingang': 'Input', 'Ausgang': 'Output', 'Überblick': 'Overview', 'Arithmetik': 'Arithmetic', 'Auswahl': 'Selection', 'Abstimmung': 'Voting',
       'Fehlertoleranz': 'Fault tolerance', 'Adressierung': 'Addressing', 'Vergleich': 'Comparison', 'Schaltalgebra': 'Boolean algebra',
       'Datenübertragung': 'Data transfer', 'Anzeige': 'Display', 'Bausteine': 'Modules', 'Speicher': 'Memory', 'Rückkopplung': 'Feedback',
       'Flipflop': 'Flip-flop', 'Flanke': 'Edge', 'Takt': 'Clock', 'Schieben': 'Shifting', 'Zähler': 'Counter', 'Synchron': 'Synchronous',
       'Steuerung': 'Control', 'Zweierkomplement': "Two's complement", 'Groß': 'Large', 'Automat': 'State machine',
+      'RISC-V': 'RISC-V', 'Assembler': 'Assembler', 'Gatterebene': 'Gate level',
       'Fokus': 'Focus', 'Noch nicht angeordnet.': 'Not aligned yet.', 'Vorschau': 'Preview', 'Palettenansicht': 'Palette view',
       'Bauteile mit Beschriftung anzeigen': 'Show parts with labels', 'Bauteile als gezeichnete Vorschau anzeigen': 'Show parts as drawn previews',
       'Verzögerung global oder modulspezifisch einstellen': 'Set delay globally or per module type', 'Modultyp für Verzögerung': 'Module type for delay',
@@ -745,7 +759,16 @@
       'Haustür': 'Front door', 'Wohnungstür': 'Flat door', 'Klingel': 'Bell', 'Schalter unten': 'Switch down', 'Schalter oben': 'Switch up', 'Treppenlicht': 'Stair light',
       'Gleich?': 'Equal?', 'Dauer-1': 'Const 1', 'Licht': 'Light', 'Zählerstand': 'Count', 'Digitalziffer': 'Digit', 'Ziffer': 'Digit', 'System-Takt': 'System clock',
       'Phasenzähler': 'Phase counter', 'Subtrahieren': 'Subtract', 'Ergebnis': 'Result', 'Start/Stopp': 'Start/Stop', 'Einer': 'Ones', 'Zehner': 'Tens',
-      'Anforderung': 'Request', 'Treffer': 'Match', 'Setzen': 'Set', 'Rücksetzen': 'Reset', '4-Bit Binärzähler': '4-bit counter', 'Fuß Grün': 'Ped green'
+      'Anforderung': 'Request', 'Treffer': 'Match', 'Setzen': 'Set', 'Rücksetzen': 'Reset', '4-Bit Binärzähler': '4-bit counter', 'Fuß Grün': 'Ped green',
+      'Dauer-0': 'Const 0', 'Opcode gültig': 'Opcode valid', 'Funktionsbit 0': 'Function bit 0', 'Funktionsbit 1': 'Function bit 1',
+      'R-Typ Funktionsdecoder': 'R-type function decoder', 'Funktion gültig': 'Function valid', 'R-Typ gültig': 'R-type valid',
+      'Addierer Bit 0': 'Adder bit 0', 'Addierer Bit 1': 'Adder bit 1', 'Addierer Bit 2': 'Adder bit 2', 'Addierer Bit 3': 'Adder bit 3',
+      'XOR Bit 0': 'XOR bit 0', 'XOR Bit 1': 'XOR bit 1', 'XOR Bit 2': 'XOR bit 2', 'XOR Bit 3': 'XOR bit 3',
+      'AND Bit 0': 'AND bit 0', 'AND Bit 1': 'AND bit 1', 'AND Bit 2': 'AND bit 2', 'AND Bit 3': 'AND bit 3',
+      'ALU Auswahl 0': 'ALU select 0', 'ALU Auswahl 1': 'ALU select 1', 'ALU Auswahl 2': 'ALU select 2', 'ALU Auswahl 3': 'ALU select 3',
+      'Funktion 0': 'Function 0', 'Funktion 1': 'Function 1', 'Funktion 2': 'Function 2', 'Funktion 3': 'Function 3',
+      'Freigabe Bit 0': 'Enable bit 0', 'Freigabe Bit 1': 'Enable bit 1', 'Freigabe Bit 2': 'Enable bit 2', 'Freigabe Bit 3': 'Enable bit 3',
+      'Zero Flag': 'Zero flag', 'Zero': 'Zero', 'Carry': 'Carry', 'Negativ': 'Negative', 'Opcode': 'Opcode'
     };
     const I18N_LABEL_WORDS_EN = [
       [/Volladdierer/g, 'Full adder'], [/Fußgänger/g, 'Pedestrian'], [/Übertrag/g, 'Carry'], [/Summe/g, 'Sum'], [/Eingang/g, 'Input'], [/Ausgang/g, 'Output'],
@@ -963,11 +986,11 @@
 
     const GATE_RENDER_METRICS = {
       bubbleRadius: 3.6,
-      bubbleDiameter: 7.2
+      bubbleDiameter: 7.2,
+      pinBoxSize: 6
     };
 
-    // Length of the lead stub that sticks out of a gate body (one grid cell, so the pins stay on the grid)
-    const GATE_PIN_STUB = GRID_SIZE;
+    const GATE_PIN_STUB = 0;
 
     // ---- Eigene Module: stored per browser in localStorage ----
     const CUSTOM_MODULES_KEY = 'logicsim_custom_modules';
@@ -1091,15 +1114,15 @@
     const ONLY_GATE_TYPES = { NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1 };
     const GATE_DELAY_TYPES = {
       NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1,
-      FULL_ADDER: 1, MUX: 1, DECODER: 1, BCD_DEC: 1,
+      FULL_ADDER: 1, MUX: 1, DECODER: 1, BCD_DEC: 1, COMPARATOR: 1,
       SR_FF: 1, D_FF: 1, JK_FF: 1, T_FF: 1, D_LATCH: 1, COUNTER: 1, SHIFT_REG: 1, CUSTOM_IC: 1
     };
     const GATE_DELAY_MIN = 0;
 
     const REFERENCE_PREFIXES = {
-      SWITCH: 'SW', BUTTON: 'BTN', CLOCK: 'CLK', CONST: 'PWR', PROBE: 'TP',
+      SWITCH: 'SW', BUTTON: 'BTN', CLOCK: 'CLK', CONST: 'PWR', INPUT_PIN: 'IN', OUTPUT_PIN: 'OUT', PROBE: 'TP',
       LED: 'D', LED_MATRIX: 'D', SEVEN_SEGMENT: 'DS', DISPLAY: 'DS',
-      CUSTOM_IC: 'U', FULL_ADDER: 'U', HALF_ADDER: 'U', MUX: 'U', DEMUX: 'U',
+      CUSTOM_IC: 'U',       FULL_ADDER: 'U', HALF_ADDER: 'U', MUX: 'U', DEMUX: 'U', COMPARATOR: 'U',
       COUNTER: 'U', SHIFT_REG: 'U', D_FF: 'U', JK_FF: 'U', T_FF: 'U', RS_FF: 'U',
       NOT: 'U', BUFFER: 'U', TRI_STATE: 'U', MAJORITY: 'U', AND: 'U', OR: 'U',
       NAND: 'U', NOR: 'U', XOR: 'U', XNOR: 'U'
@@ -1980,9 +2003,10 @@
      * Logic Probe (Test Probe / Signal Clip attached to a Wire)
      */
     class Probe {
-      constructor(id, wireId, name = 'PRB', color = '#00b0ff', offsetRatio = 0.5) {
+      constructor(id, wireId, name = 'PRB', color = '#00b0ff', offsetRatio = 0.5, compId = '') {
         this.id = String(id || 'prb_unknown');
         this.wireId = String(wireId || '');
+        this.compId = String(compId || '');
         this.name = String(name || 'PRB').slice(0, 50);
         this.color = (typeof color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(color)) ? color : '#00b0ff';
         const numRatio = Number(offsetRatio);
@@ -1990,13 +2014,15 @@
       }
 
       toJSON() {
-        return {
+        const json = {
           id: this.id,
           wireId: this.wireId,
           name: this.name,
           color: this.color,
           offsetRatio: this.offsetRatio
         };
+        if (this.compId) json.compId = this.compId;
+        return json;
       }
     }
 
@@ -2075,6 +2101,17 @@
           case 'BUTTON':
             this.params = {
               label: customParams.label ?? 'BTN'
+            };
+            break;
+          case 'INPUT_PIN':
+            this.params = {
+              label: customParams.label ?? 'IN',
+              initialValue: customParams.initialValue ? 1 : 0
+            };
+            break;
+          case 'OUTPUT_PIN':
+            this.params = {
+              label: customParams.label ?? 'OUT'
             };
             break;
           case 'CLOCK': {
@@ -2213,7 +2250,10 @@
             };
             break;
           case 'FULL_ADDER':
-            this.params = { label: customParams.label ?? 'Volladdierer' };
+            this.params = { label: customParams.label ?? 'FA' };
+            break;
+          case 'COMPARATOR':
+            this.params = { label: customParams.label ?? 'CMP' };
             break;
           case 'MUX':
             this.params = { label: customParams.label ?? 'MUX 2:1' };
@@ -2267,11 +2307,20 @@
           case 'SWITCH':
           case 'BUTTON':
           case 'CLOCK':
+          case 'INPUT_PIN':
             this.width = 80;
             this.height = 40;
             inNames = [];
-            outNames = [this.type === 'CLOCK' ? 'CLK' : 'OUT'];
+            outNames = [this.type === 'CLOCK' ? 'CLK' : (this.type === 'INPUT_PIN' ? 'Q' : 'OUT')];
             outOffsets = [20];
+            break;
+
+          case 'OUTPUT_PIN':
+            this.width = 80;
+            this.height = 40;
+            inNames = ['IN'];
+            inOffsets = [20];
+            outNames = [];
             break;
 
           case 'LED':
@@ -2292,7 +2341,7 @@
             break;
 
           case 'BUFFER':
-            this.width = 80;
+            this.width = 40;
             this.height = 40;
             inNames = ['X1'];
             inOffsets = [20];
@@ -2301,16 +2350,16 @@
             break;
 
           case 'TRI_STATE':
-            this.width = 80;
-            this.height = 80;
+            this.width = 40;
+            this.height = 60;
             inNames = ['IN', 'EN'];
-            inOffsets = [20, 60];
+            inOffsets = [20, 40];
             outNames = ['Y'];
-            outOffsets = [40];
+            outOffsets = [30];
             break;
 
           case 'MAJORITY':
-            this.width = 80;
+            this.width = 40;
             this.height = 80;
             inNames = ['X1', 'X2', 'X3'];
             inOffsets = [20, 40, 60];
@@ -2326,41 +2375,14 @@
           case 'XNOR': {
             const rawN = parseInt(this.params.numInputs ?? 2, 10);
             const n = Number.isFinite(rawN) ? Math.max(2, Math.min(8, rawN)) : 2;
-            this.width = 80;
+            this.width = 2 * GRID_SIZE;
+            this.height = (n + 1) * GRID_SIZE;
             for (let i = 1; i <= n; i++) {
               inNames.push(`X${i}`);
             }
             outNames = ['Y'];
-
-            if (n === 2) {
-              this.height = 80;
-              inOffsets = [20, 60];
-              outOffsets = [40];
-            } else if (n === 3) {
-              this.height = 80;
-              inOffsets = [20, 40, 60];
-              outOffsets = [40];
-            } else if (n === 4) {
-              this.height = 120;
-              inOffsets = [20, 40, 80, 100];
-              outOffsets = [60];
-            } else if (n === 5) {
-              this.height = 120;
-              inOffsets = [20, 40, 60, 80, 100];
-              outOffsets = [60];
-            } else if (n === 6) {
-              this.height = 160;
-              inOffsets = [20, 40, 60, 100, 120, 140];
-              outOffsets = [80];
-            } else if (n === 7) {
-              this.height = 160;
-              inOffsets = [20, 40, 60, 80, 100, 120, 140];
-              outOffsets = [80];
-            } else { // 8
-              this.height = 200;
-              inOffsets = [20, 40, 60, 80, 120, 140, 160, 180];
-              outOffsets = [100];
-            }
+            inOffsets = Array.from({ length: n }, (_, i) => (i + 1) * GRID_SIZE);
+            outOffsets = [this.height / 2];
             break;
           }
 
@@ -2467,6 +2489,15 @@
             inOffsets = [20, 40, 60];
             outNames = ['S', 'Cout'];
             outOffsets = [20, 60];
+            break;
+
+          case 'COMPARATOR':
+            this.width = 80;
+            this.height = 180;
+            inNames = ['A0', 'A1', 'A2', 'A3', 'B0', 'B1', 'B2', 'B3'];
+            inOffsets = [20, 40, 60, 80, 100, 120, 140, 160];
+            outNames = ['A>B', 'A=B', 'A<B'];
+            outOffsets = [40, 90, 140];
             break;
 
           case 'MUX':
@@ -2584,6 +2615,7 @@
 
         switch (this.type) {
           case 'SWITCH':
+          case 'INPUT_PIN':
             this.state = { value: this.params.initialValue ? 1 : 0 };
             this.outputs[0].value = this.state.value;
             this.nextOutputs[0] = this.state.value;
@@ -2715,7 +2747,8 @@
         const inv = params && params.invertedInputs;
 
         switch (this.type) {
-          case 'SWITCH': {
+          case 'SWITCH':
+          case 'INPUT_PIN': {
             this.nextOutputs[0] = this.state.value ? 1 : 0;
             break;
           }
@@ -2878,6 +2911,14 @@
             }
             this.nextOutputs[0] = s;
             this.nextOutputs[1] = c;
+            break;
+          }
+          case 'COMPARATOR': {
+            let a = 0; let b = 0;
+            for (let i = 0; i < 4; i++) { a |= (this.getEffectiveInputValue(i) ? 1 : 0) << i; b |= (this.getEffectiveInputValue(4 + i) ? 1 : 0) << i; }
+            this.nextOutputs[0] = a > b ? 1 : 0;
+            this.nextOutputs[1] = a === b ? 1 : 0;
+            this.nextOutputs[2] = a < b ? 1 : 0;
             break;
           }
           case 'MUX': {
@@ -3552,7 +3593,7 @@
         return this.generateReference(type, exceptId);
       }
 
-      addComponent(type, x, y, customParams = {}, forcedId = null) {
+      addComponent(type, x, y, customParams = {}, forcedId = null, options = {}) {
         const cleanForced = (forcedId && forcedId !== '__proto__' && forcedId !== 'constructor' && forcedId !== 'prototype' && !this.compMap.has(String(forcedId)))
           ? String(forcedId)
           : null;
@@ -3568,6 +3609,7 @@
         this._refSyncedLen = this.components.length;
         if (comp.type === 'PROBE') this._probeCompCount++;
         this._topoVersion++;
+        if (options.autoProbe !== false) this.ensurePinProbe(comp);
         return comp;
       }
 
@@ -3813,7 +3855,7 @@
 
           const oldProbePositions = [];
           for (const p of (this.probes || [])) {
-            if (!groupIdSet.has(p.wireId)) continue;
+            if (p.compId || !groupIdSet.has(p.wireId)) continue;
             const oldPts = wirePtsRaw.get(p.wireId);
             if (oldPts) oldProbePositions.push({ probe: p, pt: pointAtRatio(oldPts, p.offsetRatio) });
           }
@@ -4094,6 +4136,8 @@
           this._probeCompCount = Math.max(0, (this._probeCompCount || 0) - 1);
           if (ringBuffer) ringBuffer.removeChannel(comp.id);
         }
+        const attachedProbes = this.probes.filter(p => p && p.compId === compId);
+        for (const probe of attachedProbes) this.removeProbe(probe.id, ringBuffer);
         if (comp.params && comp.params.ref) {
           this._refMap.delete(comp.params.ref);
           this._refNext.delete(referencePrefixForType(comp.type));
@@ -4171,7 +4215,7 @@
       }
 
       removeWire(wireId, ringBuffer = null) {
-        const attachedProbes = this.probes.filter(p => p.wireId === wireId);
+        const attachedProbes = this.probes.filter(p => !p.compId && p.wireId === wireId);
         for (const p of attachedProbes) {
           this.removeProbe(p.id, ringBuffer);
         }
@@ -4268,6 +4312,7 @@
                 };
                 const probeSnap = [];
                 for (const pr of (this.probes || [])) {
+                  if (pr.compId) continue;
                   if (pr.wireId === parent.id && parentPts.length >= 2) {
                     probeSnap.push({ probe: pr, pt: ptAtRatio(parentPts, pr.offsetRatio) });
                   } else if (pr.wireId === onlyChild.id && childPts.length >= 2) {
@@ -4315,9 +4360,23 @@
       }
 
       addProbe(wireId, params = {}) {
-        const wire = this.wireMap.get(wireId) || this.wires.find(w => w.id === wireId);
-        if (!wire) return null;
-        const cleanForced = (params.id && params.id !== '__proto__' && params.id !== 'constructor' && params.id !== 'prototype' && !this.probeMap.has(String(params.id)))
+        const rawCompId = params && params.compId ? String(params.compId) : '';
+        const forbidden = (value) => value === '__proto__' || value === 'constructor' || value === 'prototype';
+        let targetWire = null;
+        let targetComp = null;
+        if (rawCompId) {
+          if (forbidden(rawCompId)) return null;
+          targetComp = this.compMap.get(rawCompId) || null;
+          if (!targetComp || (targetComp.type !== 'INPUT_PIN' && targetComp.type !== 'OUTPUT_PIN')) return null;
+          const existing = this.probes.find(p => p && p.compId === rawCompId);
+          if (existing) return existing;
+          wireId = '';
+        } else {
+          targetWire = this.wireMap.get(wireId) || this.wires.find(w => w.id === wireId) || null;
+          if (!targetWire) return null;
+          wireId = targetWire.id;
+        }
+        const cleanForced = (params.id && !forbidden(String(params.id)) && !this.probeMap.has(String(params.id)))
           ? String(params.id)
           : null;
         if (cleanForced) this._bumpNextIdFrom(cleanForced);
@@ -4326,10 +4385,20 @@
         const color = params.color || PROBE_PALETTE[count % PROBE_PALETTE.length];
         const name = params.name || `CH${count + 1}`;
         const offsetRatio = params.offsetRatio !== undefined ? params.offsetRatio : 0.5;
-        const probe = new Probe(id, wireId, name, color, offsetRatio);
+        const probe = new Probe(id, wireId, name, color, offsetRatio, rawCompId);
         this.probes.push(probe);
         this.probeMap.set(probe.id, probe);
         return probe;
+      }
+
+      ensurePinProbe(comp, params = {}) {
+        if (!comp || (comp.type !== 'INPUT_PIN' && comp.type !== 'OUTPUT_PIN')) return null;
+        const existing = this.probes.find(p => p && p.compId === comp.id);
+        if (existing) return existing;
+        const count = this.probes.length;
+        const name = params.name || String(comp.params && (comp.params.label || comp.params.ref) || '').slice(0, 24) || `CH${count + 1}`;
+        const color = params.color || PROBE_PALETTE[count % PROBE_PALETTE.length];
+        return this.addProbe(null, { compId: comp.id, name, color, offsetRatio: 0.5 });
       }
 
       removeProbe(probeId, ringBuffer = null) {
@@ -4752,6 +4821,7 @@
           }
           if (this.probes && origLen > 0) {
             for (const pr of this.probes) {
+              if (pr.compId) continue;
               if (pr.wireId === wire.id && (pr.offsetRatio * origLen) > splitProj.distAlong) {
                 pr.wireId = newWire.id;
                 const remLen = Math.max(1, origLen - splitProj.distAlong);
@@ -4796,7 +4866,7 @@
         const wires = this.wires;
         const comps = this.components;
         const compMap = this.compMap;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
         const seqTypes = { CLOCK: 1, COUNTER: 1, SHIFT_REG: 1, SR_FF: 1, D_FF: 1, JK_FF: 1, T_FF: 1, D_LATCH: 1 };
         const isCombComp = (c) => Boolean(isComb[c.type]) || (c.type === 'CUSTOM_IC' && (!c.params?.subcircuit?.components || !c.params.subcircuit.components.some(sc => sc && seqTypes[sc.type])));
 
@@ -4932,7 +5002,7 @@
           if (cData.type === 'PROBE') continue; // Handled as wire tap
           const safeX = Number.isFinite(Number(cData.x)) ? Number(cData.x) : 0;
           const safeY = Number.isFinite(Number(cData.y)) ? Number(cData.y) : 0;
-          this.addComponent(cData.type, safeX, safeY, sanitizeParams(cData.params), cData.id);
+          this.addComponent(cData.type, safeX, safeY, sanitizeParams(cData.params), cData.id, { autoProbe: false });
         }
 
         for (const wData of data.wires) {
@@ -4988,9 +5058,14 @@
               id: pData.id,
               name: pData.name,
               color: pData.color,
-              offsetRatio: pData.offsetRatio
+              offsetRatio: pData.offsetRatio,
+              compId: pData.compId
             });
           }
+        }
+
+        for (const comp of this.components) {
+          if (comp.type === 'INPUT_PIN' || comp.type === 'OUTPUT_PIN') this.ensurePinProbe(comp);
         }
 
         this.nextId = Math.max(this.nextId, maxNum + 1);
@@ -5040,7 +5115,7 @@
 
         const hasProbeOnWire = (wireId) => {
           for (let i = 0; i < this.probes.length; i++) {
-            if (this.probes[i].wireId === wireId) return true;
+            if (!this.probes[i].compId && this.probes[i].wireId === wireId) return true;
           }
           return false;
         };
@@ -5048,7 +5123,7 @@
         const migrateProbes = (oldWireId, newWireId) => {
           for (let i = this.probes.length - 1; i >= 0; i--) {
             const pr = this.probes[i];
-            if (pr.wireId === oldWireId) {
+            if (!pr.compId && pr.wireId === oldWireId) {
               if (newWireId) {
                 pr.wireId = newWireId;
               } else {
@@ -5766,7 +5841,7 @@
 
       settleZeroDelayGates(combinationalOnly = false) {
         const comps = this.components;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
         const isSeq = { JK_FF: 1, D_FF: 1, T_FF: 1, SR_FF: 1, D_LATCH: 1, COUNTER: 1, SHIFT_REG: 1, CUSTOM_IC: 1 };
         const isGlobalZero = this.globalGateDelay === 0;
         const settleComps = [];
@@ -5849,7 +5924,7 @@
        */
       stepCombinational() {
         const comps = this.components;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
 
         const prevOutputs = new Array(comps.length);
         for (let i = 0; i < comps.length; i++) {

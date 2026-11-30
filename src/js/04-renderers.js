@@ -1752,23 +1752,36 @@
 
       getProbeBadgeRect(probe) {
         if (!probe) return null;
-        const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-        if (!wire) return null;
-        const pts = this.getWirePolyline(wire);
-        const pos = this.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-        if (!pos) return null;
         const nameStr = (probe.name || 'PRB').slice(0, 5);
         const badgeW = Math.max(34, Math.min(48, 18 + nameStr.length * 5.2));
         const badgeH = 14;
-        return {
+        const makeRect = (pos, level, wire = null, comp = null) => ({
           x: Math.round(pos.x - badgeW / 2),
           y: Math.round(pos.y - 17),
           w: badgeW,
           h: badgeH,
           pos,
+          hitPos: wire ? pos : { x: pos.x, y: pos.y - 10 },
           nameStr,
-          wire
-        };
+          wire: wire || { level },
+          comp
+        });
+        if (probe.compId) {
+          const comp = this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          if (!comp) return null;
+          const isOutput = comp.type === 'INPUT_PIN';
+          const pos = comp.getPinWorldPos(isOutput, 0);
+          const level = comp.type === 'INPUT_PIN'
+            ? (comp.outputs[0]?.value || 0)
+            : (comp.getEffectiveInputValue ? comp.getEffectiveInputValue(0) : (comp.inputs[0]?.value || 0));
+          return makeRect(pos, level ? 1 : 0, null, comp);
+        }
+        const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+        if (!wire) return null;
+        const pts = this.getWirePolyline(wire);
+        const pos = this.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
+        if (!pos) return null;
+        return makeRect(pos, wire.level || 0, wire);
       }
 
       findProbeBadgeAt(worldX, worldY) {
@@ -1791,8 +1804,9 @@
           const probe = probes[i];
           const rect = this.getProbeBadgeRect(probe);
           if (!rect) continue;
-          const dx = worldX - rect.pos.x;
-          const dy = worldY - rect.pos.y;
+          const hitPos = rect.hitPos || rect.pos;
+          const dx = worldX - hitPos.x;
+          const dy = worldY - hitPos.y;
           if (dx * dx + dy * dy <= 60) {
             return probe;
           }
@@ -2064,18 +2078,9 @@
         ctx.setLineDash([6, 6]);
         ctx.strokeRect(FIELD_MIN, FIELD_MIN, FIELD_MAX - FIELD_MIN, FIELD_MAX - FIELD_MIN);
 
-        // Center crosshair axis lines through origin (0, 0)
-        ctx.strokeStyle = pal.gridCrosshair;
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(FIELD_MIN, 0); ctx.lineTo(FIELD_MAX, 0);
-        ctx.moveTo(0, FIELD_MIN); ctx.lineTo(0, FIELD_MAX);
-        ctx.stroke();
-
         ctx.fillStyle = pal.gridText;
         ctx.font = '10px monospace';
         ctx.fillText('-5000, -5000 px', FIELD_MIN + 8, FIELD_MIN + 16);
-        ctx.fillText(I18N.phrase('0, 0 px (Zentrum)'), 8, -6);
         ctx.fillText(I18N.phrase('5000, 5000 px (Feldgrenze)'), FIELD_MAX - 165, FIELD_MAX - 10);
         ctx.restore();
       }
@@ -2582,7 +2587,7 @@
           ctx.shadowBlur = pal.shadowBlur;
         }
 
-        const isInputSource = (type === 'SWITCH' || type === 'BUTTON' || type === 'CLOCK' || type === 'CONST');
+        const isInputSource = (type === 'SWITCH' || type === 'BUTTON' || type === 'CLOCK' || type === 'CONST' || type === 'INPUT_PIN');
         ctx.fillStyle = isInputSource ? (pal.gateFill || pal.chassisFill) : pal.chassisFill;
         ctx.strokeStyle = isSelected ? '#00b0ff' : pal.chassisStroke;
         ctx.lineWidth = isSelected ? 2 : 1.5;
@@ -2683,7 +2688,6 @@
         const isXorType = type === 'XOR' || type === 'XNOR';
         const rBubble = GATE_RENDER_METRICS.bubbleRadius;
         const dBubble = GATE_RENDER_METRICS.bubbleDiameter;
-        // Input inversion bubbles sit on the external GATE_PIN_STUB so the gate body keeps full size
         const inLeadInset = 0;
 
         const gx1 = x + inLeadInset + (isXorType ? (style === 'ANSI' ? 7 : 5) : 0);
@@ -2694,7 +2698,6 @@
         const bodyEnd = gx2;
 
         const highColor = this.highSignalColor || '#00e676';
-        const highGlow = this.highSignalGlow || 'rgba(0, 230, 118, 0.6)';
 
         const pal = this.getThemePalette();
         if (isSelected) {
@@ -2766,10 +2769,6 @@
           ctx.restore();
         }
 
-        // 3. Output Inversion Bubble & Lead Line
-        const outPinStub = GATE_PIN_STUB;
-        const inPinStub = GATE_PIN_STUB;
-        const outPinX = x + width + outPinStub;
         const isOutHigh = comp.outputs[0]?.value === 1;
 
         if (isOutInv) {
@@ -2783,22 +2782,6 @@
           ctx.stroke();
         }
 
-        const outLeadStart = isOutInv ? bodyEnd + dBubble + 1 : bodyEnd;
-        if (outLeadStart < outPinX) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(outLeadStart, cy);
-          ctx.lineTo(outPinX, cy);
-          ctx.strokeStyle = isOutHigh ? highColor : pal.leadLine;
-          ctx.lineWidth = isOutHigh ? 2.2 : 1.4;
-          if (isOutHigh) {
-            ctx.shadowColor = highGlow;
-            ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-
         const inputBoundaryX = isXorType ? (x + inLeadInset) : gx1;
         for (let i = 0; i < comp.inputs.length; i++) {
           const pin = comp.inputs[i];
@@ -2810,7 +2793,7 @@
           const backOffset = curved ? this.ansiBackOffset(py - (gy1 + gy2) / 2, gy2 - gy1) : 0;
 
           if (isInv) {
-            const bx = inputBoundaryX + backOffset - rBubble - 1;
+            const bx = inputBoundaryX + backOffset + rBubble + 1;
             ctx.beginPath();
             ctx.arc(bx, py, rBubble, 0, Math.PI * 2);
             ctx.fillStyle = pal.bg;
@@ -2818,24 +2801,6 @@
             ctx.strokeStyle = isSelected ? '#00b0ff' : (isHigh ? highColor : pal.gateStroke);
             ctx.lineWidth = 1.5;
             ctx.stroke();
-          }
-
-          const leadTargetX = inputBoundaryX + backOffset;
-          const inLeadEnd = isInv ? leadTargetX - dBubble - 1 : leadTargetX;
-          if (inLeadEnd > x - inPinStub) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.lineCap = 'butt';
-            ctx.moveTo(x - inPinStub, py);
-            ctx.lineTo(inLeadEnd, py);
-            ctx.strokeStyle = isHigh ? highColor : pal.leadLine;
-            ctx.lineWidth = isHigh ? 2.2 : 1.4;
-            if (isHigh) {
-              ctx.shadowColor = highGlow;
-              ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-            }
-            ctx.stroke();
-            ctx.restore();
           }
         }
       }
@@ -2894,7 +2859,6 @@
         const gy2 = y + height - 4;
 
         const highColor = this.highSignalColor || '#00e676';
-        const highGlow = this.highSignalGlow || 'rgba(0, 230, 118, 0.6)';
 
         const pal = this.getThemePalette();
         if (isSelected) {
@@ -2920,15 +2884,11 @@
         ctx.stroke();
 
         ctx.fillStyle = pal.textLabel;
-        ctx.font = '700 14px monospace';
+        ctx.font = '700 12px monospace';
         ctx.textAlign = 'center';
         const sym = GATE_IEC_SYMBOLS[type] || (type.startsWith('X') ? (comp.params.xorMode === 'parity' ? '≠' : '=1') : '&');
-        ctx.fillText(sym, (gx1 + gx2) / 2, cy + 5);
+        ctx.fillText(sym, (gx1 + gx2) / 2, cy + 4);
 
-        // Output Bubble & Lead Line
-        const outPinStub = GATE_PIN_STUB;
-        const inPinStub = GATE_PIN_STUB;
-        const outPinX = x + width + outPinStub;
         const isOutHigh = comp.outputs[0]?.value === 1;
 
         if (isOutInv) {
@@ -2942,22 +2902,6 @@
           ctx.stroke();
         }
 
-        const outLeadStart = isOutInv ? gx2 + dBubble + 1 : gx2;
-        if (outLeadStart < outPinX) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(outLeadStart, cy);
-          ctx.lineTo(outPinX, cy);
-          ctx.strokeStyle = isOutHigh ? highColor : pal.leadLine;
-          ctx.lineWidth = isOutHigh ? 2.2 : 1.4;
-          if (isOutHigh) {
-            ctx.shadowColor = highGlow;
-            ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-
         for (let i = 0; i < comp.inputs.length; i++) {
           const pin = comp.inputs[i];
           const py = y + pin.relY;
@@ -2965,7 +2909,7 @@
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
           if (isInv) {
-            const bx = gx1 - rBubble - 1;
+            const bx = gx1 + rBubble + 1;
             ctx.beginPath();
             ctx.arc(bx, py, rBubble, 0, Math.PI * 2);
             ctx.fillStyle = pal.bg;
@@ -2973,22 +2917,6 @@
             ctx.strokeStyle = isSelected ? '#00b0ff' : (isHigh ? highColor : pal.gateStroke);
             ctx.lineWidth = 1.5;
             ctx.stroke();
-          }
-
-          const inLeadEnd = isInv ? gx1 - dBubble - 1 : gx1;
-          if (inLeadEnd > x - inPinStub) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(x - inPinStub, py);
-            ctx.lineTo(inLeadEnd, py);
-            ctx.strokeStyle = isHigh ? highColor : pal.leadLine;
-            ctx.lineWidth = isHigh ? 2.2 : 1.4;
-            if (isHigh) {
-              ctx.shadowColor = highGlow;
-              ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-            }
-            ctx.stroke();
-            ctx.restore();
           }
         }
       }
@@ -3001,6 +2929,29 @@
         const highColor = this.highSignalColor || '#00e676';
 
         switch (type) {
+          case 'INPUT_PIN':
+          case 'OUTPUT_PIN': {
+            const isInput = type === 'INPUT_PIN';
+            const value = isInput
+              ? ((comp.state && comp.state.value) ? 1 : 0)
+              : (comp.inputs[0]?.value ? 1 : 0);
+            const label = String(comp.params.label || (isInput ? 'IN' : 'OUT')).slice(0, 12);
+
+            ctx.beginPath();
+            ctx.arc(isInput ? x + width - 1 : x + 1, cy, 3, 0, Math.PI * 2);
+            ctx.fillStyle = value ? highColor : pal.leadLine;
+            ctx.fill();
+
+            ctx.font = '600 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = pal.textLabel;
+            ctx.fillText(label, cx, cy - 3);
+            ctx.font = '700 11px monospace';
+            ctx.fillStyle = value ? highColor : pal.textMuted;
+            ctx.fillText(value ? '1' : '0', cx, cy + 12);
+            break;
+          }
+
           case 'SWITCH': {
             const isOn = comp.state.value === 1;
             const pivotX = x + width - 14;
@@ -3504,7 +3455,9 @@
             this.hoveredPin.pinIndex === i;
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
-          if (isHovered) {
+          if (isGateComp) {
+            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+          } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
 
@@ -3530,7 +3483,7 @@
           }
 
           const hasCustomInLabel = pin.defaultName !== undefined && pin.name !== pin.defaultName;
-          const drawDefaultInLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'LED', 'PROBE'].includes(comp.type);
+          const drawDefaultInLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'INPUT_PIN', 'OUTPUT_PIN', 'LED', 'PROBE'].includes(comp.type);
           if (pin.name && (drawDefaultInLabel || hasCustomInLabel)) {
             ctx.fillStyle = pal.textLabel;
             ctx.font = '600 9px monospace';
@@ -3559,7 +3512,9 @@
           const isNegatedQ = isFF && (pin.name === '!Q' || pin.defaultName === '!Q');
           const isInv = isFF ? (isNegatedQ || (i === 0 && Boolean(comp.params.invertedOutput))) : Boolean(comp.params.invertedOutput);
 
-          if (isHovered) {
+          if (isGateComp) {
+            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+          } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
 
@@ -3575,7 +3530,7 @@
           }
 
           const hasCustomOutLabel = pin.defaultName !== undefined && pin.name !== pin.defaultName;
-          const drawDefaultOutLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'LED', 'PROBE'].includes(comp.type);
+          const drawDefaultOutLabel = !isGateComp && !['SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'INPUT_PIN', 'OUTPUT_PIN', 'LED', 'PROBE'].includes(comp.type);
           if (pin.name && (drawDefaultOutLabel || hasCustomOutLabel)) {
             ctx.fillStyle = pal.textLabel;
             ctx.font = '600 9px monospace';
@@ -3619,6 +3574,38 @@
         ctx.shadowColor = 'transparent';
 
         ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawPinBox(ctx, x, y, isHigh, isHovered) {
+        ctx.save();
+        const size = GATE_RENDER_METRICS.pinBoxSize + (isHovered ? 2 : 0);
+        ctx.beginPath();
+        ctx.rect(x - size / 2, y - size / 2, size, size);
+
+        const highColor = this.highSignalColor || '#00ff66';
+        const highGlow = this.highSignalGlow || 'rgba(0, 255, 102, 0.7)';
+        const pal = this.getThemePalette();
+        const lowColor = this.lowSignalColor || pal.pinFill;
+
+        if (isHovered) {
+          ctx.fillStyle = '#00b0ff';
+          ctx.shadowColor = '#00b0ff';
+          ctx.shadowBlur = 8;
+        } else if (isHigh) {
+          ctx.fillStyle = highColor;
+          ctx.shadowColor = highGlow;
+          ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 4;
+        } else {
+          ctx.fillStyle = lowColor;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
         ctx.stroke();
         ctx.restore();
@@ -3740,6 +3727,22 @@
         this.simFrequency = 10;
 
         this.setupEvents();
+      }
+
+      getProbeCurrentValue(probe) {
+        if (!probe) return 0;
+        if (probe.compId) {
+          const comp = this.circuit && this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          if (!comp) return 0;
+          const value = comp.type === 'INPUT_PIN'
+            ? (comp.outputs[0]?.value || 0)
+            : (comp.getEffectiveInputValue ? comp.getEffectiveInputValue(0) : (comp.inputs[0]?.value || 0));
+          return value ? 1 : 0;
+        }
+        const wire = this.circuit && this.circuit.getWire
+          ? this.circuit.getWire(probe.wireId)
+          : (this.circuit ? this.circuit.wires.find(w => w.id === probe.wireId) : null);
+        return wire ? (wire.level ? 1 : 0) : 0;
       }
 
       getRowLayout(probeCount = null) {
@@ -5015,8 +5018,7 @@
           ctx.textAlign = 'left';
           ctx.fillText(probeName.slice(0, 9), btns.rename.x + 4, rowTop + rowH / 2 + 4);
 
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-          const currentVal = wire ? wire.level : (probe.inputs ? probe.inputs[0]?.value : 0);
+          const currentVal = this.getProbeCurrentValue(probe);
           const refOffset = this.playheadOffset !== null ? this.playheadOffset : hoveredOffset;
           const displayVal = refOffset !== null
             ? this.ringBuffer.getValueAtOffset(probe.id, refOffset)
@@ -5201,18 +5203,27 @@
             this.renderEmpty();
             return;
           }
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+          const compProbe = probe.compId && this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          const wire = compProbe ? null : (this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId));
           const rootInfo = wire && this.circuit.resolveWireRoot ? this.circuit.resolveWireRoot(wire) : null;
           const fromComp = wire ? this.circuit.getComponent((rootInfo && rootInfo.compId) || wire.fromCompId) : null;
           const toComp = wire ? this.circuit.getComponent(wire.toCompId) : null;
+          const signalLevel = compProbe
+            ? ((compProbe.type === 'INPUT_PIN'
+              ? (compProbe.outputs[0]?.value || 0)
+              : (compProbe.getEffectiveInputValue ? compProbe.getEffectiveInputValue(0) : (compProbe.inputs[0]?.value || 0))) ? 1 : 0)
+            : (wire ? (wire.level ? 1 : 0) : 0);
+          const sourceText = compProbe
+            ? `${escapeHtml(compProbe.params?.label || compProbe.id)} [${escapeHtml(compProbe.type)}]`
+            : `${probe.wireId || '?'} (${escapeHtml(fromComp?.params.label || (rootInfo && rootInfo.compId) || wire?.fromCompId || '?')} &rarr; ${escapeHtml(toComp?.params.label || wire?.toCompId || '?')})`;
 
           const info = document.createElement('div');
           info.className = 'prop-info-box';
           info.innerHTML = `
             <div><strong>Typ:</strong> Messpunkt</div>
             <div><strong>ID:</strong> ${escapeHtml(probe.id)}</div>
-            <div><strong>Leitung:</strong> ${escapeHtml(probe.wireId)} (${escapeHtml(fromComp?.params.label || (rootInfo && rootInfo.compId) || wire?.fromCompId || '?')} &rarr; ${escapeHtml(toComp?.params.label || wire?.toCompId || '?')})</div>
-            <div><strong>Signalpegel:</strong> <span style="color:${(wire && wire.level) ? '#00e676' : '#94a3b8'};font-weight:700;">${wire ? wire.level : 0} (${(wire && wire.level) ? 'HIGH' : 'LOW'})</span></div>
+            <div><strong>${compProbe ? 'Bauteil' : 'Leitung'}:</strong> ${sourceText}</div>
+            <div><strong>Signalpegel:</strong> <span style="color:${signalLevel ? '#00e676' : '#94a3b8'};font-weight:700;">${signalLevel} (${signalLevel ? 'HIGH' : 'LOW'})</span></div>
           `;
           this.container.appendChild(info);
 
@@ -5522,7 +5533,8 @@
         }
 
         switch (comp.type) {
-          case 'SWITCH': {
+          case 'SWITCH':
+          case 'INPUT_PIN': {
             this.addSelectControl(
               'Startwert',
               String(comp.params.initialValue),
@@ -6157,6 +6169,8 @@
           SWITCH: 'Schalter',
           BUTTON: 'Taster',
           CLOCK: 'Taktgeber',
+          INPUT_PIN: I18N.phrase('Eingangspin'),
+          OUTPUT_PIN: I18N.phrase('Ausgangspin'),
           NOT: 'NOT-Gatter',
           BUFFER: 'Puffer',
           TRI_STATE: 'Tri-State-Puffer',

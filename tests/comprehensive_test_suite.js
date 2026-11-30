@@ -144,9 +144,9 @@ if (!scriptMatch) throw new Error('No script tag found in index.html');
 
 const evalFn = new Function(
   'window', 'document', 'localStorage',
-  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm };'
+  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit };'
 );
-const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm } = evalFn(window, document, localStorage);
+const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit } = evalFn(window, document, localStorage);
 
 console.log('================================================================');
 console.log('       COMPREHENSIVE TEST, PEN-TEST & HARDENING SUITE           ');
@@ -1830,7 +1830,7 @@ runTest('WISH-031', 'Overhauled theme system, cohesive surface elevation, neutra
   assertEqual(app.renderer.lowSignalColor, null, 'Renderer lowSignalColor successfully sanitized to null');
 });
 
-runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid alignment', () => {
+runTest('WISH-032', 'Compact 40x40 NOT gate dimensions and flush pin geometry', () => {
   const circuit = new Circuit();
   const notGate = circuit.addComponent('NOT', 100, 100);
 
@@ -1838,11 +1838,11 @@ runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid al
   assertEqual(notGate.width, 40, 'NOT gate width is compact 40px (down from 80px)');
   assertEqual(notGate.height, 40, 'NOT gate height is 40px');
 
-  // 2. Pins are strictly aligned to the 20px grid (including 20px input/output stubs)
-  assertEqual(notGate.inputs[0].relX, -20, 'NOT input pin relX is -20 (with 20px input stub)');
-  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (on 20px grid)');
-  assertEqual(notGate.outputs[0].relX, 60, 'NOT output pin relX is 60 (40px body + 20px output stub)');
-  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (on 20px grid)');
+  // 2. Pins sit flush on the gate body without protruding stubs
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT input pin relX is 0 (flush with the gate edge)');
+  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (centered on the 40px body)');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT output pin relX is 40 (flush with the gate edge)');
+  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (centered on the 40px body)');
 
   // 3. Grid-aligned inlining into wires
   const sw = circuit.addComponent('SWITCH', 0, 100);
@@ -2886,7 +2886,7 @@ runTest('WISH-055', 'Selection delay control, Hz-based ms readout, and edit-mode
   }
 });
 
-runTest('WISH-056', 'Sequential invertedOutput, NOT input/output stubs, and LED snap on move/wire drop', () => {
+runTest('WISH-056', 'Sequential invertedOutput, NOT flush pins, and LED snap on move/wire drop', () => {
   // 1. T_FF / D_FF / COUNTER / SHIFT_REG output inversion
   const c = new Circuit();
   const tff = c.addComponent('T_FF', 100, 100, { invertedOutput: true });
@@ -2901,10 +2901,10 @@ runTest('WISH-056', 'Sequential invertedOutput, NOT input/output stubs, and LED 
   cnt.commit(true);
   assertEqual(cnt.outputs[0].value, 1, 'COUNTER Q0 is inverted to 1 at count=0 when invertedOutput=true');
 
-  // 2. NOT gate has 20px input/output stubs on 20px grid
+  // 2. NOT gate pins sit flush on the compact body without lead stubs
   const notGate = c.addComponent('NOT', 100, 220);
-  assertEqual(notGate.inputs[0].relX, -20, 'NOT gate has -20px input lead stub');
-  assertEqual(notGate.outputs[0].relX, 60, 'NOT gate has +20px output lead stub beyond 40px body');
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT gate input pin is flush with the gate body');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT gate output pin is flush with the 40px body');
 
   // 3. Moving an LED onto an open wire end via endDragPreview snaps and connects it
   const app = new LogicSimApp();
@@ -3052,8 +3052,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
 
     assertEqual(Boolean(app.renderer.paletteDragGhost && app.renderer.paletteDragGhost.comp), true, 'dragover sets live component ghost on renderer');
     assertEqual(app.renderer.paletteDragGhost.comp.type, 'AND', 'Ghost component matches dragged module type');
-    assertEqual(app.renderer.paletteDragGhost.comp.x, 160, 'Ghost component X is centered & grid-snapped around cursor (200 - 40)');
-    assertEqual(app.renderer.paletteDragGhost.comp.y, 100, 'Ghost component Y is centered & grid-snapped around cursor (140 - 40)');
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 180, 'Ghost component X is centered & grid-snapped around cursor (200 - 20)');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 120, 'Ghost component Y is centered & grid-snapped around cursor (140 - 20)');
 
     // Move cursor -> ghost moves with cursor
     const screenX2 = app.renderer.panX + 300 * app.renderer.zoom;
@@ -3064,8 +3064,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
       dataTransfer: fakeEvent.dataTransfer,
       preventDefault: () => {}
     }));
-    assertEqual(app.renderer.paletteDragGhost.comp.x, 260, 'Ghost moves with cursor on dragover');
-    assertEqual(app.renderer.paletteDragGhost.comp.y, 180, 'Ghost Y moves with cursor on dragover');
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 280, 'Ghost moves with cursor on dragover');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 200, 'Ghost Y moves with cursor on dragover');
 
     // Drop places component at centered ghost position and clears ghost
     dropHandlers.forEach(fn => fn({
@@ -3078,8 +3078,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
     assertEqual(app._paletteDragType, null, 'drop clears _paletteDragType');
     const placed = app.circuit.components.find(c => c.type === 'AND');
     assertEqual(Boolean(placed), true, 'drop creates AND component');
-    assertEqual(placed.x, 260, 'Placed component X matches centered cursor ghost');
-    assertEqual(placed.y, 180, 'Placed component Y matches centered cursor ghost');
+    assertEqual(placed.x, 280, 'Placed component X matches centered cursor ghost');
+    assertEqual(placed.y, 200, 'Placed component Y matches centered cursor ghost');
 
     // dragleave also clears ghost
     app.startPaletteDrag(fakeEvent, 'LED');
@@ -3509,9 +3509,9 @@ runTest('WISH-065', 'Inverting gate inputs preserves full gate body size across 
     assertEqual(rInv.moves[0].x, rPlain.moves[0].x, `${std} input-inverted NOT keeps exact same left edge (${rPlain.moves[0].x})`);
     assertEqual(rInv.moves[1].x, rPlain.moves[1].x, `${std} input-inverted NOT preserves full body width`);
 
-    // Input inversion bubble is placed cleanly on the external pin stub (cx < 100)
-    const inputBubble = rInv.arcs.find(a => a.x < 100 && Math.abs(a.r - 3.6) < 0.1);
-    assertEqual(Boolean(inputBubble), true, `${std} input-inverted NOT draws input bubble on external stub (cx < 100)`);
+    // Input inversion bubble sits just inside the compact gate body instead of on a protruding stub
+    const inputBubble = rInv.arcs.find(a => a.x > 100 && a.x < 110 && Math.abs(a.r - 3.6) < 0.1);
+    assertEqual(Boolean(inputBubble), true, `${std} input-inverted NOT draws input bubble inside the gate body (100 < cx < 110)`);
     c.clear();
   }
 
@@ -5415,6 +5415,289 @@ runTest('WISH-086', 'Successful placement returns to select mode and tool button
   try {
     I18N.currentLang = 'en';
     assertEqual(I18N.phrase('Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl'), 'Drag from pin to pin to wire · Esc: selection', 'Wire tool hint is translated to English');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as truth-table and analyzer ports (Issue #7)', () => {
+  const circuit = new Circuit();
+  const inPin = circuit.addComponent('INPUT_PIN', 0, 0, { label: 'Start' });
+  const inverter = circuit.addComponent('NOT', 100, 0, { label: 'Inv' });
+  const outPin = circuit.addComponent('OUTPUT_PIN', 200, 0, { label: 'Result' });
+  circuit.addWire(inPin.id, 0, inverter.id, 0);
+  circuit.addWire(inverter.id, 0, outPin.id, 0);
+  circuit.syncImmediateWireLevels();
+
+  assertEqual(inPin.params.label, 'Start', 'Input pin keeps its custom label');
+  assertEqual(outPin.params.label, 'Result', 'Output pin keeps its custom label');
+  assertEqual(inPin.outputs.length, 1, 'Input pin exposes one output pin');
+  assertEqual(outPin.inputs.length, 1, 'Output pin exposes one input pin');
+  assertEqual(outPin.outputs.length, 0, 'Output pin has no outgoing pin');
+
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  assertEqual(outPin.inputs[0].value, 0, 'Toggling the input pin propagates through wires and the inverter');
+
+  const texts = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text))
+  });
+  const rend = new CanvasRenderer(createMockElem('canvas'), circuit);
+  rend.drawSingleComponent(spyCtx, inPin);
+  rend.drawSingleComponent(spyCtx, outPin);
+  assertEqual(texts.includes('Start'), true, 'Input pin renders its label on the canvas');
+  assertEqual(texts.includes('Result'), true, 'Output pin renders its label on the canvas');
+  assertEqual(texts.includes('1'), true, 'Input pin renders its current level');
+
+  const tt = TruthTableGenerator.generate(circuit, null);
+  assertEqual(tt.error, undefined, 'Truth table generation succeeds with pin components');
+  assertEqual(tt.inputs.some(c => c.type === 'INPUT_PIN'), true, 'Input pin is an analysis input');
+  assertEqual(tt.outputs.some(c => c.type === 'OUTPUT_PIN'), true, 'Output pin is an analysis output');
+  assertEqual(tt.rows.length, 2, 'One input pin produces two truth-table rows');
+  assertEqual(tt.rows[0].outputs.Result, 1, 'Inverted row 0 is visible at the output pin');
+  assertEqual(tt.rows[1].outputs.Result, 0, 'Inverted row 1 is visible at the output pin');
+
+  const inProbe = circuit.probes.find(p => p.compId === inPin.id);
+  const outProbe = circuit.probes.find(p => p.compId === outPin.id);
+  assertEqual(circuit.probes.length, 2, 'Pins create exactly two component-bound analyzer channels');
+  assertEqual(Boolean(inProbe && outProbe && !inProbe.wireId && !outProbe.wireId), true, 'Pin analyzer channels are bound to components instead of wires');
+
+  const ringBuffer = new RingBuffer(32);
+  const engine = new SimulationEngine(circuit, ringBuffer, () => {});
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 0), 1, 'Input pin sample records its current value');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 0), 0, 'Output pin sample records the inverted input');
+
+  inPin.state.value = 0;
+  inPin.outputs[0].value = 0;
+  inPin.nextOutputs[0] = 0;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 1), 0, 'Toggled input pin sample changes in the analyzer');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 1), 1, 'Toggled output pin sample follows propagation');
+
+  const roundtrip = new Circuit();
+  roundtrip.fromJSON(circuit.toJSON());
+  assertEqual(roundtrip.probes.filter(p => p.compId).length, 2, 'Component-bound channels survive import/export');
+  assertEqual(roundtrip.probes.some(p => p.compId && p.wireId), false, 'Component-bound channels do not acquire a wire binding on import');
+
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/data-type="INPUT_PIN"[\s\S]{0,240}?data-i18n="comp.INPUT_PIN"/.test(source), true, 'Catalog exposes the input pin');
+  assertEqual(/data-type="OUTPUT_PIN"[\s\S]{0,240}?data-i18n="comp.OUTPUT_PIN"/.test(source), true, 'Catalog exposes the output pin');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Eingangspin', 'German input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Ausgangspin', 'German output pin label');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Input Pin', 'English input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Output Pin', 'English output pin label');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-088', 'Viewport center origin crosshair and label are removed (Issue #7)', () => {
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(source.includes('Center crosshair axis lines through origin (0, 0)'), false, 'Origin crosshair drawing code is removed');
+  assertEqual(source.includes("I18N.phrase('0, 0 px (Zentrum)')"), false, 'Center origin label drawing is removed');
+  assertEqual(source.includes("'0, 0 px (Zentrum)'"), false, 'Center origin label translation is removed');
+
+  const rend = new CanvasRenderer(createMockElem('canvas'), new Circuit());
+  const texts = [];
+  const moveTos = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text)),
+    moveTo: (x, y) => moveTos.push({ x, y })
+  });
+  rend.drawDotGrid(spyCtx, 400, 300);
+  assertEqual(texts.some(t => t.includes('0, 0')), false, 'Grid renderer no longer draws a center origin label');
+  assertEqual(moveTos.some(p => p.x === 0 || p.y === 0), false, 'Grid renderer no longer draws center axis lines');
+});
+
+runTest('WISH-089', 'Clicking a pin starts sticky wiring and the next pin completes it (Issue #7)', () => {
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevMdCount = (canvasEl.listeners.mousedown || []).length;
+  const prevWinAdd = window.addEventListener;
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = canvasEl.getBoundingClientRect;
+  try {
+    canvasEl.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+    app.engine.mode = 'edit';
+    app.allowEditModeInteraction = true;
+    app.smartWires = false;
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    const initialWireCount = app.circuit.wires.length;
+    const sourceComp = app.circuit.addComponent('SWITCH', 120, 120);
+    const targetComp = app.circuit.addComponent('LED', 360, 120);
+    const sourcePin = sourceComp.getPinWorldPos(true, 0);
+    const targetPin = targetComp.getPinWorldPos(false, 0);
+    const mdHandlers = (canvasEl.listeners.mousedown || []).slice(prevMdCount);
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+    const eventAt = (x, y) => ({
+      button: 0, clientX: x, clientY: y, shiftKey: false, ctrlKey: false,
+      altKey: false, target: canvasEl, preventDefault: () => {}
+    });
+
+    lastMd(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Clicking an output pin starts a wire drag');
+
+    mu(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Releasing the click keeps the wire drag in sticky wiring mode');
+    assertEqual(app.isMouseDraggingWire, false, 'Sticky wiring does not require the mouse button to stay down');
+    assertEqual(canvasEl.style.cursor, 'crosshair', 'Sticky wiring shows the wiring cursor');
+
+    mm(eventAt(240, 180));
+    assertEqual(app.renderer.activeWireDrag.currX, 240, 'Sticky wire follows pointer movement');
+    assertEqual(app.renderer.activeWireDrag.currY, 180, 'Sticky wire follows pointer movement on both axes');
+
+    lastMd(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Clicking the next pin finishes the sticky wire');
+    assertEqual(app.renderer.activeWireDrag, null, 'Finishing the sticky wire exits wiring mode');
+    assertEqual(canvasEl.style.cursor, 'default', 'Finishing the sticky wire restores the default cursor');
+
+    mu(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Mouse release after finishing does not create a duplicate wire');
+  } finally {
+    canvasEl.getBoundingClientRect = prevRectFn;
+    if (app) {
+      app.renderer.activeWireDrag = null;
+      if (app.gridCanvas) app.gridCanvas.style.cursor = 'default';
+    }
+  }
+});
+
+runTest('WISH-090', 'Gates use compact flush pin boxes without protruding input stubs', () => {
+  const circuit = new Circuit();
+  const notGate = circuit.addComponent('NOT', 100, 100);
+  const andGate = circuit.addComponent('AND', 200, 100);
+  const orGate = circuit.addComponent('OR', 200, 200, { numInputs: 3 });
+
+  for (const comp of [notGate, andGate, orGate]) {
+    assertEqual(comp.inputs.every(pin => pin.relX === 0), true, `${comp.type} input pins sit flush on the gate body`);
+    assertEqual(comp.outputs.every(pin => pin.relX === comp.width), true, `${comp.type} output pins sit flush on the gate body`);
+  }
+
+  assertEqual(andGate.width, 40, 'Two-input gate width is compact 40px');
+  assertEqual(andGate.height, 60, 'Two-input gate height is compact 60px');
+  assertEqual(andGate.inputs.map(pin => pin.relY).join(','), '20,40', 'Two-input pins stay on the 20px grid inside the body');
+  assertEqual(orGate.height, 80, 'Three-input gate height is compact 80px');
+  assertEqual(orGate.inputs.map(pin => pin.relY).join(','), '20,40,60', 'Three-input pins stay on the 20px grid inside the body');
+
+  const canvas = createMockElem('canvas');
+  const rend = new CanvasRenderer(canvas, circuit);
+  const rects = [];
+  const arcs = [];
+  const pinSpyCtx = Object.assign({}, mockCtx, {
+    rect: (x, y, w, h) => rects.push({ x, y, w, h }),
+    arc: (x, y, r) => arcs.push({ x, y, r })
+  });
+  rend.drawComponentPins(pinSpyCtx, andGate);
+
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 200) < 0.01).length, 2, 'Gate input pins render as boxes on the left body edge');
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 240) < 0.01).length, 1, 'Gate output pin renders as a box on the right body edge');
+  assertEqual(rects.every(r => r.w <= 8 && r.h <= 8), true, 'Gate pin boxes stay small');
+  assertEqual(arcs.length, 0, 'Gate pins render as boxes instead of circles');
+
+  const moves = [];
+  const drawSpyCtx = Object.assign({}, mockCtx, {
+    moveTo: (x, y) => moves.push({ x, y }),
+    lineTo: (x, y) => moves.push({ x, y }),
+    bezierCurveTo: () => {},
+    arc: () => {}
+  });
+  rend.drawGateIEC(drawSpyCtx, andGate, false);
+  rend.drawGateShape(drawSpyCtx, andGate, false, 'DIN_40700');
+  assertEqual(moves.some(p => p.x < 200 || p.x > 240), false, 'Gate drawing no longer creates protruding pin stubs');
+});
+
+runTest('WISH-091', 'RISC-V assembler example exposes a gate-level R-type ALU with labeled CPU pins', () => {
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    const sc = SCENARIO_MAP.get('riscv_r_type_alu');
+    assertEqual(Boolean(sc), true, 'RISC-V assembler scenario is registered');
+    assertEqual(sc.level, 5, 'RISC-V assembler scenario is a master-level example');
+    assertEqual(SCENARIOS.length, 38, 'Scenario gallery includes the new example');
+
+    const json = buildScenarioCircuit('riscv_r_type_alu');
+    assertEqual(json.components.length, 56, 'Scenario builds the documented gate-level netlist');
+    assertEqual(json.wires.length, 103, 'Scenario routes every field, ALU and flag signal');
+    assertEqual(json.probes.length, 3, 'Scenario provides opcode, subtract and result analyzer channels');
+    const types = new Set(json.components.map(c => c.type));
+    for (const type of ['INPUT_PIN', 'OUTPUT_PIN', 'DECODER', 'FULL_ADDER', 'MUX', 'XOR', 'AND', 'OR', 'NOR', 'HEX_DISPLAY']) {
+      assertEqual(types.has(type), true, `${type} is used in the RISC-V example`);
+    }
+
+    const circuit = new Circuit();
+    circuit.fromJSON(json);
+    const byLabel = (label) => circuit.components.find(c => c.params.label === label);
+    assertEqual(byLabel('Opcode gültig').type, 'INPUT_PIN', 'Opcode is a labeled input pin');
+    assertEqual(byLabel('Y0').type, 'OUTPUT_PIN', 'Result bits are labeled output pins');
+    assertEqual(byLabel('Carry').type, 'OUTPUT_PIN', 'Carry flag is a labeled output pin');
+
+    const setPin = (label, value) => {
+      const comp = byLabel(label);
+      comp.state.value = value;
+      comp.outputs[0].value = value;
+      comp.nextOutputs[0] = value;
+    };
+    const readPin = (label) => byLabel(label).inputs[0].value;
+    const run = (a, b, fn, opcode) => {
+      for (let i = 0; i < 4; i++) {
+        setPin(`A${i}`, (a >> i) & 1);
+        setPin(`B${i}`, (b >> i) & 1);
+      }
+      setPin('Funktionsbit 0', fn & 1);
+      setPin('Funktionsbit 1', (fn >> 1) & 1);
+      setPin('Opcode gültig', opcode);
+      circuit.syncImmediateWireLevels();
+      return [0, 1, 2, 3].map(i => readPin(`Y${i}`)).join('');
+    };
+
+    assertEqual(run(5, 3, 0, 1), '0001', 'ADD produces 5 + 3 = 8 (LSB-first 0001)');
+    assertEqual(readPin('Carry'), 0, 'ADD does not assert carry for 5 + 3');
+    assertEqual(readPin('Negativ'), 1, 'ADD sets the negative flag for bit 3');
+    assertEqual(run(5, 3, 1, 1), '0100', 'SUB produces 5 - 3 = 2 (LSB-first 0100)');
+    assertEqual(readPin('Carry'), 1, 'SUB reports no borrow via the adder carry output');
+    assertEqual(run(5, 3, 2, 1), '0110', 'XOR produces 5 XOR 3 = 6');
+    assertEqual(run(5, 3, 3, 1), '1000', 'AND produces 5 AND 3 = 1');
+    assertEqual(run(5, 3, 0, 0), '0000', 'An invalid opcode gates all result bits low');
+    assertEqual(readPin('Zero'), 1, 'Zero flag is asserted for the gated-off result');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase(sc.title), 'RISC-V Assembler: R-Type ALU (Gate Level)', 'Scenario title is translated');
+    assertEqual(I18N.phrase(sc.summary).startsWith('A simplified RISC-V R-type instruction'), true, 'Scenario summary is translated');
+    assertEqual(I18N.phrase(sc.tryIt[0]).includes('Set the function bits'), true, 'Scenario instruction is translated');
+    assertEqual(sc.tags.map(tag => I18N.phrase(tag)).join(','), 'RISC-V,Assembler,Gate level', 'Scenario tags are translated');
+    assertEqual(I18N.label('Funktionsbit 0'), 'Function bit 0', 'Scenario input pin label is translated');
+    assertEqual(I18N.label('R-Typ Funktionsdecoder'), 'R-type function decoder', 'Scenario module label is translated');
+    assertEqual(html.includes('0 von 38 erkundet'), true, 'Static scenario count matches the gallery size');
   } finally {
     I18N.currentLang = prevLang;
   }
