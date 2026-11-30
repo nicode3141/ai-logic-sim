@@ -1579,15 +1579,21 @@
               this.highlightInspector();
               const probe = this.circuit.getProbe(probeId);
               if (probe) {
-                const wire = this.circuit.getWire(probe.wireId);
-                if (wire) {
-                  const pts = this.renderer.getWirePolyline(wire);
-                  const pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-                  if (pos) {
-                    this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
-                    this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
-                    this.renderer.render();
+                let pos = null;
+                if (probe.compId) {
+                  const comp = this.circuit.getComponent(probe.compId);
+                  if (comp) pos = comp.getPinWorldPos(comp.type === 'INPUT_PIN', 0);
+                } else {
+                  const wire = this.circuit.getWire(probe.wireId);
+                  if (wire) {
+                    const pts = this.renderer.getWirePolyline(wire);
+                    pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
                   }
+                }
+                if (pos) {
+                  this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
+                  this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
+                  this.renderer.render();
                 }
               }
             },
@@ -1611,6 +1617,16 @@
                 const probes = this.circuit.getProbes();
                 for (const probe of probes) {
                   const val = this.ringBuffer.getValueAtOffset(probe.id, offset);
+                  if (probe.compId) {
+                    const comp = this.circuit.getComponent(probe.compId);
+                    if (comp && comp.type === 'INPUT_PIN') {
+                      if (comp.outputs[0]) comp.outputs[0].value = val ? 1 : 0;
+                      if (comp.state) comp.state.value = val ? 1 : 0;
+                    } else if (comp && comp.inputs[0]) {
+                      comp.inputs[0].value = val ? 1 : 0;
+                    }
+                    continue;
+                  }
                   const wire = this.circuit.getWire(probe.wireId);
                   if (wire) {
                     wire.level = val;
@@ -2511,14 +2527,16 @@
 
         for (let i = 0; i < patch.upsertProbes.length; i++) {
           const pd = patch.upsertProbes[i].data;
+          const compId = pd.compId ? String(pd.compId) : '';
           let pr = circuit.probeMap.get(pd.id);
           if (pr) {
-            pr.wireId = pd.wireId;
+            pr.wireId = pd.wireId || '';
+            pr.compId = compId;
             pr.name = String(pd.name || pr.name).slice(0, 24);
             pr.color = pd.color || pr.color;
             pr.offsetRatio = Number.isFinite(pd.offsetRatio) ? Math.max(0.05, Math.min(0.95, pd.offsetRatio)) : 0.5;
           } else {
-            pr = new Probe(pd.id, pd.wireId, pd.name, pd.color, pd.offsetRatio);
+            pr = new Probe(pd.id, pd.wireId, pd.name, pd.color, pd.offsetRatio, compId);
             circuit.probeMap.set(pr.id, pr);
             circuit.probes.push(pr);
           }
@@ -3357,7 +3375,7 @@
 
         const probes = [];
         for (const p of (this.circuit.probes || [])) {
-          if (addedWireIds.has(p.wireId)) {
+          if (addedWireIds.has(p.wireId) || (p.compId && selectedCompIds.has(p.compId))) {
             probes.push(p.toJSON());
           }
         }
@@ -3492,6 +3510,17 @@
 
         if (Array.isArray(this.clipboard.probes)) {
           for (const pData of this.clipboard.probes) {
+            if (pData.compId) {
+              const mappedCompId = idMap.get(pData.compId);
+              const mappedComp = mappedCompId ? this.circuit.getComponent(mappedCompId) : null;
+              const probe = mappedComp ? this.circuit.ensurePinProbe(mappedComp) : null;
+              if (probe) {
+                probe.name = String(pData.name || probe.name).slice(0, 50);
+                probe.color = pData.color || probe.color;
+                probe.offsetRatio = Number.isFinite(pData.offsetRatio) ? Math.max(0.05, Math.min(0.95, pData.offsetRatio)) : probe.offsetRatio;
+              }
+              continue;
+            }
             const mappedWireId = wireIdMap.get(pData.wireId);
             if (mappedWireId) {
               this.circuit.addProbe(mappedWireId, {
@@ -5488,7 +5517,7 @@
             this._probeClickPending = { probeId: hitProbe.id, wasSelected, inBadge, clientX: e.clientX || 0, clientY: e.clientY || 0 };
             this.selectItem(null, null, hitProbe.id);
             this.highlightInspector();
-            this.draggingProbe = hitProbe;
+            this.draggingProbe = hitProbe.compId ? null : hitProbe;
             return;
           }
 
@@ -6110,7 +6139,7 @@
             return;
           }
 
-          if (this.draggingProbe) {
+          if (this.draggingProbe && !this.draggingProbe.compId) {
             const wire = this.circuit.getWire(this.draggingProbe.wireId);
             if (wire) {
               const pts = this.renderer.getWirePolyline(wire);
@@ -7542,15 +7571,21 @@
         centerCanvas.addEventListener('click', () => {
           this.selectItem(null, null, probe.id);
           this.highlightInspector();
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-          if (wire) {
-            const pts = this.renderer.getWirePolyline(wire);
-            const pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-            if (pos) {
-              this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
-              this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
-              this.renderer.render();
+          let pos = null;
+          if (probe.compId) {
+            const comp = this.circuit.getComponent(probe.compId);
+            if (comp) pos = comp.getPinWorldPos(comp.type === 'INPUT_PIN', 0);
+          } else {
+            const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+            if (wire) {
+              const pts = this.renderer.getWirePolyline(wire);
+              pos = this.renderer.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
             }
+          }
+          if (pos) {
+            this.renderer.panX = this.gridCanvas.width / 2 - pos.x * this.renderer.zoom;
+            this.renderer.panY = this.gridCanvas.height / 2 - pos.y * this.renderer.zoom;
+            this.renderer.render();
           }
           this.hideContextMenu();
         });
@@ -8202,6 +8237,7 @@
         }
         if (oldTrunkIds.size > 0) {
           for (const pr of (circuit.probes || [])) {
+            if (pr.compId) continue;
             if (oldTrunkIds.has(pr.wireId)) {
               const key = netKeyByWireId.get(pr.wireId);
               const leaf = key ? netLeafMap.get(key) : null;

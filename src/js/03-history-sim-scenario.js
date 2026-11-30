@@ -642,6 +642,18 @@
         const probes = this.circuit.probes;
         for (let i = 0; i < probes.length; i++) {
           const probe = probes[i];
+          if (probe.compId) {
+            const comp = this.circuit.getComponent(probe.compId);
+            if (comp) {
+              const value = comp.type === 'INPUT_PIN'
+                ? (comp.outputs[0]?.value || 0)
+                : (comp.getEffectiveInputValue ? comp.getEffectiveInputValue(0) : (comp.inputs[0]?.value || 0));
+              probeSamples.set(probe.id, value ? 1 : 0);
+            } else {
+              probeSamples.set(probe.id, 0);
+            }
+            continue;
+          }
           const wire = this.circuit.getWire(probe.wireId);
           probeSamples.set(probe.id, wire ? wire.level : 0);
         }

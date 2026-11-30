@@ -5420,7 +5420,7 @@ runTest('WISH-086', 'Successful placement returns to select mode and tool button
   }
 });
 
-runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as truth-table ports (Issue #7)', () => {
+runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as truth-table and analyzer ports (Issue #7)', () => {
   const circuit = new Circuit();
   const inPin = circuit.addComponent('INPUT_PIN', 0, 0, { label: 'Start' });
   const inverter = circuit.addComponent('NOT', 100, 0, { label: 'Inv' });
@@ -5459,6 +5459,34 @@ runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as 
   assertEqual(tt.rows.length, 2, 'One input pin produces two truth-table rows');
   assertEqual(tt.rows[0].outputs.Result, 1, 'Inverted row 0 is visible at the output pin');
   assertEqual(tt.rows[1].outputs.Result, 0, 'Inverted row 1 is visible at the output pin');
+
+  const inProbe = circuit.probes.find(p => p.compId === inPin.id);
+  const outProbe = circuit.probes.find(p => p.compId === outPin.id);
+  assertEqual(circuit.probes.length, 2, 'Pins create exactly two component-bound analyzer channels');
+  assertEqual(Boolean(inProbe && outProbe && !inProbe.wireId && !outProbe.wireId), true, 'Pin analyzer channels are bound to components instead of wires');
+
+  const ringBuffer = new RingBuffer(32);
+  const engine = new SimulationEngine(circuit, ringBuffer, () => {});
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 0), 1, 'Input pin sample records its current value');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 0), 0, 'Output pin sample records the inverted input');
+
+  inPin.state.value = 0;
+  inPin.outputs[0].value = 0;
+  inPin.nextOutputs[0] = 0;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 1), 0, 'Toggled input pin sample changes in the analyzer');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 1), 1, 'Toggled output pin sample follows propagation');
+
+  const roundtrip = new Circuit();
+  roundtrip.fromJSON(circuit.toJSON());
+  assertEqual(roundtrip.probes.filter(p => p.compId).length, 2, 'Component-bound channels survive import/export');
+  assertEqual(roundtrip.probes.some(p => p.compId && p.wireId), false, 'Component-bound channels do not acquire a wire binding on import');
 
   const source = fs.readFileSync(htmlPath, 'utf8');
   assertEqual(/data-type="INPUT_PIN"[\s\S]{0,240}?data-i18n="comp.INPUT_PIN"/.test(source), true, 'Catalog exposes the input pin');

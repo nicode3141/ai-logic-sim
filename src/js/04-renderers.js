@@ -1752,23 +1752,36 @@
 
       getProbeBadgeRect(probe) {
         if (!probe) return null;
-        const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-        if (!wire) return null;
-        const pts = this.getWirePolyline(wire);
-        const pos = this.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
-        if (!pos) return null;
         const nameStr = (probe.name || 'PRB').slice(0, 5);
         const badgeW = Math.max(34, Math.min(48, 18 + nameStr.length * 5.2));
         const badgeH = 14;
-        return {
+        const makeRect = (pos, level, wire = null, comp = null) => ({
           x: Math.round(pos.x - badgeW / 2),
           y: Math.round(pos.y - 17),
           w: badgeW,
           h: badgeH,
           pos,
+          hitPos: wire ? pos : { x: pos.x, y: pos.y - 10 },
           nameStr,
-          wire
-        };
+          wire: wire || { level },
+          comp
+        });
+        if (probe.compId) {
+          const comp = this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          if (!comp) return null;
+          const isOutput = comp.type === 'INPUT_PIN';
+          const pos = comp.getPinWorldPos(isOutput, 0);
+          const level = comp.type === 'INPUT_PIN'
+            ? (comp.outputs[0]?.value || 0)
+            : (comp.getEffectiveInputValue ? comp.getEffectiveInputValue(0) : (comp.inputs[0]?.value || 0));
+          return makeRect(pos, level ? 1 : 0, null, comp);
+        }
+        const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+        if (!wire) return null;
+        const pts = this.getWirePolyline(wire);
+        const pos = this.getPointAlongPolyline(pts, probe.offsetRatio ?? 0.5);
+        if (!pos) return null;
+        return makeRect(pos, wire.level || 0, wire);
       }
 
       findProbeBadgeAt(worldX, worldY) {
@@ -1791,8 +1804,9 @@
           const probe = probes[i];
           const rect = this.getProbeBadgeRect(probe);
           if (!rect) continue;
-          const dx = worldX - rect.pos.x;
-          const dy = worldY - rect.pos.y;
+          const hitPos = rect.hitPos || rect.pos;
+          const dx = worldX - hitPos.x;
+          const dy = worldY - hitPos.y;
           if (dx * dx + dy * dy <= 60) {
             return probe;
           }
@@ -3765,6 +3779,22 @@
         this.setupEvents();
       }
 
+      getProbeCurrentValue(probe) {
+        if (!probe) return 0;
+        if (probe.compId) {
+          const comp = this.circuit && this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          if (!comp) return 0;
+          const value = comp.type === 'INPUT_PIN'
+            ? (comp.outputs[0]?.value || 0)
+            : (comp.getEffectiveInputValue ? comp.getEffectiveInputValue(0) : (comp.inputs[0]?.value || 0));
+          return value ? 1 : 0;
+        }
+        const wire = this.circuit && this.circuit.getWire
+          ? this.circuit.getWire(probe.wireId)
+          : (this.circuit ? this.circuit.wires.find(w => w.id === probe.wireId) : null);
+        return wire ? (wire.level ? 1 : 0) : 0;
+      }
+
       getRowLayout(probeCount = null) {
         const count = probeCount !== null ? probeCount : (this.circuit ? this.circuit.getProbes().length : 0);
         const headerH = 22;
@@ -5038,8 +5068,7 @@
           ctx.textAlign = 'left';
           ctx.fillText(probeName.slice(0, 9), btns.rename.x + 4, rowTop + rowH / 2 + 4);
 
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
-          const currentVal = wire ? wire.level : (probe.inputs ? probe.inputs[0]?.value : 0);
+          const currentVal = this.getProbeCurrentValue(probe);
           const refOffset = this.playheadOffset !== null ? this.playheadOffset : hoveredOffset;
           const displayVal = refOffset !== null
             ? this.ringBuffer.getValueAtOffset(probe.id, refOffset)
@@ -5224,18 +5253,27 @@
             this.renderEmpty();
             return;
           }
-          const wire = this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId);
+          const compProbe = probe.compId && this.circuit.getComponent ? this.circuit.getComponent(probe.compId) : null;
+          const wire = compProbe ? null : (this.circuit.getWire ? this.circuit.getWire(probe.wireId) : this.circuit.wires.find(w => w.id === probe.wireId));
           const rootInfo = wire && this.circuit.resolveWireRoot ? this.circuit.resolveWireRoot(wire) : null;
           const fromComp = wire ? this.circuit.getComponent((rootInfo && rootInfo.compId) || wire.fromCompId) : null;
           const toComp = wire ? this.circuit.getComponent(wire.toCompId) : null;
+          const signalLevel = compProbe
+            ? ((compProbe.type === 'INPUT_PIN'
+              ? (compProbe.outputs[0]?.value || 0)
+              : (compProbe.getEffectiveInputValue ? compProbe.getEffectiveInputValue(0) : (compProbe.inputs[0]?.value || 0))) ? 1 : 0)
+            : (wire ? (wire.level ? 1 : 0) : 0);
+          const sourceText = compProbe
+            ? `${escapeHtml(compProbe.params?.label || compProbe.id)} [${escapeHtml(compProbe.type)}]`
+            : `${probe.wireId || '?'} (${escapeHtml(fromComp?.params.label || (rootInfo && rootInfo.compId) || wire?.fromCompId || '?')} &rarr; ${escapeHtml(toComp?.params.label || wire?.toCompId || '?')})`;
 
           const info = document.createElement('div');
           info.className = 'prop-info-box';
           info.innerHTML = `
             <div><strong>Typ:</strong> Messpunkt</div>
             <div><strong>ID:</strong> ${escapeHtml(probe.id)}</div>
-            <div><strong>Leitung:</strong> ${escapeHtml(probe.wireId)} (${escapeHtml(fromComp?.params.label || (rootInfo && rootInfo.compId) || wire?.fromCompId || '?')} &rarr; ${escapeHtml(toComp?.params.label || wire?.toCompId || '?')})</div>
-            <div><strong>Signalpegel:</strong> <span style="color:${(wire && wire.level) ? '#00e676' : '#94a3b8'};font-weight:700;">${wire ? wire.level : 0} (${(wire && wire.level) ? 'HIGH' : 'LOW'})</span></div>
+            <div><strong>${compProbe ? 'Bauteil' : 'Leitung'}:</strong> ${sourceText}</div>
+            <div><strong>Signalpegel:</strong> <span style="color:${signalLevel ? '#00e676' : '#94a3b8'};font-weight:700;">${signalLevel} (${signalLevel ? 'HIGH' : 'LOW'})</span></div>
           `;
           this.container.appendChild(info);
 

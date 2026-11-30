@@ -1987,9 +1987,10 @@
      * Logic Probe (Test Probe / Signal Clip attached to a Wire)
      */
     class Probe {
-      constructor(id, wireId, name = 'PRB', color = '#00b0ff', offsetRatio = 0.5) {
+      constructor(id, wireId, name = 'PRB', color = '#00b0ff', offsetRatio = 0.5, compId = '') {
         this.id = String(id || 'prb_unknown');
         this.wireId = String(wireId || '');
+        this.compId = String(compId || '');
         this.name = String(name || 'PRB').slice(0, 50);
         this.color = (typeof color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(color)) ? color : '#00b0ff';
         const numRatio = Number(offsetRatio);
@@ -1997,13 +1998,15 @@
       }
 
       toJSON() {
-        return {
+        const json = {
           id: this.id,
           wireId: this.wireId,
           name: this.name,
           color: this.color,
           offsetRatio: this.offsetRatio
         };
+        if (this.compId) json.compId = this.compId;
+        return json;
       }
     }
 
@@ -3581,7 +3584,7 @@
         return this.generateReference(type, exceptId);
       }
 
-      addComponent(type, x, y, customParams = {}, forcedId = null) {
+      addComponent(type, x, y, customParams = {}, forcedId = null, options = {}) {
         const cleanForced = (forcedId && forcedId !== '__proto__' && forcedId !== 'constructor' && forcedId !== 'prototype' && !this.compMap.has(String(forcedId)))
           ? String(forcedId)
           : null;
@@ -3597,6 +3600,7 @@
         this._refSyncedLen = this.components.length;
         if (comp.type === 'PROBE') this._probeCompCount++;
         this._topoVersion++;
+        if (options.autoProbe !== false) this.ensurePinProbe(comp);
         return comp;
       }
 
@@ -3842,7 +3846,7 @@
 
           const oldProbePositions = [];
           for (const p of (this.probes || [])) {
-            if (!groupIdSet.has(p.wireId)) continue;
+            if (p.compId || !groupIdSet.has(p.wireId)) continue;
             const oldPts = wirePtsRaw.get(p.wireId);
             if (oldPts) oldProbePositions.push({ probe: p, pt: pointAtRatio(oldPts, p.offsetRatio) });
           }
@@ -4123,6 +4127,8 @@
           this._probeCompCount = Math.max(0, (this._probeCompCount || 0) - 1);
           if (ringBuffer) ringBuffer.removeChannel(comp.id);
         }
+        const attachedProbes = this.probes.filter(p => p && p.compId === compId);
+        for (const probe of attachedProbes) this.removeProbe(probe.id, ringBuffer);
         if (comp.params && comp.params.ref) {
           this._refMap.delete(comp.params.ref);
           this._refNext.delete(referencePrefixForType(comp.type));
@@ -4200,7 +4206,7 @@
       }
 
       removeWire(wireId, ringBuffer = null) {
-        const attachedProbes = this.probes.filter(p => p.wireId === wireId);
+        const attachedProbes = this.probes.filter(p => !p.compId && p.wireId === wireId);
         for (const p of attachedProbes) {
           this.removeProbe(p.id, ringBuffer);
         }
@@ -4297,6 +4303,7 @@
                 };
                 const probeSnap = [];
                 for (const pr of (this.probes || [])) {
+                  if (pr.compId) continue;
                   if (pr.wireId === parent.id && parentPts.length >= 2) {
                     probeSnap.push({ probe: pr, pt: ptAtRatio(parentPts, pr.offsetRatio) });
                   } else if (pr.wireId === onlyChild.id && childPts.length >= 2) {
@@ -4344,9 +4351,23 @@
       }
 
       addProbe(wireId, params = {}) {
-        const wire = this.wireMap.get(wireId) || this.wires.find(w => w.id === wireId);
-        if (!wire) return null;
-        const cleanForced = (params.id && params.id !== '__proto__' && params.id !== 'constructor' && params.id !== 'prototype' && !this.probeMap.has(String(params.id)))
+        const rawCompId = params && params.compId ? String(params.compId) : '';
+        const forbidden = (value) => value === '__proto__' || value === 'constructor' || value === 'prototype';
+        let targetWire = null;
+        let targetComp = null;
+        if (rawCompId) {
+          if (forbidden(rawCompId)) return null;
+          targetComp = this.compMap.get(rawCompId) || null;
+          if (!targetComp || (targetComp.type !== 'INPUT_PIN' && targetComp.type !== 'OUTPUT_PIN')) return null;
+          const existing = this.probes.find(p => p && p.compId === rawCompId);
+          if (existing) return existing;
+          wireId = '';
+        } else {
+          targetWire = this.wireMap.get(wireId) || this.wires.find(w => w.id === wireId) || null;
+          if (!targetWire) return null;
+          wireId = targetWire.id;
+        }
+        const cleanForced = (params.id && !forbidden(String(params.id)) && !this.probeMap.has(String(params.id)))
           ? String(params.id)
           : null;
         if (cleanForced) this._bumpNextIdFrom(cleanForced);
@@ -4355,10 +4376,20 @@
         const color = params.color || PROBE_PALETTE[count % PROBE_PALETTE.length];
         const name = params.name || `CH${count + 1}`;
         const offsetRatio = params.offsetRatio !== undefined ? params.offsetRatio : 0.5;
-        const probe = new Probe(id, wireId, name, color, offsetRatio);
+        const probe = new Probe(id, wireId, name, color, offsetRatio, rawCompId);
         this.probes.push(probe);
         this.probeMap.set(probe.id, probe);
         return probe;
+      }
+
+      ensurePinProbe(comp, params = {}) {
+        if (!comp || (comp.type !== 'INPUT_PIN' && comp.type !== 'OUTPUT_PIN')) return null;
+        const existing = this.probes.find(p => p && p.compId === comp.id);
+        if (existing) return existing;
+        const count = this.probes.length;
+        const name = params.name || String(comp.params && (comp.params.label || comp.params.ref) || '').slice(0, 24) || `CH${count + 1}`;
+        const color = params.color || PROBE_PALETTE[count % PROBE_PALETTE.length];
+        return this.addProbe(null, { compId: comp.id, name, color, offsetRatio: 0.5 });
       }
 
       removeProbe(probeId, ringBuffer = null) {
@@ -4781,6 +4812,7 @@
           }
           if (this.probes && origLen > 0) {
             for (const pr of this.probes) {
+              if (pr.compId) continue;
               if (pr.wireId === wire.id && (pr.offsetRatio * origLen) > splitProj.distAlong) {
                 pr.wireId = newWire.id;
                 const remLen = Math.max(1, origLen - splitProj.distAlong);
@@ -4961,7 +4993,7 @@
           if (cData.type === 'PROBE') continue; // Handled as wire tap
           const safeX = Number.isFinite(Number(cData.x)) ? Number(cData.x) : 0;
           const safeY = Number.isFinite(Number(cData.y)) ? Number(cData.y) : 0;
-          this.addComponent(cData.type, safeX, safeY, sanitizeParams(cData.params), cData.id);
+          this.addComponent(cData.type, safeX, safeY, sanitizeParams(cData.params), cData.id, { autoProbe: false });
         }
 
         for (const wData of data.wires) {
@@ -5017,9 +5049,14 @@
               id: pData.id,
               name: pData.name,
               color: pData.color,
-              offsetRatio: pData.offsetRatio
+              offsetRatio: pData.offsetRatio,
+              compId: pData.compId
             });
           }
+        }
+
+        for (const comp of this.components) {
+          if (comp.type === 'INPUT_PIN' || comp.type === 'OUTPUT_PIN') this.ensurePinProbe(comp);
         }
 
         this.nextId = Math.max(this.nextId, maxNum + 1);
@@ -5069,7 +5106,7 @@
 
         const hasProbeOnWire = (wireId) => {
           for (let i = 0; i < this.probes.length; i++) {
-            if (this.probes[i].wireId === wireId) return true;
+            if (!this.probes[i].compId && this.probes[i].wireId === wireId) return true;
           }
           return false;
         };
@@ -5077,7 +5114,7 @@
         const migrateProbes = (oldWireId, newWireId) => {
           for (let i = this.probes.length - 1; i >= 0; i--) {
             const pr = this.probes[i];
-            if (pr.wireId === oldWireId) {
+            if (!pr.compId && pr.wireId === oldWireId) {
               if (newWireId) {
                 pr.wireId = newWireId;
               } else {
