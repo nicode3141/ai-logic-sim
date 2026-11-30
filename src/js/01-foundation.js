@@ -634,6 +634,7 @@
       '4-Bit-Addierer mit Anzeige': '4-Bit Adder with Display', 'Addierer / Subtrahierer (Zweierkomplement)': "Adder / Subtractor (Two's Complement)",
       '4-Bit-Addierer auf Gatterebene': '4-Bit Adder at Gate Level', 'Stoppuhr 00–99': 'Stopwatch 00–99', 'Automat: Erkennung der Folge 1-0-1': 'State Machine: Detecting 1-0-1',
       'Fußgängerampel mit Anforderungstaster': 'Pedestrian Crossing with Request Button',
+      'RISC-V-Assembler: R-Typ-ALU (Gatterebene)': 'RISC-V Assembler: R-Type ALU (Gate Level)',
       // --- scenarios: summaries ---
       'Die kleinste Schaltung überhaupt: Ein Schalter gibt 1 oder 0 aus, die Lampe zeigt das Signal an.': 'The smallest circuit of all: a switch outputs 1 or 0, the lamp shows the signal.',
       'Ein NOT-Gatter dreht das Signal um: aus 1 wird 0, aus 0 wird 1.': 'A NOT gate flips the signal: 1 becomes 0, 0 becomes 1.',
@@ -672,6 +673,7 @@
       'Zwei kaskadierte BCD-Zähler: Der Übertrag der Einer gibt die Zehner frei. Jede Stelle hat ihren eigenen Decoder und ihre eigene Anzeige.': 'Two cascaded BCD counters: the carry of the ones enables the tens. Each digit has its own decoder and display.',
       'Ein endlicher Automat mit zwei D-Flipflops merkt sich, wie weit die Bitfolge 1-0-1 schon erkannt ist, und meldet einen Treffer.': 'A state machine with two D flip-flops tracks how much of the sequence 1-0-1 has been seen and signals a match.',
       'Ein RS-Speicher merkt sich den Tastendruck und gibt den Zähler frei. Der Zähler steuert die Phasen und löscht am Ende den Speicher wieder.': 'An SR latch remembers the request and enables the counter. The counter runs the phases and finally clears the latch.',
+      'Ein vereinfachter RISC-V-R-Typ-Befehl wird über Opcode- und Funktionsbits gesteuert: Der Decoder wählt ADD, SUB, XOR oder AND, ein gatterbasiertes Rechenwerk berechnet das Ergebnis und Beschriftungs-Pins bilden die CPU-Schnittstelle.': 'A simplified RISC-V R-type instruction is controlled by opcode and function bits: the decoder selects ADD, SUB, XOR or AND, a gate-level ALU computes the result and labeled pins form the CPU interface.',
       // --- scenarios: try it ---
       'Klicke auf den Schalter – die Leitung leuchtet grün, sobald sie eine 1 führt.': 'Click the switch – the wire glows green as soon as it carries a 1.',
       'Ziehe weitere Bauteile aus der Palette links auf die Fläche.': 'Drag more parts from the palette onto the canvas.',
@@ -720,12 +722,15 @@
       'Verfolge Q0 und Q1 im Impulsdiagramm.': 'Follow Q0 and Q1 in the timing diagram.',
       'Starte die Simulation – die Autos haben Grün.': 'Start the simulation – the cars have green.',
       'Drücke kurz den Anforderungstaster und beobachte den kompletten Ablauf.': 'Tap the request button and watch the whole sequence.',
+      'Stelle die Funktionsbits auf 00 (ADD), 01 (SUB), 10 (XOR) oder 11 (AND) und beobachte die Hex-Anzeige.': 'Set the function bits to 00 (ADD), 01 (SUB), 10 (XOR) or 11 (AND) and watch the hex display.',
+      'Schalte „Opcode gültig“ aus: Die Ergebnis-Pins fallen auf 0 und die Zero-Flamme leuchtet.': 'Switch “Opcode valid” off: the result pins drop to 0 and the zero flag lights up.',
       // --- scenarios: tags ---
       'Eingang': 'Input', 'Ausgang': 'Output', 'Überblick': 'Overview', 'Arithmetik': 'Arithmetic', 'Auswahl': 'Selection', 'Abstimmung': 'Voting',
       'Fehlertoleranz': 'Fault tolerance', 'Adressierung': 'Addressing', 'Vergleich': 'Comparison', 'Schaltalgebra': 'Boolean algebra',
       'Datenübertragung': 'Data transfer', 'Anzeige': 'Display', 'Bausteine': 'Modules', 'Speicher': 'Memory', 'Rückkopplung': 'Feedback',
       'Flipflop': 'Flip-flop', 'Flanke': 'Edge', 'Takt': 'Clock', 'Schieben': 'Shifting', 'Zähler': 'Counter', 'Synchron': 'Synchronous',
       'Steuerung': 'Control', 'Zweierkomplement': "Two's complement", 'Groß': 'Large', 'Automat': 'State machine',
+      'RISC-V': 'RISC-V', 'Assembler': 'Assembler', 'Gatterebene': 'Gate level',
       'Fokus': 'Focus', 'Noch nicht angeordnet.': 'Not aligned yet.', 'Vorschau': 'Preview', 'Palettenansicht': 'Palette view',
       'Bauteile mit Beschriftung anzeigen': 'Show parts with labels', 'Bauteile als gezeichnete Vorschau anzeigen': 'Show parts as drawn previews',
       'Verzögerung global oder modulspezifisch einstellen': 'Set delay globally or per module type', 'Modultyp für Verzögerung': 'Module type for delay',
@@ -752,7 +757,16 @@
       'Haustür': 'Front door', 'Wohnungstür': 'Flat door', 'Klingel': 'Bell', 'Schalter unten': 'Switch down', 'Schalter oben': 'Switch up', 'Treppenlicht': 'Stair light',
       'Gleich?': 'Equal?', 'Dauer-1': 'Const 1', 'Licht': 'Light', 'Zählerstand': 'Count', 'Digitalziffer': 'Digit', 'Ziffer': 'Digit', 'System-Takt': 'System clock',
       'Phasenzähler': 'Phase counter', 'Subtrahieren': 'Subtract', 'Ergebnis': 'Result', 'Start/Stopp': 'Start/Stop', 'Einer': 'Ones', 'Zehner': 'Tens',
-      'Anforderung': 'Request', 'Treffer': 'Match', 'Setzen': 'Set', 'Rücksetzen': 'Reset', '4-Bit Binärzähler': '4-bit counter', 'Fuß Grün': 'Ped green'
+      'Anforderung': 'Request', 'Treffer': 'Match', 'Setzen': 'Set', 'Rücksetzen': 'Reset', '4-Bit Binärzähler': '4-bit counter', 'Fuß Grün': 'Ped green',
+      'Dauer-0': 'Const 0', 'Opcode gültig': 'Opcode valid', 'Funktionsbit 0': 'Function bit 0', 'Funktionsbit 1': 'Function bit 1',
+      'R-Typ Funktionsdecoder': 'R-type function decoder', 'Funktion gültig': 'Function valid', 'R-Typ gültig': 'R-type valid',
+      'Addierer Bit 0': 'Adder bit 0', 'Addierer Bit 1': 'Adder bit 1', 'Addierer Bit 2': 'Adder bit 2', 'Addierer Bit 3': 'Adder bit 3',
+      'XOR Bit 0': 'XOR bit 0', 'XOR Bit 1': 'XOR bit 1', 'XOR Bit 2': 'XOR bit 2', 'XOR Bit 3': 'XOR bit 3',
+      'AND Bit 0': 'AND bit 0', 'AND Bit 1': 'AND bit 1', 'AND Bit 2': 'AND bit 2', 'AND Bit 3': 'AND bit 3',
+      'ALU Auswahl 0': 'ALU select 0', 'ALU Auswahl 1': 'ALU select 1', 'ALU Auswahl 2': 'ALU select 2', 'ALU Auswahl 3': 'ALU select 3',
+      'Funktion 0': 'Function 0', 'Funktion 1': 'Function 1', 'Funktion 2': 'Function 2', 'Funktion 3': 'Function 3',
+      'Freigabe Bit 0': 'Enable bit 0', 'Freigabe Bit 1': 'Enable bit 1', 'Freigabe Bit 2': 'Enable bit 2', 'Freigabe Bit 3': 'Enable bit 3',
+      'Zero Flag': 'Zero flag', 'Zero': 'Zero', 'Carry': 'Carry', 'Negativ': 'Negative', 'Opcode': 'Opcode'
     };
     const I18N_LABEL_WORDS_EN = [
       [/Volladdierer/g, 'Full adder'], [/Fußgänger/g, 'Pedestrian'], [/Übertrag/g, 'Carry'], [/Summe/g, 'Sum'], [/Eingang/g, 'Input'], [/Ausgang/g, 'Output'],

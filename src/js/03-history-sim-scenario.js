@@ -1008,6 +1008,9 @@
       btn(label) { return this.add('BUTTON', label); }
       clk(label = 'Takt', halfPeriod = 2) { return this.add('CLOCK', label, { halfPeriod }); }
       one(label = 'Dauer-1') { return this.add('CONST', label, { value: 1 }); }
+      zero(label = 'Dauer-0') { return this.add('CONST', label, { value: 0 }); }
+      pin(label, value = 0) { return this.add('INPUT_PIN', label, { label, initialValue: value ? 1 : 0 }); }
+      out(label) { return this.add('OUTPUT_PIN', label, { label }); }
       led(label, color = 'green') { return this.add('LED', label, { color }); }
       gate(type, label, numInputs = 2) { return this.add(type, label, { numInputs }); }
       not(label = 'NOT') { return this.add('NOT', label); }
@@ -1536,6 +1539,71 @@
           b.w(q, gy, 0); b.w(xn, gy, 1); b.w(q, gr, 0); b.w(or, gr, 1); b.w(q, gf, 0); b.w(xr, gf, 1);
           b.w(qn, ag); b.w(gy, ay); const war = b.w(gr, ar); const wfg = b.w(gf, fg); b.w(gf, nf); b.w(nf, fr);
           b.probe(wc, 'CLK'); b.probe(ws, 'Taster'); b.probe(wq, 'Anforderung'); b.probe(war, 'Auto Rot', '#ff5252'); b.probe(wfg, 'Fuß Grün', '#00e676');
+        }
+      },
+      {
+        key: 'riscv_r_type_alu', level: 5, title: 'RISC-V-Assembler: R-Typ-ALU (Gatterebene)',
+        summary: 'Ein vereinfachter RISC-V-R-Typ-Befehl wird über Opcode- und Funktionsbits gesteuert: Der Decoder wählt ADD, SUB, XOR oder AND, ein gatterbasiertes Rechenwerk berechnet das Ergebnis und Beschriftungs-Pins bilden die CPU-Schnittstelle.',
+        tryIt: ['Stelle die Funktionsbits auf 00 (ADD), 01 (SUB), 10 (XOR) oder 11 (AND) und beobachte die Hex-Anzeige.', 'Schalte „Opcode gültig“ aus: Die Ergebnis-Pins fallen auf 0 und die Zero-Flamme leuchtet.'],
+        tags: ['RISC-V', 'Assembler', 'Gatterebene'],
+        build: (b) => {
+          const op = b.pin('Opcode gültig', 1);
+          const fs0 = b.pin('Funktionsbit 0', 0);
+          const fs1 = b.pin('Funktionsbit 1', 0);
+          const dec = b.add('DECODER', 'R-Typ Funktionsdecoder');
+          b.w(fs0, dec, 0); b.w(fs1, dec, 1);
+
+          const validFn = b.gate('OR', 'Funktion gültig', 4);
+          for (let i = 0; i < 4; i++) b.w([dec, i], validFn, i);
+          const valid = b.add('AND', 'R-Typ gültig');
+          b.w(validFn, valid, 1);
+          const wOp = b.w(op, valid, 0);
+          b.probe(wOp, 'Opcode');
+
+          const zero = b.zero();
+          const results = [];
+          let carry = null;
+          for (let i = 0; i < 4; i++) {
+            const a = b.pin(`A${i}`, (5 >> i) & 1);
+            const bb = b.pin(`B${i}`, (3 >> i) & 1);
+            const inv = b.not(`/B${i}`);
+            b.w(bb, inv);
+
+            const bSel = b.add('MUX', `B ${i} / -B`);
+            b.w(bb, bSel, 0); b.w(inv, bSel, 1);
+            const wSub = b.w([dec, 1], bSel, 2);
+            if (i === 0) b.probe(wSub, 'Subtrahieren');
+
+            const fa = b.add('FULL_ADDER', `Addierer Bit ${i}`);
+            b.w(a, fa, 0); b.w(bSel, fa, 1);
+            if (i === 0) b.w([dec, 1], fa, 2); else b.w([carry, 1], fa, 2);
+
+            const xr = b.gate('XOR', `XOR Bit ${i}`);
+            b.w(a, xr, 0); b.w(bb, xr, 1);
+            const and = b.add('AND', `AND Bit ${i}`);
+            b.w(a, and, 0); b.w(bb, and, 1);
+
+            const mx = b.add('MUX', `ALU Auswahl ${i}`);
+            b.w(fa, mx, 0); b.w(xr, mx, 1); b.w([dec, 2], mx, 2);
+            const my = b.add('MUX', `Funktion ${i}`);
+            b.w(mx, my, 0); b.w(and, my, 1); b.w([dec, 3], my, 2);
+
+            const fin = b.add('MUX', `Freigabe Bit ${i}`);
+            b.w(zero, fin, 0); b.w(my, fin, 1); b.w(valid, fin, 2);
+            const outPin = b.out(`Y${i}`);
+            const wY = b.w(fin, outPin);
+            if (i === 0) b.probe(wY, 'Ergebnis');
+            results.push(fin);
+            carry = fa;
+          }
+
+          const hex = b.add('HEX_DISPLAY', 'Ergebnis');
+          results.forEach((fin, i) => b.w(fin, hex, i));
+          const nor = b.gate('NOR', 'Zero Flag', 4);
+          results.forEach((fin, i) => b.w(fin, nor, i));
+          b.w(nor, b.out('Zero'));
+          b.w([carry, 1], b.out('Carry'));
+          b.w(results[3], b.out('Negativ'));
         }
       }
     ];
