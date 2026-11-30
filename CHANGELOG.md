@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Feature:** Beschriftbare Ein-/Ausgangspins (`INPUT_PIN`, `OUTPUT_PIN`) mit LogiSim-artiger Darstellung, umschaltbarem Eingangswert, Inspector-Startwert, Referenzpräfixen, Schnellzugriff in rechter Sidebar und vollständigem Katalogeintrag; beide Typen werden in der Wahrheitstabellen-Analyse als Ein-/Ausgänge erkannt und automatisch als bauteilgebundene Kanäle im Logikanalysator aufgezeichnet (Issue #7, WISH-087).
 - **UX:** Die Mittelpunktsanzeige `0, 0 px (Zentrum)` samt Achsenkreuz im Canvas-Raster wurde entfernt; die sichtbaren Feldgrenzen bleiben unverändert (Issue #7, WISH-088).
 - **UX:** Ein Klick auf einen Pin startet nun einen persistenten Verdrahtungsmodus ohne gedrückte Maustaste; die Leitung folgt dem Cursor, Klicks setzen Eckpunkte oder verbinden den Zielpin, und Enter/Esc beenden den Modus (Issue #7, WISH-089).
+- **UX:** Gatter sind deutlich kompakter und zeigen Ein-/Ausgänge als kleine quadratische Pin-Boxen direkt am Gehäuserand; die 20px-Pin-Stummel wurden entfernt und Invertierungsblasen liegen im kompakten Gatterkörper (WISH-090).
 
 ### 🔧 Changed
 - **Performance:** Simulationsschleife rendert Aufhol-Ticks eines Frames nur noch einmal (statt bis zu 5 vollständigen UI-Refreshes pro Frame), Theme-Palette des Canvas-Renderers wird memoisiert und das Punktraster wird pfadgebündelt gezeichnet (2,5× weniger Main-Thread-Zeit beim Herauszoomen) – ohne Funktions- oder sichtbare Darstellungsänderung (WISH-081).

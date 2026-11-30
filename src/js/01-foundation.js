@@ -970,11 +970,11 @@
 
     const GATE_RENDER_METRICS = {
       bubbleRadius: 3.6,
-      bubbleDiameter: 7.2
+      bubbleDiameter: 7.2,
+      pinBoxSize: 6
     };
 
-    // Length of the lead stub that sticks out of a gate body (one grid cell, so the pins stay on the grid)
-    const GATE_PIN_STUB = GRID_SIZE;
+    const GATE_PIN_STUB = 0;
 
     // ---- Eigene Module: stored per browser in localStorage ----
     const CUSTOM_MODULES_KEY = 'logicsim_custom_modules';
@@ -2322,7 +2322,7 @@
             break;
 
           case 'BUFFER':
-            this.width = 80;
+            this.width = 40;
             this.height = 40;
             inNames = ['X1'];
             inOffsets = [20];
@@ -2331,16 +2331,16 @@
             break;
 
           case 'TRI_STATE':
-            this.width = 80;
-            this.height = 80;
+            this.width = 40;
+            this.height = 60;
             inNames = ['IN', 'EN'];
-            inOffsets = [20, 60];
+            inOffsets = [20, 40];
             outNames = ['Y'];
-            outOffsets = [40];
+            outOffsets = [30];
             break;
 
           case 'MAJORITY':
-            this.width = 80;
+            this.width = 40;
             this.height = 80;
             inNames = ['X1', 'X2', 'X3'];
             inOffsets = [20, 40, 60];
@@ -2356,41 +2356,14 @@
           case 'XNOR': {
             const rawN = parseInt(this.params.numInputs ?? 2, 10);
             const n = Number.isFinite(rawN) ? Math.max(2, Math.min(8, rawN)) : 2;
-            this.width = 80;
+            this.width = 2 * GRID_SIZE;
+            this.height = (n + 1) * GRID_SIZE;
             for (let i = 1; i <= n; i++) {
               inNames.push(`X${i}`);
             }
             outNames = ['Y'];
-
-            if (n === 2) {
-              this.height = 80;
-              inOffsets = [20, 60];
-              outOffsets = [40];
-            } else if (n === 3) {
-              this.height = 80;
-              inOffsets = [20, 40, 60];
-              outOffsets = [40];
-            } else if (n === 4) {
-              this.height = 120;
-              inOffsets = [20, 40, 80, 100];
-              outOffsets = [60];
-            } else if (n === 5) {
-              this.height = 120;
-              inOffsets = [20, 40, 60, 80, 100];
-              outOffsets = [60];
-            } else if (n === 6) {
-              this.height = 160;
-              inOffsets = [20, 40, 60, 100, 120, 140];
-              outOffsets = [80];
-            } else if (n === 7) {
-              this.height = 160;
-              inOffsets = [20, 40, 60, 80, 100, 120, 140];
-              outOffsets = [80];
-            } else { // 8
-              this.height = 200;
-              inOffsets = [20, 40, 60, 80, 120, 140, 160, 180];
-              outOffsets = [100];
-            }
+            inOffsets = Array.from({ length: n }, (_, i) => (i + 1) * GRID_SIZE);
+            outOffsets = [this.height / 2];
             break;
           }
 

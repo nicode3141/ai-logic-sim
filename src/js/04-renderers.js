@@ -2688,7 +2688,6 @@
         const isXorType = type === 'XOR' || type === 'XNOR';
         const rBubble = GATE_RENDER_METRICS.bubbleRadius;
         const dBubble = GATE_RENDER_METRICS.bubbleDiameter;
-        // Input inversion bubbles sit on the external GATE_PIN_STUB so the gate body keeps full size
         const inLeadInset = 0;
 
         const gx1 = x + inLeadInset + (isXorType ? (style === 'ANSI' ? 7 : 5) : 0);
@@ -2699,7 +2698,6 @@
         const bodyEnd = gx2;
 
         const highColor = this.highSignalColor || '#00e676';
-        const highGlow = this.highSignalGlow || 'rgba(0, 230, 118, 0.6)';
 
         const pal = this.getThemePalette();
         if (isSelected) {
@@ -2771,10 +2769,6 @@
           ctx.restore();
         }
 
-        // 3. Output Inversion Bubble & Lead Line
-        const outPinStub = GATE_PIN_STUB;
-        const inPinStub = GATE_PIN_STUB;
-        const outPinX = x + width + outPinStub;
         const isOutHigh = comp.outputs[0]?.value === 1;
 
         if (isOutInv) {
@@ -2788,22 +2782,6 @@
           ctx.stroke();
         }
 
-        const outLeadStart = isOutInv ? bodyEnd + dBubble + 1 : bodyEnd;
-        if (outLeadStart < outPinX) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(outLeadStart, cy);
-          ctx.lineTo(outPinX, cy);
-          ctx.strokeStyle = isOutHigh ? highColor : pal.leadLine;
-          ctx.lineWidth = isOutHigh ? 2.2 : 1.4;
-          if (isOutHigh) {
-            ctx.shadowColor = highGlow;
-            ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-
         const inputBoundaryX = isXorType ? (x + inLeadInset) : gx1;
         for (let i = 0; i < comp.inputs.length; i++) {
           const pin = comp.inputs[i];
@@ -2815,7 +2793,7 @@
           const backOffset = curved ? this.ansiBackOffset(py - (gy1 + gy2) / 2, gy2 - gy1) : 0;
 
           if (isInv) {
-            const bx = inputBoundaryX + backOffset - rBubble - 1;
+            const bx = inputBoundaryX + backOffset + rBubble + 1;
             ctx.beginPath();
             ctx.arc(bx, py, rBubble, 0, Math.PI * 2);
             ctx.fillStyle = pal.bg;
@@ -2823,24 +2801,6 @@
             ctx.strokeStyle = isSelected ? '#00b0ff' : (isHigh ? highColor : pal.gateStroke);
             ctx.lineWidth = 1.5;
             ctx.stroke();
-          }
-
-          const leadTargetX = inputBoundaryX + backOffset;
-          const inLeadEnd = isInv ? leadTargetX - dBubble - 1 : leadTargetX;
-          if (inLeadEnd > x - inPinStub) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.lineCap = 'butt';
-            ctx.moveTo(x - inPinStub, py);
-            ctx.lineTo(inLeadEnd, py);
-            ctx.strokeStyle = isHigh ? highColor : pal.leadLine;
-            ctx.lineWidth = isHigh ? 2.2 : 1.4;
-            if (isHigh) {
-              ctx.shadowColor = highGlow;
-              ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-            }
-            ctx.stroke();
-            ctx.restore();
           }
         }
       }
@@ -2899,7 +2859,6 @@
         const gy2 = y + height - 4;
 
         const highColor = this.highSignalColor || '#00e676';
-        const highGlow = this.highSignalGlow || 'rgba(0, 230, 118, 0.6)';
 
         const pal = this.getThemePalette();
         if (isSelected) {
@@ -2925,15 +2884,11 @@
         ctx.stroke();
 
         ctx.fillStyle = pal.textLabel;
-        ctx.font = '700 14px monospace';
+        ctx.font = '700 12px monospace';
         ctx.textAlign = 'center';
         const sym = GATE_IEC_SYMBOLS[type] || (type.startsWith('X') ? (comp.params.xorMode === 'parity' ? '≠' : '=1') : '&');
-        ctx.fillText(sym, (gx1 + gx2) / 2, cy + 5);
+        ctx.fillText(sym, (gx1 + gx2) / 2, cy + 4);
 
-        // Output Bubble & Lead Line
-        const outPinStub = GATE_PIN_STUB;
-        const inPinStub = GATE_PIN_STUB;
-        const outPinX = x + width + outPinStub;
         const isOutHigh = comp.outputs[0]?.value === 1;
 
         if (isOutInv) {
@@ -2947,22 +2902,6 @@
           ctx.stroke();
         }
 
-        const outLeadStart = isOutInv ? gx2 + dBubble + 1 : gx2;
-        if (outLeadStart < outPinX) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(outLeadStart, cy);
-          ctx.lineTo(outPinX, cy);
-          ctx.strokeStyle = isOutHigh ? highColor : pal.leadLine;
-          ctx.lineWidth = isOutHigh ? 2.2 : 1.4;
-          if (isOutHigh) {
-            ctx.shadowColor = highGlow;
-            ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-
         for (let i = 0; i < comp.inputs.length; i++) {
           const pin = comp.inputs[i];
           const py = y + pin.relY;
@@ -2970,7 +2909,7 @@
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
           if (isInv) {
-            const bx = gx1 - rBubble - 1;
+            const bx = gx1 + rBubble + 1;
             ctx.beginPath();
             ctx.arc(bx, py, rBubble, 0, Math.PI * 2);
             ctx.fillStyle = pal.bg;
@@ -2978,22 +2917,6 @@
             ctx.strokeStyle = isSelected ? '#00b0ff' : (isHigh ? highColor : pal.gateStroke);
             ctx.lineWidth = 1.5;
             ctx.stroke();
-          }
-
-          const inLeadEnd = isInv ? gx1 - dBubble - 1 : gx1;
-          if (inLeadEnd > x - inPinStub) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(x - inPinStub, py);
-            ctx.lineTo(inLeadEnd, py);
-            ctx.strokeStyle = isHigh ? highColor : pal.leadLine;
-            ctx.lineWidth = isHigh ? 2.2 : 1.4;
-            if (isHigh) {
-              ctx.shadowColor = highGlow;
-              ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 6;
-            }
-            ctx.stroke();
-            ctx.restore();
           }
         }
       }
@@ -3532,7 +3455,9 @@
             this.hoveredPin.pinIndex === i;
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
-          if (isHovered) {
+          if (isGateComp) {
+            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+          } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
 
@@ -3587,7 +3512,9 @@
           const isNegatedQ = isFF && (pin.name === '!Q' || pin.defaultName === '!Q');
           const isInv = isFF ? (isNegatedQ || (i === 0 && Boolean(comp.params.invertedOutput))) : Boolean(comp.params.invertedOutput);
 
-          if (isHovered) {
+          if (isGateComp) {
+            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+          } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
 
@@ -3647,6 +3574,38 @@
         ctx.shadowColor = 'transparent';
 
         ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawPinBox(ctx, x, y, isHigh, isHovered) {
+        ctx.save();
+        const size = GATE_RENDER_METRICS.pinBoxSize + (isHovered ? 2 : 0);
+        ctx.beginPath();
+        ctx.rect(x - size / 2, y - size / 2, size, size);
+
+        const highColor = this.highSignalColor || '#00ff66';
+        const highGlow = this.highSignalGlow || 'rgba(0, 255, 102, 0.7)';
+        const pal = this.getThemePalette();
+        const lowColor = this.lowSignalColor || pal.pinFill;
+
+        if (isHovered) {
+          ctx.fillStyle = '#00b0ff';
+          ctx.shadowColor = '#00b0ff';
+          ctx.shadowBlur = 8;
+        } else if (isHigh) {
+          ctx.fillStyle = highColor;
+          ctx.shadowColor = highGlow;
+          ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 4;
+        } else {
+          ctx.fillStyle = lowColor;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
         ctx.stroke();
         ctx.restore();

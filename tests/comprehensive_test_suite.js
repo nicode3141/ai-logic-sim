@@ -1830,7 +1830,7 @@ runTest('WISH-031', 'Overhauled theme system, cohesive surface elevation, neutra
   assertEqual(app.renderer.lowSignalColor, null, 'Renderer lowSignalColor successfully sanitized to null');
 });
 
-runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid alignment', () => {
+runTest('WISH-032', 'Compact 40x40 NOT gate dimensions and flush pin geometry', () => {
   const circuit = new Circuit();
   const notGate = circuit.addComponent('NOT', 100, 100);
 
@@ -1838,11 +1838,11 @@ runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid al
   assertEqual(notGate.width, 40, 'NOT gate width is compact 40px (down from 80px)');
   assertEqual(notGate.height, 40, 'NOT gate height is 40px');
 
-  // 2. Pins are strictly aligned to the 20px grid (including 20px input/output stubs)
-  assertEqual(notGate.inputs[0].relX, -20, 'NOT input pin relX is -20 (with 20px input stub)');
-  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (on 20px grid)');
-  assertEqual(notGate.outputs[0].relX, 60, 'NOT output pin relX is 60 (40px body + 20px output stub)');
-  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (on 20px grid)');
+  // 2. Pins sit flush on the gate body without protruding stubs
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT input pin relX is 0 (flush with the gate edge)');
+  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (centered on the 40px body)');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT output pin relX is 40 (flush with the gate edge)');
+  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (centered on the 40px body)');
 
   // 3. Grid-aligned inlining into wires
   const sw = circuit.addComponent('SWITCH', 0, 100);
@@ -2886,7 +2886,7 @@ runTest('WISH-055', 'Selection delay control, Hz-based ms readout, and edit-mode
   }
 });
 
-runTest('WISH-056', 'Sequential invertedOutput, NOT input/output stubs, and LED snap on move/wire drop', () => {
+runTest('WISH-056', 'Sequential invertedOutput, NOT flush pins, and LED snap on move/wire drop', () => {
   // 1. T_FF / D_FF / COUNTER / SHIFT_REG output inversion
   const c = new Circuit();
   const tff = c.addComponent('T_FF', 100, 100, { invertedOutput: true });
@@ -2901,10 +2901,10 @@ runTest('WISH-056', 'Sequential invertedOutput, NOT input/output stubs, and LED 
   cnt.commit(true);
   assertEqual(cnt.outputs[0].value, 1, 'COUNTER Q0 is inverted to 1 at count=0 when invertedOutput=true');
 
-  // 2. NOT gate has 20px input/output stubs on 20px grid
+  // 2. NOT gate pins sit flush on the compact body without lead stubs
   const notGate = c.addComponent('NOT', 100, 220);
-  assertEqual(notGate.inputs[0].relX, -20, 'NOT gate has -20px input lead stub');
-  assertEqual(notGate.outputs[0].relX, 60, 'NOT gate has +20px output lead stub beyond 40px body');
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT gate input pin is flush with the gate body');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT gate output pin is flush with the 40px body');
 
   // 3. Moving an LED onto an open wire end via endDragPreview snaps and connects it
   const app = new LogicSimApp();
@@ -3052,8 +3052,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
 
     assertEqual(Boolean(app.renderer.paletteDragGhost && app.renderer.paletteDragGhost.comp), true, 'dragover sets live component ghost on renderer');
     assertEqual(app.renderer.paletteDragGhost.comp.type, 'AND', 'Ghost component matches dragged module type');
-    assertEqual(app.renderer.paletteDragGhost.comp.x, 160, 'Ghost component X is centered & grid-snapped around cursor (200 - 40)');
-    assertEqual(app.renderer.paletteDragGhost.comp.y, 100, 'Ghost component Y is centered & grid-snapped around cursor (140 - 40)');
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 180, 'Ghost component X is centered & grid-snapped around cursor (200 - 20)');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 120, 'Ghost component Y is centered & grid-snapped around cursor (140 - 20)');
 
     // Move cursor -> ghost moves with cursor
     const screenX2 = app.renderer.panX + 300 * app.renderer.zoom;
@@ -3064,8 +3064,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
       dataTransfer: fakeEvent.dataTransfer,
       preventDefault: () => {}
     }));
-    assertEqual(app.renderer.paletteDragGhost.comp.x, 260, 'Ghost moves with cursor on dragover');
-    assertEqual(app.renderer.paletteDragGhost.comp.y, 180, 'Ghost Y moves with cursor on dragover');
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 280, 'Ghost moves with cursor on dragover');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 200, 'Ghost Y moves with cursor on dragover');
 
     // Drop places component at centered ghost position and clears ghost
     dropHandlers.forEach(fn => fn({
@@ -3078,8 +3078,8 @@ runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and
     assertEqual(app._paletteDragType, null, 'drop clears _paletteDragType');
     const placed = app.circuit.components.find(c => c.type === 'AND');
     assertEqual(Boolean(placed), true, 'drop creates AND component');
-    assertEqual(placed.x, 260, 'Placed component X matches centered cursor ghost');
-    assertEqual(placed.y, 180, 'Placed component Y matches centered cursor ghost');
+    assertEqual(placed.x, 280, 'Placed component X matches centered cursor ghost');
+    assertEqual(placed.y, 200, 'Placed component Y matches centered cursor ghost');
 
     // dragleave also clears ghost
     app.startPaletteDrag(fakeEvent, 'LED');
@@ -3509,9 +3509,9 @@ runTest('WISH-065', 'Inverting gate inputs preserves full gate body size across 
     assertEqual(rInv.moves[0].x, rPlain.moves[0].x, `${std} input-inverted NOT keeps exact same left edge (${rPlain.moves[0].x})`);
     assertEqual(rInv.moves[1].x, rPlain.moves[1].x, `${std} input-inverted NOT preserves full body width`);
 
-    // Input inversion bubble is placed cleanly on the external pin stub (cx < 100)
-    const inputBubble = rInv.arcs.find(a => a.x < 100 && Math.abs(a.r - 3.6) < 0.1);
-    assertEqual(Boolean(inputBubble), true, `${std} input-inverted NOT draws input bubble on external stub (cx < 100)`);
+    // Input inversion bubble sits just inside the compact gate body instead of on a protruding stub
+    const inputBubble = rInv.arcs.find(a => a.x > 100 && a.x < 110 && Math.abs(a.r - 3.6) < 0.1);
+    assertEqual(Boolean(inputBubble), true, `${std} input-inverted NOT draws input bubble inside the gate body (100 < cx < 110)`);
     c.clear();
   }
 
@@ -5590,6 +5590,50 @@ runTest('WISH-089', 'Clicking a pin starts sticky wiring and the next pin comple
       if (app.gridCanvas) app.gridCanvas.style.cursor = 'default';
     }
   }
+});
+
+runTest('WISH-090', 'Gates use compact flush pin boxes without protruding input stubs', () => {
+  const circuit = new Circuit();
+  const notGate = circuit.addComponent('NOT', 100, 100);
+  const andGate = circuit.addComponent('AND', 200, 100);
+  const orGate = circuit.addComponent('OR', 200, 200, { numInputs: 3 });
+
+  for (const comp of [notGate, andGate, orGate]) {
+    assertEqual(comp.inputs.every(pin => pin.relX === 0), true, `${comp.type} input pins sit flush on the gate body`);
+    assertEqual(comp.outputs.every(pin => pin.relX === comp.width), true, `${comp.type} output pins sit flush on the gate body`);
+  }
+
+  assertEqual(andGate.width, 40, 'Two-input gate width is compact 40px');
+  assertEqual(andGate.height, 60, 'Two-input gate height is compact 60px');
+  assertEqual(andGate.inputs.map(pin => pin.relY).join(','), '20,40', 'Two-input pins stay on the 20px grid inside the body');
+  assertEqual(orGate.height, 80, 'Three-input gate height is compact 80px');
+  assertEqual(orGate.inputs.map(pin => pin.relY).join(','), '20,40,60', 'Three-input pins stay on the 20px grid inside the body');
+
+  const canvas = createMockElem('canvas');
+  const rend = new CanvasRenderer(canvas, circuit);
+  const rects = [];
+  const arcs = [];
+  const pinSpyCtx = Object.assign({}, mockCtx, {
+    rect: (x, y, w, h) => rects.push({ x, y, w, h }),
+    arc: (x, y, r) => arcs.push({ x, y, r })
+  });
+  rend.drawComponentPins(pinSpyCtx, andGate);
+
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 200) < 0.01).length, 2, 'Gate input pins render as boxes on the left body edge');
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 240) < 0.01).length, 1, 'Gate output pin renders as a box on the right body edge');
+  assertEqual(rects.every(r => r.w <= 8 && r.h <= 8), true, 'Gate pin boxes stay small');
+  assertEqual(arcs.length, 0, 'Gate pins render as boxes instead of circles');
+
+  const moves = [];
+  const drawSpyCtx = Object.assign({}, mockCtx, {
+    moveTo: (x, y) => moves.push({ x, y }),
+    lineTo: (x, y) => moves.push({ x, y }),
+    bezierCurveTo: () => {},
+    arc: () => {}
+  });
+  rend.drawGateIEC(drawSpyCtx, andGate, false);
+  rend.drawGateShape(drawSpyCtx, andGate, false, 'DIN_40700');
+  assertEqual(moves.some(p => p.x < 200 || p.x > 240), false, 'Gate drawing no longer creates protruding pin stubs');
 });
 
 console.log('\n================================================================');

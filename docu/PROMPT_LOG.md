@@ -709,3 +709,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > continue
+
+---
+
+## 2026-11-30 — Compact gate pin design
+
+- **Author:** nicode
+- **Branch:** `feat/component-library-ui`
+- **Related:** WISH-090
+- **Prompt:**
+
+> Please make the gates smaller (input output should be boxes and smaller). The input pins of gate shouldnt stick out.
