@@ -141,6 +141,7 @@
           'comp.SEVEN_SEG': '7-Segment',
           'comp.HALF_ADDER': 'Halbaddierer',
           'comp.FULL_ADDER': 'Volladdierer',
+          'comp.COMPARATOR': 'Komparator',
           'comp.MUX_2TO1': 'Multiplexer 2:1',
           'comp.DEMUX_1TO2': 'Demux 1:2',
           'comp.SR_LATCH': 'SR-Latch',
@@ -310,6 +311,7 @@
           'comp.SEVEN_SEG': '7-Segment',
           'comp.HALF_ADDER': 'Half Adder',
           'comp.FULL_ADDER': 'Full Adder',
+          'comp.COMPARATOR': 'Comparator',
           'comp.MUX_2TO1': 'Multiplexer 2:1',
           'comp.DEMUX_1TO2': 'Demux 1:2',
           'comp.SR_LATCH': 'SR Latch',
@@ -1112,7 +1114,7 @@
     const ONLY_GATE_TYPES = { NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1 };
     const GATE_DELAY_TYPES = {
       NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1,
-      FULL_ADDER: 1, MUX: 1, DECODER: 1, BCD_DEC: 1,
+      FULL_ADDER: 1, MUX: 1, DECODER: 1, BCD_DEC: 1, COMPARATOR: 1,
       SR_FF: 1, D_FF: 1, JK_FF: 1, T_FF: 1, D_LATCH: 1, COUNTER: 1, SHIFT_REG: 1, CUSTOM_IC: 1
     };
     const GATE_DELAY_MIN = 0;
@@ -1120,7 +1122,7 @@
     const REFERENCE_PREFIXES = {
       SWITCH: 'SW', BUTTON: 'BTN', CLOCK: 'CLK', CONST: 'PWR', INPUT_PIN: 'IN', OUTPUT_PIN: 'OUT', PROBE: 'TP',
       LED: 'D', LED_MATRIX: 'D', SEVEN_SEGMENT: 'DS', DISPLAY: 'DS',
-      CUSTOM_IC: 'U', FULL_ADDER: 'U', HALF_ADDER: 'U', MUX: 'U', DEMUX: 'U',
+      CUSTOM_IC: 'U',       FULL_ADDER: 'U', HALF_ADDER: 'U', MUX: 'U', DEMUX: 'U', COMPARATOR: 'U',
       COUNTER: 'U', SHIFT_REG: 'U', D_FF: 'U', JK_FF: 'U', T_FF: 'U', RS_FF: 'U',
       NOT: 'U', BUFFER: 'U', TRI_STATE: 'U', MAJORITY: 'U', AND: 'U', OR: 'U',
       NAND: 'U', NOR: 'U', XOR: 'U', XNOR: 'U'
@@ -2248,7 +2250,10 @@
             };
             break;
           case 'FULL_ADDER':
-            this.params = { label: customParams.label ?? 'Volladdierer' };
+            this.params = { label: customParams.label ?? 'FA' };
+            break;
+          case 'COMPARATOR':
+            this.params = { label: customParams.label ?? 'CMP' };
             break;
           case 'MUX':
             this.params = { label: customParams.label ?? 'MUX 2:1' };
@@ -2484,6 +2489,15 @@
             inOffsets = [20, 40, 60];
             outNames = ['S', 'Cout'];
             outOffsets = [20, 60];
+            break;
+
+          case 'COMPARATOR':
+            this.width = 80;
+            this.height = 180;
+            inNames = ['A0', 'A1', 'A2', 'A3', 'B0', 'B1', 'B2', 'B3'];
+            inOffsets = [20, 40, 60, 80, 100, 120, 140, 160];
+            outNames = ['A>B', 'A=B', 'A<B'];
+            outOffsets = [40, 90, 140];
             break;
 
           case 'MUX':
@@ -2897,6 +2911,14 @@
             }
             this.nextOutputs[0] = s;
             this.nextOutputs[1] = c;
+            break;
+          }
+          case 'COMPARATOR': {
+            let a = 0; let b = 0;
+            for (let i = 0; i < 4; i++) { a |= (this.getEffectiveInputValue(i) ? 1 : 0) << i; b |= (this.getEffectiveInputValue(4 + i) ? 1 : 0) << i; }
+            this.nextOutputs[0] = a > b ? 1 : 0;
+            this.nextOutputs[1] = a === b ? 1 : 0;
+            this.nextOutputs[2] = a < b ? 1 : 0;
             break;
           }
           case 'MUX': {
@@ -4844,7 +4866,7 @@
         const wires = this.wires;
         const comps = this.components;
         const compMap = this.compMap;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
         const seqTypes = { CLOCK: 1, COUNTER: 1, SHIFT_REG: 1, SR_FF: 1, D_FF: 1, JK_FF: 1, T_FF: 1, D_LATCH: 1 };
         const isCombComp = (c) => Boolean(isComb[c.type]) || (c.type === 'CUSTOM_IC' && (!c.params?.subcircuit?.components || !c.params.subcircuit.components.some(sc => sc && seqTypes[sc.type])));
 
@@ -5819,7 +5841,7 @@
 
       settleZeroDelayGates(combinationalOnly = false) {
         const comps = this.components;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
         const isSeq = { JK_FF: 1, D_FF: 1, T_FF: 1, SR_FF: 1, D_LATCH: 1, COUNTER: 1, SHIFT_REG: 1, CUSTOM_IC: 1 };
         const isGlobalZero = this.globalGateDelay === 0;
         const settleComps = [];
@@ -5902,7 +5924,7 @@
        */
       stepCombinational() {
         const comps = this.components;
-        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, CONST: 1 };
+        const isComb = { AND: 1, OR: 1, NAND: 1, NOR: 1, XOR: 1, XNOR: 1, NOT: 1, BUFFER: 1, TRI_STATE: 1, MAJORITY: 1, BCD_DEC: 1, FULL_ADDER: 1, MUX: 1, DECODER: 1, COMPARATOR: 1, CONST: 1 };
 
         const prevOutputs = new Array(comps.length);
         for (let i = 0; i < comps.length; i++) {
