@@ -746,3 +746,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 > Please Implement Issue #12
 
 > Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+---
+
+## 2026-11-30 — Manual wire routing default
+
+- **Author:** nicode
+- **Branch:** `dev`
+- **Related:** GitHub issue #12 / WISH-093
+- **Prompt:**
+
+> Also dont autmatically make the wire choose the shortest / best wiring (the user should be able to manually organize it)
