@@ -1047,18 +1047,22 @@
           if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
         }
         const fixedPts = new Map();
+        // Orthogonal fixed wires with points between grid lines (pins at half-grid height, e.g. the
+        // output of a 2-input gate): they cannot join a tree, but still block the grid edges they touch.
+        const fixedLoose = new Map();
         if (fixedPolyline) {
           for (const w of fixed) {
             const pts = fixedPolyline(w);
             if (!pts || pts.length < 2) continue;
-            let ok = true;
+            let ok = true, onGrid = true;
             for (let i = 0; i < pts.length; i++) {
               const p = pts[i];
-              if (p.x % G !== 0 || p.y % G !== 0) { ok = false; break; }
+              if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) { ok = false; break; }
+              if (p.x % G !== 0 || p.y % G !== 0) onGrid = false;
               if (i > 0 && p.x !== pts[i - 1].x && p.y !== pts[i - 1].y) { ok = false; break; }
             }
             if (!ok) continue;
-            fixedPts.set(w.id, pts);
+            if (onGrid) fixedPts.set(w.id, pts); else fixedLoose.set(w, pts);
             for (const p of pts) {
               if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
               if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
@@ -1104,6 +1108,22 @@
           if (ly >= 0) for (let ix = Math.max(0, ix1 - 1); ix <= Math.min(W - 1, ix2 + 1); ix++) cost[ly * W + ix] += 2.5;
         }
 
+        // Pins between two grid rows (e.g. a 2-input gate output at half height) get a short stub:
+        // pin -> one grid step straight out -> half-step jog onto the grid row towards the other end.
+        const snapToward = (v, toward) => (v % G === 0 ? v : (toward > v ? Math.ceil(v / G) * G : Math.floor(v / G) * G));
+        const aimAcc = new Map();
+        for (const w of (circuit.wires || [])) {
+          const root = circuit.resolveWireRoot ? circuit.resolveWireRoot(w) : { compId: w.fromCompId, pin: w.fromPin };
+          if (!root.compId) continue;
+          const tc = compMap.get(w.toCompId);
+          const ty = (tc && tc.inputs && tc.inputs[w.toPin]) ? tc.getPinWorldPos(false, w.toPin).y : (w.toPoint ? w.toPoint.y : NaN);
+          if (!Number.isFinite(ty)) continue;
+          const k = root.compId + '\u0000' + root.pin;
+          const acc = aimAcc.get(k) || { sum: 0, n: 0 };
+          acc.sum += ty; acc.n++;
+          aimAcc.set(k, acc);
+        }
+
         const nets = new Map();
         const netList = [];
         const getNet = (w) => {
@@ -1117,9 +1137,15 @@
             const p = hasPin
               ? fc.getPinWorldPos(true, root.pin)
               : (floatRaw ? { x: Math.round(floatRaw.x / G) * G, y: Math.round(floatRaw.y / G) * G } : { x: 0, y: 0 });
-            const srcNode = (hasPin || floatRaw) ? nodeOf(p.x, p.y) : -1;
+            let stub = null;
+            if (hasPin && p.x % G === 0 && p.y % G !== 0) {
+              const acc = aimAcc.get(key);
+              const sy = snapToward(p.y, acc && acc.n > 0 ? acc.sum / acc.n : p.y + 1);
+              stub = { x: p.x, y: p.y, sy, dir: sy > p.y ? 1 : -1 };
+            }
+            const srcNode = (hasPin || floatRaw) ? nodeOf(p.x, stub ? stub.sy : p.y) : -1;
             net = {
-              id: netList.length + 1, key, sx: p.x, sy: p.y, src: srcNode,
+              id: netList.length + 1, key, sx: p.x, sy: p.y, src: srcNode, stub,
               hasPin,
               wires: [], parent: new Map(), base: null, edges: [],
               ok: hasPin ? true : (srcNode >= 0 && !blocked[srcNode]),
@@ -1158,6 +1184,24 @@
             }
           }
         }
+        const gridLines = (v) => (v % G === 0 ? [v] : [Math.floor(v / G) * G, Math.ceil(v / G) * G]);
+        for (const [w, pts] of fixedLoose) {
+          const net = getNet(w);
+          if (net.src >= 0 && !net.parent.has(net.src)) net.parent.set(net.src, -1);
+          for (let i = 1; i < pts.length; i++) {
+            const p = pts[i - 1], q = pts[i];
+            const horizontal = p.y === q.y;
+            const lo = Math.floor(Math.min(horizontal ? p.x : p.y, horizontal ? q.x : q.y) / G) * G;
+            const hi = Math.ceil(Math.max(horizontal ? p.x : p.y, horizontal ? q.x : q.y) / G) * G;
+            for (const line of gridLines(horizontal ? p.y : p.x)) {
+              for (let v = lo; v < hi; v += G) {
+                const n1 = horizontal ? nodeOf(v, line) : nodeOf(line, v);
+                const n2 = horizontal ? nodeOf(v + G, line) : nodeOf(line, v + G);
+                if (n1 >= 0 && n2 >= 0) setEdge(n1, n2, net.id);
+              }
+            }
+          }
+        }
 
         for (const w of todo) {
           const net = getNet(w);
@@ -1166,9 +1210,14 @@
           const tp = hasDst
             ? tc.getPinWorldPos(false, w.toPin)
             : { x: Math.round(w.toPoint.x / G) * G, y: Math.round(w.toPoint.y / G) * G };
-          const t = nodeOf(tp.x, tp.y);
+          let stub = null;
+          if (hasDst && tp.x % G === 0 && tp.y % G !== 0) {
+            const sy = snapToward(tp.y, net.stub ? net.stub.sy : net.sy);
+            stub = { sy, dir: sy > tp.y ? 1 : -1 };
+          }
+          const t = nodeOf(tp.x, stub ? stub.sy : tp.y);
           const a = hasDst ? (t - 1) : t;
-          const entry = { wire: w, t, a, hasDst, ok: true, tx: tp.x, ty: tp.y };
+          const entry = { wire: w, t, a, hasDst, ok: true, tx: tp.x, ty: tp.y, stub };
           net.wires.push(entry);
           if (net.hasPin) {
             if (net.src < 0 || (net.src % W) + 1 >= W || blocked[net.src + 1]) { net.ok = false; continue; }
@@ -1185,6 +1234,10 @@
           if (!net.ok || net.wires.length === 0) continue;
           if (net.hasPin) {
             if (!setEdge(net.src, net.src + 1, net.id)) { net.ok = false; continue; }
+            if (net.stub) {
+              const jog = net.src + 1 - net.stub.dir * W;
+              if (jog < 0 || jog >= N || !setEdge(net.src + 1, jog, net.id)) { net.ok = false; continue; }
+            }
             if (!net.parent.has(net.src)) net.parent.set(net.src, -1);
             if (!net.parent.has(net.src + 1)) net.parent.set(net.src + 1, net.src);
           } else {
@@ -1195,7 +1248,11 @@
           if (!net.ok) continue;
           for (const e of net.wires) {
             if (!e.ok) continue;
-            if (e.hasDst && !setEdge(e.a, e.t, net.id)) e.ok = false;
+            if (e.hasDst && !setEdge(e.a, e.t, net.id)) { e.ok = false; continue; }
+            if (e.stub) {
+              const jog = e.a - e.stub.dir * W;
+              if (jog < 0 || jog >= N || !setEdge(e.a, jog, net.id)) e.ok = false;
+            }
           }
           net.base = new Map(net.parent);
         }
@@ -1402,6 +1459,71 @@
           const manhattan = (Math.abs(e.tx - net.sx) + Math.abs(e.ty - net.sy)) / G;
           return hops <= manhattan && bends <= (e.ty === net.sy ? 0 : 2);
         };
+        /**
+         * Single-wire nets: instead of a half-step jog right at the pin, run the wire at the pin's own
+         * height up to its first turn. Allowed only when the run owns both grid rows around it (so no
+         * other wire can be drawn at that height) and the vertical half-step at the turn is free.
+         */
+        const claimRow = (net, row, xa, xb, apply) => {
+          for (let x = Math.min(xa, xb); x < Math.max(xa, xb); x += G) {
+            const n1 = nodeOf(x, row), n2 = nodeOf(x + G, row);
+            if (n1 < 0 || n2 < 0 || blocked[n1] || blocked[n2]) return false;
+            if (hNet[n1] !== 0 && hNet[n1] !== net.id) return false;
+            if (apply && hNet[n1] === 0) { hNet[n1] = net.id; net.edges.push(n1); }
+          }
+          return true;
+        };
+        const claimCol = (net, x, ya, yb, apply) => {
+          const n1 = nodeOf(x, Math.min(ya, yb)), n2 = nodeOf(x, Math.max(ya, yb));
+          if (n1 < 0 || n2 < 0 || blocked[n1] || blocked[n2]) return false;
+          if (vNet[n1] !== 0 && vNet[n1] !== net.id) return false;
+          if (apply && vNet[n1] === 0) { vNet[n1] = net.id; net.edges.push(-n1 - 1); }
+          return true;
+        };
+        const simplifyPts = (pts) => {
+          const out = [pts[0]];
+          for (let i = 1; i + 1 < pts.length; i++) {
+            const a = out[out.length - 1], b = pts[i], c = pts[i + 1];
+            if ((a.x === b.x && b.x === c.x) || (a.y === b.y && b.y === c.y)) continue;
+            out.push(b);
+          }
+          out.push(pts[pts.length - 1]);
+          return out;
+        };
+        const mergeStubJogs = (net, e, pts) => {
+          let q = simplifyPts(pts);
+          const st = net.stub;
+          if (st && q.length >= 5 && q[1].x === st.x + G && q[1].y === st.y && q[2].x === st.x + G && q[2].y === st.sy && q[3].y === st.sy) {
+            const X = q[3].x, nxt = q[4];
+            const other = st.sy - st.dir * G;
+            if (e.stub && q.length === 6 && nxt.x === X && nxt.y === st.y && e.ty === st.y && e.stub.sy === st.sy) {
+              if (claimRow(net, other, st.x + G, X, false)) {
+                claimRow(net, other, st.x + G, X, true);
+                q = [q[0], q[5]];
+              }
+            } else if (nxt.x === X && Math.sign(nxt.y - st.sy) === st.dir &&
+                claimRow(net, other, st.x + G, X, false) && claimCol(net, X, st.sy, other, false)) {
+              claimRow(net, other, st.x + G, X, true);
+              claimCol(net, X, st.sy, other, true);
+              q.splice(1, 3, { x: X, y: st.y });
+            }
+          }
+          const es = e.stub;
+          const n = q.length;
+          if (es && n >= 5 && q[n - 2].x === e.tx - G && q[n - 2].y === e.ty && q[n - 3].x === e.tx - G && q[n - 3].y === es.sy && q[n - 4].y === es.sy) {
+            const X = q[n - 4].x, prv = q[n - 5];
+            const other = es.sy - es.dir * G;
+            if (prv.x === X && Math.sign(prv.y - es.sy) === es.dir &&
+                claimRow(net, other, X, e.tx - G, false) && claimCol(net, X, es.sy, other, false)) {
+              claimRow(net, other, X, e.tx - G, true);
+              claimCol(net, X, es.sy, other, true);
+              q.splice(n - 4, 3, { x: X, y: e.ty });
+            }
+          }
+          pts.length = 0;
+          for (const p of q) pts.push(p);
+        };
+
         const extractSolution = () => {
           const sol = new Map();
           let routedCnt = 0;
@@ -1427,6 +1549,14 @@
               }
               if (cur === undefined) continue; // broken chain: keep fallback
               pts.reverse();
+              const st = net.stub;
+              if (st && pts.length > 0 && pts[0].x === st.x && pts[0].y === st.sy) {
+                pts.splice(0, 1, { x: st.x, y: st.y }, { x: st.x + G, y: st.y });
+              }
+              if (e.stub && pts.length > 0) {
+                pts.splice(pts.length - 1, 1, { x: e.tx - G, y: e.ty }, { x: e.tx, y: e.ty });
+              }
+              if ((st || e.stub) && net.wires.length === 1) mergeStubJogs(net, e, pts);
               const corners = [];
               for (let i = 1; i + 1 < pts.length; i++) {
                 const a = pts[i - 1], b = pts[i], c = pts[i + 1];

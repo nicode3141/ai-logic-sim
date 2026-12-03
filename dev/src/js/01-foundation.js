@@ -493,7 +493,7 @@
       'US Standard': 'US standard', 'Geschwungene US-Symbole.': 'Curved US shapes.', 'Bedienung:': 'Controls:',
       'Schalter im Edit-Modus klickbar': 'Switches clickable in edit mode', 'Ein Klick schaltet um – ohne Wechsel in den Sim-Modus.': 'One click toggles – no need to enter sim mode.',
       'Schaltung automatisch im Browser sichern': 'Auto-save the circuit in the browser', 'Die Schaltung bleibt nach dem Neuladen erhalten.': 'The circuit survives a reload.',
-      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Messpunkt-Namen einklappen': 'Collapse probe names', 'Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.': 'Shorten long probe names on the canvas (…). Off: full name.', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
+      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Messpunkt-Namen einklappen': 'Collapse probe names', 'Anschluss-Markierung an Gattern': 'Pin markers on gates', 'Darstellung der Ein-/Ausgänge: Quadrat, Punkt oder ausgeblendet (beim Überfahren sichtbar).': 'How inputs/outputs are drawn: square, dot or hidden (shown on hover).', 'Quadrat': 'Square', 'Punkt': 'Dot', 'Keine': 'None', 'Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.': 'Shorten long probe names on the canvas (…). Off: full name.', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
       'Design:': 'Theme:', 'Aussehen der Oberfläche:': 'Look of the interface:', 'Dunkles Schiefergrau, dezenter Kontrast.': 'Dark slate, subtle contrast.',
       'Reines Schwarz, ohne Glow.': 'Pure black, no glow.', 'Retro-Look der 90er, weißes Papier.': '90s retro look, white paper.',
       'Marineblau mit Reißbrett-Raster.': 'Navy blue with a drafting grid.', 'Hell, klare Konturen.': 'Light, crisp outlines.',
@@ -1009,6 +1009,8 @@
       bubbleDiameter: 7.2,
       pinBoxSize: 6
     };
+
+    const PIN_MARKER_STYLES = ['square', 'dot', 'none'];
 
     const GATE_PIN_STUB = 0;
 
@@ -3957,6 +3959,8 @@
               const isForwardStraight = Math.abs(pA.y - pB.y) < 0.5 && pB.x >= pA.x + 20;
               if (!isForwardStraight) corners = [{ x: pB.x, y: pB.y }];
             }
+            // A wire still on its automatic default path stays automatic once its corners are stored.
+            if (!w.autoRouted && w.style !== 'diagonal' && (!w.waypoints || w.waypoints.length === 0)) w.autoRouted = true;
             w.waypoints = corners;
 
             const newFp = w.fromPoint ? `${w.fromPoint.x},${w.fromPoint.y}` : '';

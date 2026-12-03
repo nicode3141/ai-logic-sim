@@ -1540,6 +1540,9 @@
         this.collapseProbeLabels = false;
         this.renderer.collapseProbeLabels = false;
         this.rendererRight.collapseProbeLabels = false;
+        this.pinMarkerStyle = 'square';
+        this.renderer.pinMarkerStyle = 'square';
+        this.rendererRight.pinMarkerStyle = 'square';
         this.allowDiagonalWires = true;
         this.renderer.allowDiagonalWires = this.allowDiagonalWires;
         this.rendererRight.allowDiagonalWires = this.allowDiagonalWires;
@@ -2895,6 +2898,7 @@
           wire.autoRouted = false;
         } else if (this.smartWires) {
           this.routeWires([wire.id]);
+          this.resolveForeignWireOverlaps([wire.id]);
           return;
         }
         const root = this.circuit.resolveWireRoot(wire);
@@ -2903,6 +2907,7 @@
           this.circuit.normalizeForkWires((w) => this.renderer.getWirePolyline(w), keys);
           this.circuit.updateWireLevelsFromDrivers();
         }
+        this.resolveForeignWireOverlaps([wire.id]);
       }
 
       finishActiveWireAtPoint(endPoint, targetWire = null, targetPin = null, options = {}) {
@@ -6350,6 +6355,7 @@
               } else {
                 this.cleanWireWaypoints(wire);
               }
+              this.resolveForeignWireOverlaps([wire.id]);
               this.circuit.syncImmediateWireLevels();
               if (this.inspector && this.renderer.selectedWireId === wire.id) {
                 this.inspector.render(null, wire.id);
@@ -8619,6 +8625,8 @@
       /**
        * Routes wires with the obstacle-aware maze router and stores the result as
        * waypoints. `targetIds` = null re-routes every wire of the active circuit.
+       * By default every wire of a target's net is routed with it; `expandNet: false` keeps
+       * the other wires of the net as they are (they act as existing trunk).
        */
       routeWires(targetIds = null, options = {}) {
         const circuit = options.circuit || this.circuit;
@@ -8627,13 +8635,14 @@
         if (!circuit || !circuit.wires || circuit.wires.length === 0) return outcome;
         const useDiagonal = Boolean(options.allowDiagonal) && this.allowDiagonalWires !== false;
         const forceBranches = Boolean(options.forceBranches);
+        const expandNet = options.expandNet !== false;
         let ids = targetIds ? new Set(targetIds) : null;
 
         if (ids) {
           const seedRootKeys = new Set();
           const seedFloatRoots = new Set();
           for (const w of circuit.wires) {
-            if (!ids.has(w.id)) continue;
+            if (!expandNet || !ids.has(w.id)) continue;
             const root = circuit.resolveWireRoot(w);
             if (root.compId) seedRootKeys.add(`${root.compId}\u0000${root.pin}`);
             else if (root.rootWire) seedFloatRoots.add(root.rootWire.id);
@@ -8781,7 +8790,9 @@
             if (!p1 || !p2 || p1.y === p2.y) continue;
 
             const isBackward = p1.x >= p2.x;
-            const orthoCorners = (w.waypoints && w.waypoints.length) ? w.waypoints.length : 0;
+            // The half-step jogs at pins between grid rows (2 corners each) are not detours.
+            const stubCorners = (p1.y % GRID_SIZE !== 0 ? 2 : 0) + (p2.y % GRID_SIZE !== 0 ? 2 : 0);
+            const orthoCorners = Math.max(0, ((w.waypoints && w.waypoints.length) ? w.waypoints.length : 0) - stubCorners);
             const orthoFailed = routes && routes.get(w.id) === null;
 
             // Use diagonal only when optimal: feedback/cross-coupled wires (e.g. RS flip-flops)
@@ -8852,6 +8863,106 @@
           this.inspector.render(null, this.renderer.selectedWireId);
         }
         return outcome;
+      }
+
+      /** A wire the user has not shaped by hand (no own corners, or corners set by the router). */
+      isWireReroutable(w, circuit = this.circuit) {
+        if (!w || w._preview || w.style === 'diagonal') return false;
+        if (circuit && circuit.isForkTrunkWire && circuit.isForkTrunkWire(w)) return false;
+        return Boolean(w.autoRouted) || !w.waypoints || w.waypoints.length === 0;
+      }
+
+      /**
+       * Pairs of wires from different nets that run on top of each other or touch in a
+       * corner/end point: on screen both read as one connection. A clean perpendicular
+       * crossing of two segment interiors is allowed. Returns Array<[wireA, wireB]>.
+       */
+      findForeignWireOverlaps(circuit = this.circuit, renderer = this.renderer) {
+        const pairs = [];
+        if (!circuit || !renderer || !circuit.wires || circuit.wires.length < 2) return pairs;
+        const hLines = new Map();
+        const vLines = new Map();
+        const ends = [];
+        const netOf = new Map();
+        for (const w of circuit.wires) {
+          const pts = renderer.getWirePolyline(w);
+          if (!pts || pts.length < 2) continue;
+          const root = circuit.resolveWireRoot(w);
+          const net = root.compId ? `${root.compId}\u0000${root.pin}` : `~${root.rootWire ? root.rootWire.id : w.id}`;
+          netOf.set(w.id, net);
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const p = pts[i], q = pts[i + 1];
+            if (p.x === q.x && p.y === q.y) continue;
+            if (p.y === q.y) {
+              const seg = { wire: w, net, lo: Math.min(p.x, q.x), hi: Math.max(p.x, q.x) };
+              if (!hLines.has(p.y)) hLines.set(p.y, []);
+              hLines.get(p.y).push(seg);
+            } else if (p.x === q.x) {
+              const seg = { wire: w, net, lo: Math.min(p.y, q.y), hi: Math.max(p.y, q.y) };
+              if (!vLines.has(p.x)) vLines.set(p.x, []);
+              vLines.get(p.x).push(seg);
+            }
+          }
+          for (const p of pts) ends.push({ wire: w, net, x: p.x, y: p.y });
+        }
+        const seen = new Set();
+        const linked = (a, b) => a.toWireId === b.id || b.toWireId === a.id || a.fromWireId === b.id || b.fromWireId === a.id;
+        const add = (a, b) => {
+          if (a === b) return;
+          const key = a.id < b.id ? `${a.id}\u0000${b.id}` : `${b.id}\u0000${a.id}`;
+          if (seen.has(key) || linked(a, b)) return;
+          seen.add(key);
+          pairs.push([a, b]);
+        };
+        for (const lines of [hLines, vLines]) {
+          for (const segs of lines.values()) {
+            if (segs.length < 2) continue;
+            segs.sort((s, t) => s.lo - t.lo);
+            for (let i = 0; i < segs.length; i++) {
+              const s = segs[i];
+              for (let j = i + 1; j < segs.length && segs[j].lo < s.hi; j++) {
+                if (segs[j].net !== s.net) add(s.wire, segs[j].wire);
+              }
+            }
+          }
+        }
+        for (const e of ends) {
+          const hs = hLines.get(e.y);
+          if (hs) for (const s of hs) if (s.net !== e.net && e.x >= s.lo && e.x <= s.hi) add(e.wire, s.wire);
+          const vs = vLines.get(e.x);
+          if (vs) for (const s of vs) if (s.net !== e.net && e.y >= s.lo && e.y <= s.hi) add(e.wire, s.wire);
+        }
+        return pairs;
+      }
+
+      /**
+       * Keeps foreign nets apart: wires that overlap or touch a wire of another net are re-routed
+       * through the maze router (which never lets two nets share a grid edge). Hand-shaped wires stay
+       * as drawn; when both wires of a pair can move, the ones in `preferIds` (just drawn/moved) go first.
+       * Returns the number of re-routed wires.
+       */
+      resolveForeignWireOverlaps(preferIds = null, options = {}) {
+        const circuit = options.circuit || this.circuit;
+        const renderer = options.renderer || (circuit === this.circuit ? this.renderer : this.rendererRight) || this.renderer;
+        if (!circuit || !renderer || !circuit.wires || circuit.wires.length < 2) return 0;
+        const prefer = new Set(preferIds || []);
+        const tried = new Set();
+        let rerouted = 0;
+        for (let pass = 0; pass < 3; pass++) {
+          const pairs = this.findForeignWireOverlaps(circuit, renderer);
+          if (pairs.length === 0) break;
+          const targets = new Set();
+          for (const pair of pairs) {
+            const movable = pair.filter(w => !tried.has(w.id) && this.isWireReroutable(w, circuit));
+            const preferred = movable.filter(w => prefer.has(w.id));
+            for (const w of (preferred.length > 0 ? preferred : movable)) targets.add(w.id);
+          }
+          if (targets.size === 0) break;
+          for (const id of targets) tried.add(id);
+          this.routeWires(Array.from(targets), { circuit, renderer, expandNet: false });
+          rerouted += targets.size;
+        }
+        return rerouted;
       }
 
       /**
@@ -8982,8 +9093,13 @@
         const moved = new Set(compIds || []);
         const comps = circuit.components || [];
         const targets = new Set();
+        const touched = [];
 
         for (const w of circuit.wires) {
+          if (moved.size > 0) {
+            const root = circuit.resolveWireRoot(w);
+            if (moved.has(w.fromCompId) || moved.has(root.compId) || moved.has(w.toCompId)) touched.push(w.id);
+          }
           const pts = this.renderer.getWirePolyline(w);
           let inModule = false;
           if (pts && pts.length >= 2) {
@@ -9006,10 +9122,11 @@
             targets.add(w.id);
           }
         }
-        if (targets.size === 0) return 0;
-        this.routeWires(Array.from(targets), { forceBranches: true });
-        this.deconflictWireChannels();
-        return targets.size;
+        if (targets.size > 0) {
+          this.routeWires(Array.from(targets), { forceBranches: true });
+          this.deconflictWireChannels();
+        }
+        return targets.size + this.resolveForeignWireOverlaps(touched);
       }
 
       /**
@@ -11338,6 +11455,7 @@
         if (chkWireBridges) chkWireBridges.checked = Boolean(this.showWireBridges);
         const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
         if (chkCollapseProbes) chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
+        this.syncPinMarkerStyleControls();
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) chkAllowDiagonal.checked = Boolean(this.allowDiagonalWires !== false);
         const chkOptimizePlan = document.getElementById('settings-optimize-plan');
@@ -11760,6 +11878,16 @@
           });
         }
 
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn) return;
+          btn.addEventListener('click', () => {
+            this.setPinMarkerStyle(style);
+            this.saveSettings();
+          });
+        });
+        this.syncPinMarkerStyleControls();
+
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) {
           chkAllowDiagonal.checked = this.allowDiagonalWires !== false;
@@ -11888,6 +12016,7 @@
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
             this.setCollapseProbeLabels(false);
+            this.setPinMarkerStyle('square');
             this.setAllowDiagonalWires(true);
             this.setOptimizePlanEnabled(false);
             this.setShowGateDelay(false);
@@ -12180,6 +12309,26 @@
         if (this.rendererRight) this.rendererRight.render();
       }
 
+      setPinMarkerStyle(style) {
+        this.pinMarkerStyle = PIN_MARKER_STYLES.includes(style) ? style : 'square';
+        if (this.renderer) this.renderer.pinMarkerStyle = this.pinMarkerStyle;
+        if (this.rendererRight) this.rendererRight.pinMarkerStyle = this.pinMarkerStyle;
+        this.syncPinMarkerStyleControls();
+        if (this.renderer) this.renderer.render();
+        if (this.rendererRight) this.rendererRight.render();
+      }
+
+      syncPinMarkerStyleControls() {
+        if (typeof document === 'undefined') return;
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn || !btn.classList) return;
+          const active = style === (this.pinMarkerStyle || 'square');
+          btn.classList.toggle('active', active);
+          if (btn.setAttribute) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
       setShowWireBridges(enabled) {
         this.showWireBridges = Boolean(enabled);
         if (this.renderer) this.renderer.showWireBridges = this.showWireBridges;
@@ -12415,6 +12564,7 @@
             if (s.smartWires !== undefined) this.smartWires = Boolean(s.smartWires);
             if (s.showWireBridges !== undefined) this.setShowWireBridges(Boolean(s.showWireBridges));
             if (s.collapseProbeLabels !== undefined) this.setCollapseProbeLabels(Boolean(s.collapseProbeLabels));
+            if (s.pinMarkerStyle !== undefined) this.setPinMarkerStyle(s.pinMarkerStyle);
             if (s.allowDiagonalWires !== undefined) this.setAllowDiagonalWires(Boolean(s.allowDiagonalWires));
             if (s.optimizePlanEnabled !== undefined) this.setOptimizePlanEnabled(Boolean(s.optimizePlanEnabled));
             if (s.globalGateDelay !== undefined) this.setGlobalGateDelay(s.globalGateDelay, false);
@@ -12487,6 +12637,7 @@
             smartWires: this.smartWires,
             showWireBridges: this.showWireBridges,
             collapseProbeLabels: Boolean(this.collapseProbeLabels),
+            pinMarkerStyle: PIN_MARKER_STYLES.includes(this.pinMarkerStyle) ? this.pinMarkerStyle : 'square',
             allowDiagonalWires: this.allowDiagonalWires !== false,
             optimizePlanEnabled: Boolean(this.optimizePlanEnabled),
             globalGateDelay: this.globalGateDelay,
