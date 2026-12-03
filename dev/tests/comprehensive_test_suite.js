@@ -5981,6 +5981,55 @@ runTest('WISH-099', 'Browser zoom (Ctrl +/-/0, Ctrl+wheel) drives the UI scale s
   }
 });
 
+runTest('WISH-100', 'Clicking the clock Hz label lets the user type a value within 1–60 Hz', () => {
+  const app = new LogicSimApp();
+  assertEqual(app.parseFreqInput('25'), 25, 'plain number');
+  assertEqual(app.parseFreqInput(' 25 Hz '), 25, 'number with Hz unit');
+  assertEqual(app.parseFreqInput('12,6'), 13, 'decimal comma rounds');
+  assertEqual(app.parseFreqInput('40 ms'), 25, 'ms period converts to Hz');
+  assertEqual(app.parseFreqInput('500'), 60, 'clamped to max 60');
+  assertEqual(app.parseFreqInput('0'), 1, 'clamped to min 1');
+  assertEqual(app.parseFreqInput('abc'), null, 'garbage rejected');
+  assertEqual(app.parseFreqInput(''), null, 'empty rejected');
+  assertEqual(app.parseFreqInput('0 ms'), null, 'zero period rejected');
+
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(/id="label-freq"[^>]*tabindex="0"/.test(html), true, 'toolbar Hz label is focusable');
+  assertEqual(/id="analyzer-label-freq"[^>]*tabindex="0"/.test(html), true, 'analyzer Hz label is focusable');
+
+  const label = document.getElementById('label-freq');
+  assertEqual(typeof app.applyFrequency, 'function', 'frequency applier exposed');
+  const session = app.beginFreqValueEdit(label);
+  assertEqual(Boolean(session && session.input), true, 'inline input created');
+  assertEqual(session.input.value, String(app.engine.frequency), 'input prefilled with current Hz');
+  assertEqual(app.beginFreqValueEdit(label), undefined, 'second edit ignored while editing');
+  session.input.value = '33';
+  session.finish(true);
+  assertEqual(app.engine.frequency, 33, 'typed value applied to engine');
+  assertEqual(label.textContent, '33 Hz (30 ms)', 'label restored with new value');
+  assertEqual(document.getElementById('slider-freq').value, '33', 'slider synced');
+  assertEqual(document.getElementById('analyzer-slider-freq').value, '33', 'analyzer slider synced');
+
+  const s2 = app.beginFreqValueEdit(label);
+  s2.input.value = '7';
+  s2.finish(false);
+  assertEqual(app.engine.frequency, 33, 'Esc keeps previous value');
+
+  const s3 = app.beginFreqValueEdit(label);
+  s3.input.value = 'xyz';
+  s3.finish(true);
+  assertEqual(app.engine.frequency, 33, 'invalid input keeps previous value');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Klicken, um den Takt direkt einzugeben (1–60 Hz)'), 'Click to type the clock rate directly (1–60 Hz)', 'EN tooltip');
+    assertEqual(I18N.phrase('Ungültiger Takt – erlaubt sind 1–60 Hz'), 'Invalid clock rate – allowed range is 1–60 Hz', 'EN toast');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

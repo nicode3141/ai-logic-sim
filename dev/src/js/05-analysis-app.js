@@ -4577,10 +4577,10 @@
           const fullText = `${val} Hz (${ms} ms)`;
 
           if (sliderFreq && origin !== 'top' && sliderFreq.value !== String(val)) sliderFreq.value = String(val);
-          if (labelFreq) labelFreq.textContent = fullText;
+          if (labelFreq && this._freqEditLabel !== labelFreq) labelFreq.textContent = fullText;
 
           if (analyzerSliderFreq && origin !== 'analyzer' && analyzerSliderFreq.value !== String(val)) analyzerSliderFreq.value = String(val);
-          if (analyzerLabelFreq) analyzerLabelFreq.textContent = fullText;
+          if (analyzerLabelFreq && this._freqEditLabel !== analyzerLabelFreq) analyzerLabelFreq.textContent = fullText;
           if (analyzerSpeedBadge) analyzerSpeedBadge.textContent = fullText;
 
           this.engine.setFrequency(val);
@@ -4612,6 +4612,17 @@
           }, { passive: false });
         }
         handleFreqChange(this.engine.frequency || 10);
+        this.applyFrequency = handleFreqChange;
+        [labelFreq, analyzerLabelFreq].forEach((lbl) => {
+          if (!lbl) return;
+          lbl.addEventListener('click', () => this.beginFreqValueEdit(lbl));
+          lbl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') {
+              e.preventDefault();
+              this.beginFreqValueEdit(lbl);
+            }
+          });
+        });
 
         const btnUndo = document.getElementById('btn-quick-undo');
         if (btnUndo) {
@@ -7914,6 +7925,78 @@
         e.preventDefault();
         def.run(this);
         return true;
+      }
+
+      /**
+       * Parses a typed clock value ("25", "25 Hz", "40 ms", "12,5") into whole Hz,
+       * clamped to the simulator range 1–60. Returns null for unusable input.
+       */
+      parseFreqInput(text) {
+        const raw = String(text == null ? '' : text).trim().toLowerCase().replace(',', '.');
+        const m = raw.match(/^(\d+(?:\.\d*)?|\.\d+)\s*(hz|ms)?$/);
+        if (!m) return null;
+        const num = parseFloat(m[1]);
+        if (!Number.isFinite(num)) return null;
+        let hz = num;
+        if (m[2] === 'ms') {
+          if (num <= 0) return null;
+          hz = 1000 / num;
+        }
+        return Math.max(1, Math.min(60, Math.round(hz)));
+      }
+
+      /** Swaps a clock label (e.g. "11 Hz (91 ms)") for an inline input to type the value directly. */
+      beginFreqValueEdit(labelEl) {
+        if (!labelEl || this._freqEditLabel) return;
+        const box = labelEl.closest ? labelEl.closest('.freq-control') : null;
+        if (box && box.classList.contains('disabled')) return;
+        const current = Math.max(1, Math.min(60, parseInt(this.engine && this.engine.frequency, 10) || 10));
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'freq-val-input';
+        input.value = String(current);
+        input.setAttribute('inputmode', 'numeric');
+        input.setAttribute('maxlength', '8');
+        input.setAttribute('aria-label', I18N.phrase('Takt in Hz (1–60)'));
+        input.setAttribute('title', I18N.phrase('Wert 1–60 Hz eingeben (oder z. B. „40 ms“) · Enter übernimmt, Esc bricht ab'));
+
+        this._freqEditLabel = labelEl;
+        labelEl.classList.add('editing');
+        labelEl.textContent = '';
+        labelEl.appendChild(input);
+
+        let done = false;
+        const finish = (commit) => {
+          if (done) return;
+          done = true;
+          const parsed = commit ? this.parseFreqInput(input.value) : null;
+          this._freqEditLabel = null;
+          labelEl.classList.remove('editing');
+          try { labelEl.removeChild(input); } catch (_) { /* already detached */ }
+          if (parsed !== null && typeof this.applyFrequency === 'function') {
+            this.applyFrequency(parsed);
+          } else if (typeof this.applyFrequency === 'function') {
+            this.applyFrequency(current);
+          }
+          if (commit && parsed === null && String(input.value).trim() !== '') {
+            this.showToast(I18N.phrase('Ungültiger Takt – erlaubt sind 1–60 Hz'));
+          }
+        };
+        input.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); if (labelEl.focus) labelEl.focus(); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); if (labelEl.focus) labelEl.focus(); }
+          else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const base = this.parseFreqInput(input.value) || current;
+            input.value = String(Math.max(1, Math.min(60, base + (e.key === 'ArrowUp' ? 1 : -1))));
+          }
+        });
+        input.addEventListener('blur', () => finish(true));
+        input.addEventListener('click', (e) => e.stopPropagation());
+        if (typeof input.focus === 'function') input.focus();
+        if (typeof input.select === 'function') input.select();
+        return { input, finish };
       }
 
       /**

@@ -760,7 +760,11 @@
       '✓ Schaltplan ist bereits optimal': '✓ Schematic is already optimal',
       'Oberflächengröße (Schrift & Bedienelemente):': 'UI Scale (Font & Controls):',
       'Menüs, Werkzeugleiste, Palette und Eigenschaften größer oder kleiner darstellen. Die Zeichenfläche bleibt unverändert.': 'Scale menus, toolbar, palette and inspector larger or smaller. The canvas remains unchanged.',
-      'Kleiner': 'Smaller', 'Größer': 'Larger', 'Oberflächengröße in Prozent': 'UI scale in percent'
+      'Kleiner': 'Smaller', 'Größer': 'Larger', 'Oberflächengröße in Prozent': 'UI scale in percent',
+      'Klicken, um den Takt direkt einzugeben (1–60 Hz)': 'Click to type the clock rate directly (1–60 Hz)',
+      'Takt in Hz (1–60)': 'Clock rate in Hz (1–60)',
+      'Wert 1–60 Hz eingeben (oder z. B. „40 ms“) · Enter übernimmt, Esc bricht ab': 'Enter 1–60 Hz (or e.g. “40 ms”) · Enter applies, Esc cancels',
+      'Ungültiger Takt – erlaubt sind 1–60 Hz': 'Invalid clock rate – allowed range is 1–60 Hz'
     });
 
     /** Labels drawn on the canvas (scenario circuits): exact names first, then word by word. */
