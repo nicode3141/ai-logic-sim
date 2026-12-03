@@ -5323,7 +5323,7 @@ runTest('WISH-084', 'Properties panel is docked left of the canvas with left-doc
   assertEqual(/#inspector\.collapsed\s*\{[\s\S]{0,200}?border-right:\s*none/.test(html), true, 'Collapsed inspector removes the right border');
   assertEqual(/#inspector-resizer\s*\{[\s\S]{0,300}?right:\s*-3px/.test(html), true, 'Inspector resizer sits on the right edge');
   assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*12px/.test(html), true, 'Expand button appears at the left edge of the canvas');
-  assertEqual(html.includes('const dx = e.clientX - startX;'), true, 'Dragging the left inspector resizer right increases its width');
+  assertEqual(html.includes('const dx = (e.clientX - startX) * resizeDir;') && html.includes("resizeDir = inspector.classList.contains('dock-right') ? -1 : 1;"), true, 'Dragging the left inspector resizer right increases its width');
 });
 
 runTest('WISH-085', 'IEC gates use square corners and are the default canvas symbols (Issue #6)', () => {
@@ -5700,6 +5700,89 @@ runTest('WISH-091', 'RISC-V assembler example exposes a gate-level R-type ALU wi
     assertEqual(html.includes('0 von 38 erkundet'), true, 'Static scenario count matches the gallery size');
   } finally {
     I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-094', 'Dockable Properties/Component panels (left, right, floating) and persistent inspector collapse', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(html.includes('data-dock-panel="inspector"') && html.includes('data-dock-panel="palette"'), true, 'Both panels expose a drag handle');
+  assertEqual(html.includes('id="dock-overlay"') && html.includes('data-dock-zone="left"') && html.includes('data-dock-zone="right"'), true, 'Dock drop zones exist for left and right');
+  assertEqual(html.includes('id="menu-item-reset-panels"'), true, 'View menu offers a panel layout reset');
+
+  const prevGet = localStorage.getItem;
+  const prevSet = localStorage.setItem;
+  const prevLang = I18N.currentLang;
+  const store = {};
+  localStorage.getItem = (k) => (k in store ? store[k] : null);
+  localStorage.setItem = (k, v) => { store[k] = String(v); };
+  const rail = document.getElementById('tool-rail');
+  const prevRailRect = rail.getBoundingClientRect;
+  rail.getBoundingClientRect = () => ({ left: 0, top: 0, width: 48, height: 800 });
+  const inspectorEl = document.getElementById('inspector');
+  const paletteEl = document.getElementById('sidebar-right');
+  const btnExpand = document.getElementById('btn-inspector-expand');
+
+  try {
+    let app = new LogicSimApp();
+    assertEqual(inspectorEl.classList.contains('dock-left'), true, 'Inspector docks left by default');
+    assertEqual(paletteEl.classList.contains('dock-right'), true, 'Component palette docks right by default');
+    assertEqual(inspectorEl.classList.contains('collapsed'), false, 'Inspector starts expanded');
+
+    // Collapsing is sticky: selection highlights must not reopen the panel
+    app.setInspectorCollapsed(true);
+    app.highlightInspector();
+    assertEqual(inspectorEl.classList.contains('collapsed'), true, 'highlightInspector does not reopen a collapsed inspector');
+    assertEqual(btnExpand.style.display, 'block', 'Expand button stays visible while collapsed');
+    assertEqual(JSON.parse(store.logicsim_panel_layout).inspector.collapsed, true, 'Collapsed state is persisted');
+
+    app = new LogicSimApp();
+    assertEqual(inspectorEl.classList.contains('collapsed'), true, 'Collapsed inspector stays collapsed after reload');
+    app.setInspectorCollapsed(false);
+    assertEqual(inspectorEl.classList.contains('collapsed'), false, 'Inspector can be expanded again explicitly');
+
+    // Docking
+    assertEqual(app.setPanelDock('palette', 'left'), true, 'Palette can dock left');
+    assertEqual(paletteEl.classList.contains('dock-left') && !paletteEl.classList.contains('dock-right'), true, 'Palette carries only the dock-left class');
+    assertEqual(app.setPanelDock('inspector', 'right'), true, 'Inspector can dock right');
+    app.setInspectorCollapsed(true);
+    assertEqual(btnExpand.style.right, '12px', 'Expand button follows a right-docked inspector');
+    app.setInspectorCollapsed(false);
+    assertEqual(app.setPanelDock('inspector', 'float', { x: 0, y: 30 }), true, 'Inspector can float');
+    assertEqual(inspectorEl.classList.contains('dock-float') && inspectorEl.style.top === '30px', true, 'Floating inspector is positioned inside the workspace');
+    assertEqual(app.setPanelDock('inspector', 'top'), false, 'Unknown dock sides are rejected');
+    assertEqual(JSON.parse(store.logicsim_panel_layout).palette.dock, 'left', 'Dock sides are persisted');
+
+    // Drop-zone detection relative to the workspace (rail 48px + zone)
+    assertEqual(app.getDockZoneAt(60), 'left', 'Pointer near the left edge targets the left dock');
+    assertEqual(app.getDockZoneAt(1190), 'right', 'Pointer near the right edge targets the right dock');
+    assertEqual(app.getDockZoneAt(600), null, 'Pointer in the middle keeps the panel floating');
+
+    // Malformed storage falls back to defaults
+    store.logicsim_panel_layout = '{not json';
+    const fallback = app.loadPanelLayout();
+    assertEqual(fallback.inspector.dock === 'left' && fallback.palette.dock === 'right' && fallback.inspector.collapsed === false, true, 'Malformed layout JSON falls back to defaults');
+    store.logicsim_panel_layout = JSON.stringify({ inspector: { dock: 'diagonal', x: 'NaN' }, palette: { dock: 'float', x: 12, y: 8 } });
+    const sanitized = app.loadPanelLayout();
+    assertEqual(sanitized.inspector.dock === 'left' && sanitized.inspector.x === 24 && sanitized.palette.dock === 'float' && sanitized.palette.x === 12, true, 'Invalid layout values are ignored');
+
+    app.resetPanelLayout();
+    assertEqual(inspectorEl.classList.contains('dock-left') && paletteEl.classList.contains('dock-right') && !inspectorEl.classList.contains('collapsed'), true, 'Reset restores the default layout');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('menu.view.resetPanels'), 'Reset panel layout', 'Reset menu item is translated');
+    assertEqual(I18N.t('panel.dockLeft'), 'Dock left', 'Dock zone label is translated');
+    assertEqual(I18N.phrase('Panel-Layout zurückgesetzt'), 'Panel layout reset', 'Reset toast is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    localStorage.getItem = prevGet;
+    localStorage.setItem = prevSet;
+    rail.getBoundingClientRect = prevRailRect;
+    for (const side of ['left', 'right', 'float']) {
+      inspectorEl.classList.remove(`dock-${side}`);
+      paletteEl.classList.remove(`dock-${side}`);
+    }
+    inspectorEl.classList.remove('collapsed');
+    btnExpand.style.display = 'none';
   }
 });
 
