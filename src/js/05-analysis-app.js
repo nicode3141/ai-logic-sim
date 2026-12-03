@@ -4403,6 +4403,7 @@
           if (!this.isQuickPaletteTypeAvailable(type)) continue;
           const lib = type.startsWith('MODULE:') ? null : this.findLibraryItem(type);
           const item = document.createElement('div');
+          if (!item || !item.dataset || typeof item.setAttribute !== 'function' || typeof item.appendChild !== 'function') return;
           item.className = 'palette-item right-gate quick-item';
           item.draggable = true;
           item.dataset.type = type;
