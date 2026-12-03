@@ -858,3 +858,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > [Screenshot: Takt-Schieberegler „11 Hz (91 ms)“] mache wenn ich bei hertz draufdrücke ich den wert im den wertebereich eingeben kann
+
+---
+
+## 2026-12-03 — Analyzer header labels wrap
+
+- **Author:** nicode
+- **Branch:** `fix/analyzer-header-wrap`
+- **Related:** WISH-102
+- **Prompt:**
+
+> [Screenshot: Impulsdiagramm-Kopfzeile, „60 Hz (17 ms)“ und „Zeitrahmen: 1942..2053 (112 Ticks)“ umgebrochen] beim impulsordner sind teilweise textanzeigen komisch
