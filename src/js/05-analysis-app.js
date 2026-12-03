@@ -7916,7 +7916,64 @@
         return true;
       }
 
+      /**
+       * Maps a browser-zoom gesture (Ctrl/Cmd + '+', '-', '0') to a UI-scale action.
+       * Returns 'in', 'out', 'reset' or null.
+       */
+      getBrowserZoomAction(e) {
+        if (!e || !(e.ctrlKey || e.metaKey) || e.altKey) return null;
+        const key = typeof e.key === 'string' ? e.key : '';
+        const code = typeof e.code === 'string' ? e.code : '';
+        if (key === '+' || key === '=' || code === 'NumpadAdd') return 'in';
+        if (key === '-' || key === '_' || code === 'NumpadSubtract') return 'out';
+        if (!e.shiftKey && (key === '0' || code === 'Digit0' || code === 'Numpad0')) return 'reset';
+        return null;
+      }
+
+      /** Applies a browser-zoom action to the app's own UI scale setting instead of the page zoom. */
+      applyBrowserZoomAction(action) {
+        const before = this.uiScale;
+        if (action === 'in') this.setUiScale(this.uiScale + 0.05);
+        else if (action === 'out') this.setUiScale(this.uiScale - 0.05);
+        else if (action === 'reset') this.setUiScale(1);
+        else return false;
+        if (this.uiScale !== before || action === 'reset') {
+          this.showToast(`Oberflächengröße: ${Math.round(this.uiScale * 100)} %`);
+        }
+        return true;
+      }
+
+      /**
+       * Browser zoom (Ctrl/Cmd +/-/0, Ctrl+wheel, trackpad pinch) drives the UI-scale setting so the
+       * app chrome grows while the canvases stay crisp and keep their own zoom.
+       */
+      initBrowserZoomBridge() {
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+        window.addEventListener('keydown', (e) => {
+          if (this._shortcutCaptureHandler) return; // a shortcut is being recorded
+          const action = this.getBrowserZoomAction(e);
+          if (!action) return;
+          e.preventDefault();
+          e.stopPropagation();
+          this.applyBrowserZoomAction(action);
+        }, true);
+
+        this._browserZoomWheelAcc = 0;
+        window.addEventListener('wheel', (e) => {
+          // canvases and the analyzer handle Ctrl+wheel themselves (canvas zoom / time zoom)
+          if (!e.ctrlKey || e.defaultPrevented) return;
+          e.preventDefault();
+          const dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+          this._browserZoomWheelAcc += dy;
+          if (Math.abs(this._browserZoomWheelAcc) < 50) return;
+          const action = this._browserZoomWheelAcc < 0 ? 'in' : 'out';
+          this._browserZoomWheelAcc = 0;
+          this.applyBrowserZoomAction(action);
+        }, { passive: false });
+      }
+
       initKeyboardEvents() {
+        this.initBrowserZoomBridge();
         window.addEventListener('keydown', (e) => {
           const activeTag = document.activeElement ? document.activeElement.tagName : '';
           if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA') {

@@ -836,3 +836,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > der messpunkt text ist komisch eingeklappt. erstelle eine einstellung die den messpunkt text einklappt und nicht
+
+---
+
+## 2026-12-03 — Browser zoom drives UI scale
+
+- **Author:** nicode
+- **Branch:** `feat/browser-zoom-ui-scale`
+- **Related:** WISH-099
+- **Prompt:**
+
+> wenn ich im browser reinzoome kannst du das machen das das automatisch die in den einstellungen reinzoomt
