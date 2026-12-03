@@ -781,3 +781,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > die werkzeug tool icons sind noch leicht offcentered
+
+---
+
+## 2026-12-03 — Center mode toggle icons
+
+- **Author:** nicode
+- **Branch:** `fix/mode-toggle-icon-centering`
+- **Related:** Feat/KiCad-prof design polish
+- **Prompt:**
+
+> die icons sind auch leicht offcentered (Edit/Simulation mode toggle)
