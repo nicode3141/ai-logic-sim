@@ -825,3 +825,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > wenn ich das impulsdiagramm eingeklappt habe und dann mit der maus wieder hochziehe dann soll ese sich sich wieder entklappen und das verschieben der panels ist immernoch offset zur maus und buggt manchmal ein bisschen rum
+
+---
+
+## 2026-12-03 — Probe label collapse setting
+
+- **Author:** nicode
+- **Branch:** `feat/probe-label-collapse`
+- **Related:** WISH-098
+- **Prompt:**
+
+> der messpunkt text ist komisch eingeklappt. erstelle eine einstellung die den messpunkt text einklappt und nicht
