@@ -741,6 +741,43 @@
       text-align: right;
     }
 
+    #label-freq,
+    #analyzer-label-freq {
+      cursor: text;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    #label-freq:hover,
+    #analyzer-label-freq:hover {
+      background: var(--bg-hover);
+    }
+
+    #label-freq:focus-visible,
+    #analyzer-label-freq:focus-visible {
+      outline: 1px solid var(--accent-blue);
+      outline-offset: 1px;
+    }
+
+    .freq-val.editing {
+      padding: 0;
+      background: none;
+    }
+
+    .freq-val-input {
+      width: 52px;
+      height: 18px;
+      box-sizing: border-box;
+      padding: 0 4px;
+      font: inherit;
+      color: var(--accent-green);
+      text-align: right;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-green);
+      border-radius: 3px;
+      outline: none;
+    }
+
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
