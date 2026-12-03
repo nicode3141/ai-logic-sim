@@ -6030,6 +6030,29 @@ runTest('WISH-100', 'Clicking the clock Hz label lets the user type a value with
   }
 });
 
+runTest('WISH-102', 'Analyzer header readouts stay on one line and expose the full text', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const freqVal = html.match(/\.freq-val \{[^}]*\}/);
+  assertEqual(Boolean(freqVal) && /white-space:\s*nowrap/.test(freqVal[0]), true, 'Hz readout does not wrap');
+  const info = html.match(/#analyzer-playhead-info \{[^}]*\}/);
+  assertEqual(Boolean(info), true, 'playhead info has a CSS rule');
+  assertEqual(/white-space:\s*nowrap/.test(info[0]), true, 'playhead info does not wrap');
+  assertEqual(/text-overflow:\s*ellipsis/.test(info[0]), true, 'playhead info truncates with ellipsis');
+
+  const canvas = createMockElem('analyzer-canvas');
+  canvas.width = 1200;
+  canvas.height = 300;
+  const rb = new RingBuffer(100);
+  for (let i = 0; i < 20; i++) rb.record(i, new Map([['probe_1', i % 2]]));
+  const analyzer = new LogicAnalyzerRenderer(canvas, new Circuit(), rb);
+  analyzer.simFrequency = 60;
+  analyzer.updateLoopUi();
+  const badge = document.getElementById('analyzer-playhead-info');
+  assertEqual(badge.textContent.startsWith('Zeitrahmen: '), true, 'time range rendered');
+  assertEqual(badge.title, badge.textContent, 'full text available as tooltip');
+  assertEqual(document.getElementById('analyzer-speed-badge').textContent, '60 Hz (17 ms)', 'speed badge text');
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

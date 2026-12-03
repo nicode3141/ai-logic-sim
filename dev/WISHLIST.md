@@ -133,6 +133,7 @@ feat/*, fix/*, chore/*, docs/* ──► PR / merge ──► dev ──► PR /
 | **WISH-098** | Einstellung: Messpunkt-Namen einklappen | `feat/probe-label-collapse` | 🟢 **Completed** | Messpunkt-Schaltflächen auf der Arbeitsfläche zeigen standardmäßig den vollständigen Namen (Breite passt sich an); neue Einstellung „Messpunkt-Namen einklappen“ (`#settings-collapse-probe-labels`, `collapseProbeLabels` in `logicsim_user_settings`) kürzt lange Namen sauber mit „…“. |
 | **WISH-099** | Browser-Zoom steuert die UI-Skalierung | `feat/browser-zoom-ui-scale` | 🟢 **Completed** | Strg/Cmd + `+`/`-`/`0`, Strg + Mausrad und Touchpad-Pinch über der Oberfläche zoomen nicht mehr die ganze Browserseite, sondern ändern die Einstellung „Oberflächengröße“ (`--ui-scale`, 80–160 % in 5-%-Schritten, gespeichert) mit kurzer Rückmeldung; Arbeitsfläche und Impulsdiagramm behalten ihr eigenes Strg+Mausrad-Zoomen. |
 | **WISH-100** | Takt-Wert per Klick eingeben | `feat/freq-value-input` | 🟢 **Completed** | Klick auf die Hz-Anzeige neben dem Takt-Schieberegler (Simulationsleiste und Impulsdiagramm) öffnet ein Eingabefeld für 1–60 Hz (auch `40 ms`), Enter übernimmt, Esc bricht ab; Schieberegler bleiben synchron. |
+| **WISH-102** | Impulsdiagramm-Kopfzeile ohne Zeilenumbrüche | `fix/analyzer-header-wrap` | 🟢 **Completed** | „60 Hz (17 ms)“ und „Zeitrahmen: … (N Ticks)“ brechen nicht mehr um; die Hz-Anzeige hat eine feste Breite, die Zeitrahmen-Anzeige kürzt bei Platzmangel mit „…“ und zeigt den vollen Text als Tooltip. |
 
 ---
 
