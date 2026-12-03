@@ -1537,6 +1537,9 @@
         this.showWireBridges = true;
         this.renderer.showWireBridges = this.showWireBridges;
         this.rendererRight.showWireBridges = this.showWireBridges;
+        this.collapseProbeLabels = false;
+        this.renderer.collapseProbeLabels = false;
+        this.rendererRight.collapseProbeLabels = false;
         this.allowDiagonalWires = true;
         this.renderer.allowDiagonalWires = this.allowDiagonalWires;
         this.rendererRight.allowDiagonalWires = this.allowDiagonalWires;
@@ -6889,6 +6892,43 @@
         });
       }
 
+      // Keeps the context menu fully inside the viewport. The menu is scaled with CSS zoom
+      // (--ui-scale), so left/top/max-height are set in unzoomed px while the viewport maths
+      // uses the zoomed (visual) size.
+      positionContextMenu(clientX, clientY) {
+        const menu = this.contextMenuEl;
+        if (!menu) return;
+        const margin = 12;
+        const vw = window.innerWidth || 0;
+        const vh = window.innerHeight || 0;
+        let zoom = Number(this.uiScale) || 1;
+        try {
+          const z = parseFloat(window.getComputedStyle?.(menu)?.zoom);
+          if (Number.isFinite(z) && z > 0) zoom = z;
+        } catch (_) { /* mock DOM */ }
+        menu.style.display = 'block';
+        menu.style.left = '0px';
+        menu.style.top = '0px';
+        menu.style.maxHeight = vh > 0 ? `${Math.max(80, (vh - margin * 2) / zoom)}px` : '';
+        menu.style.overflowY = 'auto';
+        menu.scrollTop = 0;
+        // Measure without the scale-in animation, otherwise the size is ~4 % too small.
+        menu.style.animation = 'none';
+        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+        menu.style.animation = '';
+        const mw = (rect && rect.width) || (menu.offsetWidth || 210) * zoom;
+        const mh = (rect && rect.height) || (menu.offsetHeight || 160) * zoom;
+        let px = clientX;
+        let py = clientY;
+        if (vw > 0 && px + mw > vw - margin) px = clientX - mw;
+        if (vw > 0 && px + mw > vw - margin) px = vw - mw - margin;
+        if (vh > 0 && py + mh > vh - margin) py = vh - mh - margin;
+        px = Math.max(10, px);
+        py = Math.max(10, py);
+        menu.style.left = `${px / zoom}px`;
+        menu.style.top = `${py / zoom}px`;
+      }
+
       hideContextMenu() {
         if (this.contextMenuEl) {
           this.contextMenuEl.style.display = 'none';
@@ -6974,16 +7014,7 @@
         });
         menu.appendChild(inspectItem);
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 160;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       showContextMenu(clientX, clientY, comp, wire, worldPos, isMulti = false) {
@@ -7537,16 +7568,7 @@
           menu.appendChild(resetView);
         }
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 220;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       showProbeContextMenu(clientX, clientY, probe) {
@@ -7669,16 +7691,7 @@
         });
         menu.appendChild(delItem);
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 220;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       initAnalyzerEvents() {
@@ -11183,6 +11196,8 @@
         if (chkAutoSave) chkAutoSave.checked = Boolean(this.autoSaveCircuit);
         const chkWireBridges = document.getElementById('settings-wire-bridges');
         if (chkWireBridges) chkWireBridges.checked = Boolean(this.showWireBridges);
+        const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
+        if (chkCollapseProbes) chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) chkAllowDiagonal.checked = Boolean(this.allowDiagonalWires !== false);
         const chkOptimizePlan = document.getElementById('settings-optimize-plan');
@@ -11596,6 +11611,15 @@
           });
         }
 
+        const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
+        if (chkCollapseProbes) {
+          chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
+          chkCollapseProbes.addEventListener('change', (e) => {
+            this.setCollapseProbeLabels(e.target.checked);
+            this.saveSettings();
+          });
+        }
+
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) {
           chkAllowDiagonal.checked = this.allowDiagonalWires !== false;
@@ -11723,6 +11747,7 @@
             this.setSymbolStandard('DIN_EN_60617');
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
+            this.setCollapseProbeLabels(false);
             this.setAllowDiagonalWires(true);
             this.setOptimizePlanEnabled(false);
             this.setShowGateDelay(false);
@@ -11733,6 +11758,7 @@
             if (chkInteractive) chkInteractive.checked = true;
             if (chkAutoSave) chkAutoSave.checked = true;
             if (chkWireBridges) chkWireBridges.checked = true;
+            if (chkCollapseProbes) chkCollapseProbes.checked = false;
             const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
             if (chkAllowDiagonal) chkAllowDiagonal.checked = true;
             if (chkGateDelay) chkGateDelay.checked = false;
@@ -12002,6 +12028,18 @@
         else this.setAppTheme('modern');
       }
 
+      setCollapseProbeLabels(enabled) {
+        this.collapseProbeLabels = Boolean(enabled);
+        if (this.renderer) this.renderer.collapseProbeLabels = this.collapseProbeLabels;
+        if (this.rendererRight) this.rendererRight.collapseProbeLabels = this.collapseProbeLabels;
+        if (typeof document !== 'undefined') {
+          const chk = document.getElementById('settings-collapse-probe-labels');
+          if (chk) chk.checked = this.collapseProbeLabels;
+        }
+        if (this.renderer) this.renderer.render();
+        if (this.rendererRight) this.rendererRight.render();
+      }
+
       setShowWireBridges(enabled) {
         this.showWireBridges = Boolean(enabled);
         if (this.renderer) this.renderer.showWireBridges = this.showWireBridges;
@@ -12236,6 +12274,7 @@
             if (s.autoSaveCircuit !== undefined) this.autoSaveCircuit = Boolean(s.autoSaveCircuit);
             if (s.smartWires !== undefined) this.smartWires = Boolean(s.smartWires);
             if (s.showWireBridges !== undefined) this.setShowWireBridges(Boolean(s.showWireBridges));
+            if (s.collapseProbeLabels !== undefined) this.setCollapseProbeLabels(Boolean(s.collapseProbeLabels));
             if (s.allowDiagonalWires !== undefined) this.setAllowDiagonalWires(Boolean(s.allowDiagonalWires));
             if (s.optimizePlanEnabled !== undefined) this.setOptimizePlanEnabled(Boolean(s.optimizePlanEnabled));
             if (s.globalGateDelay !== undefined) this.setGlobalGateDelay(s.globalGateDelay, false);
@@ -12307,6 +12346,7 @@
             autoSaveCircuit: this.autoSaveCircuit,
             smartWires: this.smartWires,
             showWireBridges: this.showWireBridges,
+            collapseProbeLabels: Boolean(this.collapseProbeLabels),
             allowDiagonalWires: this.allowDiagonalWires !== false,
             optimizePlanEnabled: Boolean(this.optimizePlanEnabled),
             globalGateDelay: this.globalGateDelay,

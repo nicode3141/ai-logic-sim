@@ -35,6 +35,7 @@
         this.activeJunctionDrag = null;
         this.selectionBox = null;
         this.showWireBridges = true;
+        this.collapseProbeLabels = false;
         this.allowDiagonalWires = true;
         this.showGateDelay = false;
         this.highSignalColor = '#00ff66';
@@ -1752,8 +1753,11 @@
 
       getProbeBadgeRect(probe) {
         if (!probe) return null;
-        const nameStr = (probe.name || 'PRB').slice(0, 5);
-        const badgeW = Math.max(34, Math.min(48, 18 + nameStr.length * 5.2));
+        const fullName = String(probe.name || 'PRB');
+        const nameStr = this.collapseProbeLabels && fullName.length > 5
+          ? `${fullName.slice(0, 4)}…`
+          : fullName;
+        const badgeW = Math.max(34, Math.ceil(18 + nameStr.length * 5.3));
         const badgeH = 14;
         const makeRect = (pos, level, wire = null, comp = null) => ({
           x: Math.round(pos.x - badgeW / 2),
