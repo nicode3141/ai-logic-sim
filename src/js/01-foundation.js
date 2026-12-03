@@ -817,6 +817,7 @@
         (m) => `Wires rerouted · ${m[1]}/${m[2]} straight · ${m[3] ? I18N_PLURAL(m[3], 'crossing', 'crossings') : 'no crossings'}`],
       [/^➕ Neuer Tab "(.*)" erstellt$/, (m, tr) => `➕ New tab "${tr(m[1])}"`],
       [/^Tab "(.*)" geschlossen$/, (m, tr) => `Tab "${tr(m[1])}" closed`],
+      [/^Oberflächengröße: (\d+) %$/, (m) => `UI scale: ${m[1]} %`],
       [/^🗑️ Schaltung "(.*)" geleert$/, (m, tr) => `🗑️ "${tr(m[1])}" cleared`],
       [/^💾 Schaltung "(.*)" als JSON gespeichert!$/, (m, tr) => `💾 "${tr(m[1])}" saved as JSON`],
       [/^📂 Schaltung "(.*)" erfolgreich geladen!$/, (m) => `📂 "${m[1]}" loaded`],
