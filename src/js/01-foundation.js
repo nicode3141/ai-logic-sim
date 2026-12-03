@@ -3957,6 +3957,8 @@
               const isForwardStraight = Math.abs(pA.y - pB.y) < 0.5 && pB.x >= pA.x + 20;
               if (!isForwardStraight) corners = [{ x: pB.x, y: pB.y }];
             }
+            // A wire still on its automatic default path stays automatic once its corners are stored.
+            if (!w.autoRouted && w.style !== 'diagonal' && (!w.waypoints || w.waypoints.length === 0)) w.autoRouted = true;
             w.waypoints = corners;
 
             const newFp = w.fromPoint ? `${w.fromPoint.x},${w.fromPoint.y}` : '';

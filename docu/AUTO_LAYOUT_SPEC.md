@@ -275,6 +275,13 @@ Im Rahmen von **WISH-077** wurden die Layout-, Routing- und Schaltplan-Optimieru
 4. **Optionale Schaltplan-Optimierung (`Circuit.optimizePlan`)**:
    - Als explizit zuschaltbare Einstellung (`#settings-optimize-plan`, `#chk-optimize-plan`, `#chk-synth-optimize`) sowie Direktaktion (`#menu-item-optimize-plan`, Auto-Anordnen-Popover) vereinfacht `Circuit.optimizePlan()` redundante Puffer/Doppelnegationen, verschmilzt `AND/OR/XOR + NOT` zu `NAND/NOR/XNOR`, absorbiert Einzel-`NOT`-Gatter in Eingangs-Negationsblasen (`○`), teilt identische Teilausdrücke per DAG-Hash-Consing (CSE) und entwirrt kommutative Gatter-Eingangspins monoton nach der Treiber-$Y$-Koordinate (Umordnungsungleichung).
 
+### 7.1 Netztrennung & Pins zwischen Rasterzeilen (WISH-101)
+
+1. **Pins auf halber Rasterhöhe** (z. B. Ausgang eines 2-Eingangs-Gatters bei `y + 30`): `WireRouter.route` setzt den Netzanfang bzw. das Ziel auf die benachbarte Rasterzeile in Richtung der Gegenseite und reserviert dafür den Stich (eine Rasterkante) **und** die halbe vertikale Kante des Versatzes. Gezeichnet wird: Pin → $20\text{ px}$ waagerecht → $10\text{ px}$ Versatz → Rastertrasse. Netze mit nur einer Leitung laufen stattdessen auf Pin-Höhe bis zum ersten Knick, sofern beide Rasterzeilen um diese Höhe und die halbe Kante am Knick frei sind (sie werden dann für das Netz belegt, damit keine fremde Leitung auf derselben Höhe liegen kann). Vorher scheiterte das Routing für solche Pins und fiel auf den Standardpfad bzw. eine schräge Leitung zurück.
+2. **Feste Leitungen mit Punkten zwischen Rasterlinien** werden nicht mehr ignoriert, sondern belegen alle berührten Kanten beider benachbarter Rasterlinien als Hindernis.
+3. **Überlappungsschutz** (`LogicSimApp.findForeignWireOverlaps`, `resolveForeignWireOverlaps`, `isWireReroutable`): Nach dem Zeichnen einer Leitung, dem Umhängen eines Leitungsendes und dem Verschieben von Bauteilen werden Leitungen fremder Netze gesucht, die kollinear aufeinander liegen oder sich in einem Eck-/Endpunkt berühren (eine saubere senkrechte Kreuzung ist erlaubt). Betroffene Leitungen ohne handgesetzte Eckpunkte werden – auch im manuellen Modus – einzeln (`routeWires(..., { expandNet: false })`) neu verlegt; die gerade gezeichnete/verschobene Leitung hat Vorrang, von Hand geformte Leitungen bleiben unverändert.
+4. Der Versatz an solchen Pins (je 2 Ecken) zählt nicht als Umweg für die Regel „schräge Leitung ab `>= 3` Knicken“ in `routeWires`.
+
 ---
 
 ## 8. Zusammenfassung

@@ -134,6 +134,7 @@ feat/*, fix/*, chore/*, docs/* ──► PR / merge ──► dev ──► PR /
 | **WISH-099** | Browser-Zoom steuert die UI-Skalierung | `feat/browser-zoom-ui-scale` | 🟢 **Completed** | Strg/Cmd + `+`/`-`/`0`, Strg + Mausrad und Touchpad-Pinch über der Oberfläche zoomen nicht mehr die ganze Browserseite, sondern ändern die Einstellung „Oberflächengröße“ (`--ui-scale`, 80–160 % in 5-%-Schritten, gespeichert) mit kurzer Rückmeldung; Arbeitsfläche und Impulsdiagramm behalten ihr eigenes Strg+Mausrad-Zoomen. |
 | **WISH-100** | Takt-Wert per Klick eingeben | `feat/freq-value-input` | 🟢 **Completed** | Klick auf die Hz-Anzeige neben dem Takt-Schieberegler (Simulationsleiste und Impulsdiagramm) öffnet ein Eingabefeld für 1–60 Hz (auch `40 ms`), Enter übernimmt, Esc bricht ab; Schieberegler bleiben synchron. |
 | **WISH-102** | Impulsdiagramm-Kopfzeile ohne Zeilenumbrüche | `fix/analyzer-header-wrap` | 🟢 **Completed** | „60 Hz (17 ms)“ und „Zeitrahmen: … (N Ticks)“ brechen nicht mehr um; die Hz-Anzeige hat eine feste Breite, die Zeitrahmen-Anzeige kürzt bei Platzmangel mit „…“ und zeigt den vollen Text als Tooltip. |
+| **WISH-101** | Fremde Leitungen nie übereinander | `fix/wire-foreign-overlap` | 🟢 **Completed** | Leitungen verschiedener Netze dürfen weder kollinear übereinander liegen noch sich in Eck-/Endpunkten berühren. Router verlegt Pins auf halber Rasterhöhe (Gatter-Ausgänge), Überlappungen nach Zeichnen/Verschieben werden auch im manuellen Modus aufgelöst; handgeformte Leitungen bleiben unverändert. |
 
 ---
 

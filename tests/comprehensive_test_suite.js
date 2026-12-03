@@ -6030,6 +6030,81 @@ runTest('WISH-100', 'Clicking the clock Hz label lets the user type a value with
   }
 });
 
+runTest('WISH-101', 'Wires of different nets never run on top of each other', () => {
+  const isOrtho = (pts) => pts.every((p, i) => i === 0 || p.x === pts[i - 1].x || p.y === pts[i - 1].y);
+
+  // 1. The router handles pins between grid rows (2-input gate output at y + 30).
+  const app = new LogicSimApp();
+  app.circuit.fromJSON({ version: 1, components: [
+    { id: 'g', type: 'AND', x: 0, y: 0 }, { id: 'l1', type: 'LED', x: 200, y: 100 }, { id: 'l2', type: 'LED', x: 200, y: -80 }
+  ], wires: [
+    { id: 'wg1', fromCompId: 'g', fromPin: 0, toCompId: 'l1', toPin: 0 }
+  ] });
+  const outcome = app.routeWires(null);
+  assertEqual(outcome.fallback, 0, 'gate output at half-grid height is routed (no fallback)');
+  const wg1 = app.renderer.getWirePolyline(app.circuit.getWire('wg1'));
+  assertEqual(wg1[0].x === 40 && wg1[0].y === 30, true, 'route starts at the real pin');
+  assertEqual(isOrtho(wg1), true, 'route is orthogonal');
+  assertEqual(wg1.length, 4, 'single wire takes the pin height up to its first turn (no extra jog)');
+
+  // 2. Manual mode: a new wire whose default path would lie on a foreign wire is routed around it.
+  const m = new LogicSimApp();
+  m.smartWires = false;
+  m.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 80 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const w1 = m.circuit.addWire('a', 0, 'x', 0);
+  m.finishNewWire(w1, []);
+  const w2 = m.circuit.addWire('b', 0, 'y', 0);
+  const p2 = m.renderer.getWirePolyline(w2);
+  assertEqual(p2[1].x, m.renderer.getWirePolyline(w1)[1].x, 'precondition: both default paths turn at the same x');
+  m.finishNewWire(w2, []);
+  assertEqual(m.findForeignWireOverlaps().length, 0, 'no foreign overlap after drawing the second wire');
+  assertEqual(w1.waypoints.length, 0, 'the untouched first wire keeps its default path');
+
+  // 3. A hand-shaped wire stays as drawn; the flexible foreign wire moves instead.
+  const h = new LogicSimApp();
+  h.smartWires = false;
+  h.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 80 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const hb = h.circuit.addWire('b', 0, 'y', 0);
+  h.finishNewWire(hb, []);
+  const ha = h.circuit.addWire('a', 0, 'x', 0, null, [{ x: 160, y: 20 }, { x: 160, y: 220 }]);
+  h.finishNewWire(ha, ha.waypoints);
+  assertEqual(JSON.stringify(ha.waypoints), JSON.stringify([{ x: 160, y: 20 }, { x: 160, y: 220 }]), 'hand-placed corners are kept');
+  assertEqual(h.findForeignWireOverlaps().length, 0, 'the default wire was moved off the hand-shaped one');
+
+  // 4. Moving a component re-checks the wires at it.
+  const mv = new LogicSimApp();
+  mv.smartWires = false;
+  mv.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 240 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const ma = mv.circuit.addWire('a', 0, 'x', 0);
+  mv.finishNewWire(ma, []);
+  const mb = mv.circuit.addWire('b', 0, 'y', 0);
+  mv.finishNewWire(mb, []);
+  assertEqual(mv.findForeignWireOverlaps().length, 0, 'precondition: no overlap before the move');
+  mv.circuit.getComponent('b').y = 80;
+  assertEqual(mv.findForeignWireOverlaps().length > 0, true, 'precondition: the move creates an overlap');
+  mv.rerouteWiresAround(['b']);
+  assertEqual(mv.findForeignWireOverlaps().length, 0, 'overlap resolved after the move');
+
+  // 5. Whole-circuit routing of the full adder: every gate output routes, nothing overlaps.
+  const fa = new LogicSimApp();
+  fa.loadScenario('full_adder');
+  const faOutcome = fa.autoRouteAllWires();
+  assertEqual(faOutcome.fallback, 0, 'full adder: every wire routed');
+  assertEqual(fa.findForeignWireOverlaps().length, 0, 'full adder: no foreign overlaps');
+  for (const w of fa.circuit.wires) {
+    assertEqual(isOrtho(fa.renderer.getWirePolyline(w)) || w.style === 'diagonal', true, `full adder: ${w.id} orthogonal`);
+  }
+});
+
 runTest('WISH-102', 'Analyzer header readouts stay on one line and expose the full text', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const freqVal = html.match(/\.freq-val \{[^}]*\}/);
