@@ -757,3 +757,16 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > Also dont autmatically make the wire choose the shortest / best wiring (the user should be able to manually organize it)
+
+---
+
+## 2026-12-03 — Round help button & centered sidebar tools
+
+- **Author:** nicode
+- **Branch:** `fix/sidebar-help-button-alignment`
+- **Related:** Feat/KiCad-prof design polish
+- **Prompt:**
+
+> der frage zeichen button ist nicht schön rund und die werkzeuge sind nicht gecentered
+
+> continue

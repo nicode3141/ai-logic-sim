@@ -3320,11 +3320,15 @@
     }
 
     .btn.btn-round {
-      width: 28px;
+      width: 26px;
+      min-width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
       justify-content: center;
-      padding: 5px 0;
+      padding: 0;
       border-radius: 50%;
       font-weight: 800;
+      line-height: 1;
     }
 
     /* --- Palette search ---------------------------------------------------------- */
@@ -4415,8 +4419,12 @@
       gap: 5px;
       padding: 9px 7px;
       overflow-y: auto;
+      scrollbar-width: none;
       z-index: 10;
       box-sizing: border-box;
+    }
+    #sidebar-right::-webkit-scrollbar {
+      display: none;
     }
     .right-sidebar-header {
       width: 100%;
@@ -4457,11 +4465,14 @@
     .right-tool-grid {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(3, 24px);
+      justify-content: center;
+      gap: 5px;
     }
     .right-tool-btn {
-      height: 30px;
+      width: 24px;
+      height: 24px;
+      box-sizing: border-box;
       border: 1px solid var(--border-dim);
       background: var(--bg-panel-alt);
       color: var(--text-muted);
