@@ -770,3 +770,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 > der frage zeichen button ist nicht schön rund und die werkzeuge sind nicht gecentered
 
 > continue
+
+---
+
+## 2026-12-03 — Center sidebar tool icons
+
+- **Author:** nicode
+- **Branch:** `fix/sidebar-tool-icon-centering`
+- **Related:** Feat/KiCad-prof design polish
+- **Prompt:**
+
+> die werkzeug tool icons sind noch leicht offcentered
