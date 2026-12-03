@@ -1540,6 +1540,9 @@
         this.collapseProbeLabels = false;
         this.renderer.collapseProbeLabels = false;
         this.rendererRight.collapseProbeLabels = false;
+        this.pinMarkerStyle = 'square';
+        this.renderer.pinMarkerStyle = 'square';
+        this.rendererRight.pinMarkerStyle = 'square';
         this.allowDiagonalWires = true;
         this.renderer.allowDiagonalWires = this.allowDiagonalWires;
         this.rendererRight.allowDiagonalWires = this.allowDiagonalWires;
@@ -11452,6 +11455,7 @@
         if (chkWireBridges) chkWireBridges.checked = Boolean(this.showWireBridges);
         const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
         if (chkCollapseProbes) chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
+        this.syncPinMarkerStyleControls();
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) chkAllowDiagonal.checked = Boolean(this.allowDiagonalWires !== false);
         const chkOptimizePlan = document.getElementById('settings-optimize-plan');
@@ -11874,6 +11878,16 @@
           });
         }
 
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn) return;
+          btn.addEventListener('click', () => {
+            this.setPinMarkerStyle(style);
+            this.saveSettings();
+          });
+        });
+        this.syncPinMarkerStyleControls();
+
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) {
           chkAllowDiagonal.checked = this.allowDiagonalWires !== false;
@@ -12002,6 +12016,7 @@
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
             this.setCollapseProbeLabels(false);
+            this.setPinMarkerStyle('square');
             this.setAllowDiagonalWires(true);
             this.setOptimizePlanEnabled(false);
             this.setShowGateDelay(false);
@@ -12294,6 +12309,26 @@
         if (this.rendererRight) this.rendererRight.render();
       }
 
+      setPinMarkerStyle(style) {
+        this.pinMarkerStyle = PIN_MARKER_STYLES.includes(style) ? style : 'square';
+        if (this.renderer) this.renderer.pinMarkerStyle = this.pinMarkerStyle;
+        if (this.rendererRight) this.rendererRight.pinMarkerStyle = this.pinMarkerStyle;
+        this.syncPinMarkerStyleControls();
+        if (this.renderer) this.renderer.render();
+        if (this.rendererRight) this.rendererRight.render();
+      }
+
+      syncPinMarkerStyleControls() {
+        if (typeof document === 'undefined') return;
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn || !btn.classList) return;
+          const active = style === (this.pinMarkerStyle || 'square');
+          btn.classList.toggle('active', active);
+          if (btn.setAttribute) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
       setShowWireBridges(enabled) {
         this.showWireBridges = Boolean(enabled);
         if (this.renderer) this.renderer.showWireBridges = this.showWireBridges;
@@ -12529,6 +12564,7 @@
             if (s.smartWires !== undefined) this.smartWires = Boolean(s.smartWires);
             if (s.showWireBridges !== undefined) this.setShowWireBridges(Boolean(s.showWireBridges));
             if (s.collapseProbeLabels !== undefined) this.setCollapseProbeLabels(Boolean(s.collapseProbeLabels));
+            if (s.pinMarkerStyle !== undefined) this.setPinMarkerStyle(s.pinMarkerStyle);
             if (s.allowDiagonalWires !== undefined) this.setAllowDiagonalWires(Boolean(s.allowDiagonalWires));
             if (s.optimizePlanEnabled !== undefined) this.setOptimizePlanEnabled(Boolean(s.optimizePlanEnabled));
             if (s.globalGateDelay !== undefined) this.setGlobalGateDelay(s.globalGateDelay, false);
@@ -12601,6 +12637,7 @@
             smartWires: this.smartWires,
             showWireBridges: this.showWireBridges,
             collapseProbeLabels: Boolean(this.collapseProbeLabels),
+            pinMarkerStyle: PIN_MARKER_STYLES.includes(this.pinMarkerStyle) ? this.pinMarkerStyle : 'square',
             allowDiagonalWires: this.allowDiagonalWires !== false,
             optimizePlanEnabled: Boolean(this.optimizePlanEnabled),
             globalGateDelay: this.globalGateDelay,

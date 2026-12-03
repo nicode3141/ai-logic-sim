@@ -6128,6 +6128,77 @@ runTest('WISH-102', 'Analyzer header readouts stay on one line and expose the fu
   assertEqual(document.getElementById('analyzer-speed-badge').textContent, '60 Hz (17 ms)', 'speed badge text');
 });
 
+runTest('WISH-103', 'Gate pin markers can be drawn as squares, dots or hidden; the setting persists', () => {
+  const app = new LogicSimApp();
+  const prevLang = I18N.currentLang;
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const memStore = new Map();
+  localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+  localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+  try {
+    const gate = app.circuit.addComponent('AND', 0, 0);
+    const pinCount = gate.inputs.length + gate.outputs.length;
+    const countMarkers = () => {
+      const counts = { rect: 0, arc: 0 };
+      const spyCtx = Object.assign({}, mockCtx, {
+        rect: () => { counts.rect++; },
+        arc: () => { counts.arc++; },
+        fillText: () => {}
+      });
+      app.renderer.drawComponentPins(spyCtx, gate);
+      return counts;
+    };
+
+    app.renderer.hoveredPin = null;
+    assertEqual(app.pinMarkerStyle, 'square', 'Squares are the default');
+    let c = countMarkers();
+    assertEqual(c.rect, pinCount, 'Square style draws one box per pin');
+    assertEqual(c.arc, 0, 'Square style draws no dots');
+
+    app.setPinMarkerStyle('dot');
+    assertEqual(app.rendererRight.pinMarkerStyle, 'dot', 'Split-view renderer follows the setting');
+    c = countMarkers();
+    assertEqual(c.arc, pinCount, 'Dot style draws one dot per pin');
+    assertEqual(c.rect, 0, 'Dot style draws no boxes');
+
+    app.setPinMarkerStyle('none');
+    c = countMarkers();
+    assertEqual(c.rect + c.arc, 0, 'Hidden style draws no pin markers');
+    app.renderer.hoveredPin = { compId: gate.id, isOutput: false, pinIndex: 0 };
+    c = countMarkers();
+    assertEqual(c.arc, 1, 'Hidden style still shows the hovered pin');
+    app.renderer.hoveredPin = null;
+
+    app.setPinMarkerStyle('<script>');
+    assertEqual(app.pinMarkerStyle, 'square', 'Unknown values fall back to squares');
+
+    app.setPinMarkerStyle('dot');
+    app.saveSettings();
+    const saved = JSON.parse(localStorage.getItem('logicsim_user_settings'));
+    assertEqual(saved.pinMarkerStyle, 'dot', 'Setting is saved in logicsim_user_settings');
+    app.setPinMarkerStyle('square');
+    app.loadSettings();
+    assertEqual(app.pinMarkerStyle, 'dot', 'Setting is restored on load');
+
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    for (const style of ['square', 'dot', 'none']) {
+      assertEqual(html.includes(`id="settings-pin-style-${style}"`), true, `Settings modal has the ${style} option`);
+    }
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Anschluss-Markierung an Gattern'), 'Pin markers on gates', 'Setting label is translated');
+    assertEqual(I18N.phrase('Quadrat'), 'Square', 'Square option is translated');
+    assertEqual(I18N.phrase('Punkt'), 'Dot', 'Dot option is translated');
+    assertEqual(I18N.phrase('Keine'), 'None', 'None option is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    app.setPinMarkerStyle('square');
+    app.renderer.hoveredPin = null;
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

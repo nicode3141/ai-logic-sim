@@ -880,3 +880,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > [Screenshot: zwei Leitungen verschiedener Netze laufen am MUX U34 (D0) übereinander] es kommt immer vor das leitung die komplett fremd sind übereinander liegen
+
+---
+
+## 2026-12-03 — Pin marker style setting
+
+- **Author:** nicode
+- **Branch:** `feat/pin-marker-style`
+- **Related:** WISH-103
+- **Prompt:**
+
+> [Screenshot: AND/NOT-Gatter mit quadratischen Anschluss-Markierungen] mache eine weitere einstellung das die eingänge quadrate, punkte oder nicht da ist

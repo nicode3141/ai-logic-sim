@@ -36,6 +36,7 @@
         this.selectionBox = null;
         this.showWireBridges = true;
         this.collapseProbeLabels = false;
+        this.pinMarkerStyle = 'square';
         this.allowDiagonalWires = true;
         this.showGateDelay = false;
         this.highSignalColor = '#00ff66';
@@ -3460,7 +3461,7 @@
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
           if (isGateComp) {
-            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+            this.drawGatePinMarker(ctx, px, py, pin.value === 1, isHovered);
           } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
@@ -3517,7 +3518,7 @@
           const isInv = isFF ? (isNegatedQ || (i === 0 && Boolean(comp.params.invertedOutput))) : Boolean(comp.params.invertedOutput);
 
           if (isGateComp) {
-            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+            this.drawGatePinMarker(ctx, px, py, pin.value === 1, isHovered);
           } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
@@ -3549,6 +3550,49 @@
             }
           }
         }
+      }
+
+      drawGatePinMarker(ctx, x, y, isHigh, isHovered) {
+        const style = this.pinMarkerStyle;
+        if (style === 'dot') {
+          this.drawPinDot(ctx, x, y, isHigh, isHovered);
+        } else if (style === 'none') {
+          if (isHovered) this.drawPinDot(ctx, x, y, isHigh, isHovered);
+        } else {
+          this.drawPinBox(ctx, x, y, isHigh, isHovered);
+        }
+      }
+
+      drawPinDot(ctx, x, y, isHigh, isHovered) {
+        ctx.save();
+        const r = GATE_RENDER_METRICS.pinBoxSize / 2 + 0.6 + (isHovered ? 1 : 0);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+
+        const highColor = this.highSignalColor || '#00ff66';
+        const highGlow = this.highSignalGlow || 'rgba(0, 255, 102, 0.7)';
+        const pal = this.getThemePalette();
+        const lowColor = this.lowSignalColor || pal.pinFill;
+
+        if (isHovered) {
+          ctx.fillStyle = '#00b0ff';
+          ctx.shadowColor = '#00b0ff';
+          ctx.shadowBlur = 8;
+        } else if (isHigh) {
+          ctx.fillStyle = highColor;
+          ctx.shadowColor = highGlow;
+          ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 4;
+        } else {
+          ctx.fillStyle = lowColor;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
+        ctx.stroke();
+        ctx.restore();
       }
 
       drawPinCircle(ctx, x, y, isHigh, isHovered) {
