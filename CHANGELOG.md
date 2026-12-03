@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### ✨ Added
+- **Feature:** Neue Einstellung „Messpunkt-Namen einklappen“ (`#settings-collapse-probe-labels`, `LogicSimApp.setCollapseProbeLabels`, gespeichert als `collapseProbeLabels` in `logicsim_user_settings`): Messpunkt-Schaltflächen auf der Arbeitsfläche zeigen standardmäßig den vollständigen Namen statt ihn hart nach 5 Zeichen abzuschneiden; eingeklappt werden lange Namen sichtbar mit „…“ gekürzt (WISH-098).
 - **Fix:** Kontextmenüs bleiben auch bei vergrößerter UI-Skalierung (CSS-Zoom) vollständig im Fenster: gemeinsame Positionierung über `LogicSimApp.positionContextMenu`, Spiegelung nach links am rechten Rand, Höhenbegrenzung mit Scrollen für lange Menüs (WISH-097).
 - **Feature:** Verschiebbare, andockbare Panels: Eigenschaften (`#inspector`) und Bauteil-Palette (`#sidebar-right`) lassen sich am Kopf (Griff-Symbol) ziehen und links/rechts andocken oder schwebend platzieren (`LogicSimApp.initPanelDocking`, `setPanelDock`, `#dock-overlay`); Doppelklick dockt an/löst, Esc bricht ab, Layout wird in `logicsim_panel_layout` gespeichert, Menü „Ansicht → Panel-Layout zurücksetzen“ (`#menu-item-reset-panels`) (WISH-094).
 - **Fix:** Ein eingeklapptes Eigenschaften-Panel öffnet sich nicht mehr automatisch bei jeder Auswahl und bleibt auch nach dem Neuladen eingeklappt (`setInspectorCollapsed`, `highlightInspector`) (WISH-094).

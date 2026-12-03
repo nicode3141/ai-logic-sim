@@ -5865,6 +5865,54 @@ runTest('WISH-097', 'Context menu stays inside the viewport with UI scale (CSS z
   }
 });
 
+runTest('WISH-098', 'Probe badge shows the full name by default; collapse setting shortens it and persists', () => {
+  const app = new LogicSimApp();
+  const prevLang = I18N.currentLang;
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const memStore = new Map();
+  localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+  localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+  try {
+    const sw = app.circuit.addComponent('SWITCH', 0, 0);
+    const led = app.circuit.addComponent('LED', 200, 0);
+    const wire = app.circuit.addWire(sw.id, 0, led.id, 0);
+    const p = app.circuit.addProbe(wire.id, { name: 'Q3 (MSB)', color: '#a855f7' });
+    app.setCollapseProbeLabels(false);
+    const full = app.renderer.getProbeBadgeRect(p);
+    assertEqual(full.nameStr, 'Q3 (MSB)', 'Expanded mode shows the complete probe name');
+    assertEqual(full.w >= Math.ceil(18 + 8 * 5.3), true, 'Expanded badge grows to fit the full name');
+
+    app.setCollapseProbeLabels(true);
+    const short = app.renderer.getProbeBadgeRect(p);
+    assertEqual(short.nameStr, 'Q3 (…', 'Collapsed mode shortens long names with an ellipsis');
+    assertEqual(short.w < full.w, true, 'Collapsed badge is narrower');
+    assertEqual(app.rendererRight.collapseProbeLabels, true, 'Split-view renderer follows the setting');
+    const hit = app.renderer.findProbeBadgeAt(short.x + short.w - 2, short.y + 5);
+    assertEqual(Boolean(hit && hit.probe.id === p.id), true, 'Hit area matches the collapsed badge');
+
+    p.name = 'CLK';
+    assertEqual(app.renderer.getProbeBadgeRect(p).nameStr, 'CLK', 'Short names are never collapsed');
+
+    app.saveSettings();
+    const saved = JSON.parse(localStorage.getItem('logicsim_user_settings'));
+    assertEqual(saved.collapseProbeLabels, true, 'Setting is saved in logicsim_user_settings');
+    app.setCollapseProbeLabels(false);
+    app.loadSettings();
+    assertEqual(app.collapseProbeLabels, true, 'Setting is restored on load');
+
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assertEqual(html.includes('id="settings-collapse-probe-labels"'), true, 'Settings modal has the probe-label checkbox');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Messpunkt-Namen einklappen'), 'Collapse probe names', 'Setting label is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    app.setCollapseProbeLabels(false);
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

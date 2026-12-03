@@ -493,7 +493,7 @@
       'US Standard': 'US standard', 'Geschwungene US-Symbole.': 'Curved US shapes.', 'Bedienung:': 'Controls:',
       'Schalter im Edit-Modus klickbar': 'Switches clickable in edit mode', 'Ein Klick schaltet um – ohne Wechsel in den Sim-Modus.': 'One click toggles – no need to enter sim mode.',
       'Schaltung automatisch im Browser sichern': 'Auto-save the circuit in the browser', 'Die Schaltung bleibt nach dem Neuladen erhalten.': 'The circuit survives a reload.',
-      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
+      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Messpunkt-Namen einklappen': 'Collapse probe names', 'Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.': 'Shorten long probe names on the canvas (…). Off: full name.', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
       'Design:': 'Theme:', 'Aussehen der Oberfläche:': 'Look of the interface:', 'Dunkles Schiefergrau, dezenter Kontrast.': 'Dark slate, subtle contrast.',
       'Reines Schwarz, ohne Glow.': 'Pure black, no glow.', 'Retro-Look der 90er, weißes Papier.': '90s retro look, white paper.',
       'Marineblau mit Reißbrett-Raster.': 'Navy blue with a drafting grid.', 'Hell, klare Konturen.': 'Light, crisp outlines.',

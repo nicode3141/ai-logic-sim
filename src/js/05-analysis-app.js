@@ -1537,6 +1537,9 @@
         this.showWireBridges = true;
         this.renderer.showWireBridges = this.showWireBridges;
         this.rendererRight.showWireBridges = this.showWireBridges;
+        this.collapseProbeLabels = false;
+        this.renderer.collapseProbeLabels = false;
+        this.rendererRight.collapseProbeLabels = false;
         this.allowDiagonalWires = true;
         this.renderer.allowDiagonalWires = this.allowDiagonalWires;
         this.rendererRight.allowDiagonalWires = this.allowDiagonalWires;
@@ -11193,6 +11196,8 @@
         if (chkAutoSave) chkAutoSave.checked = Boolean(this.autoSaveCircuit);
         const chkWireBridges = document.getElementById('settings-wire-bridges');
         if (chkWireBridges) chkWireBridges.checked = Boolean(this.showWireBridges);
+        const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
+        if (chkCollapseProbes) chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) chkAllowDiagonal.checked = Boolean(this.allowDiagonalWires !== false);
         const chkOptimizePlan = document.getElementById('settings-optimize-plan');
@@ -11606,6 +11611,15 @@
           });
         }
 
+        const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
+        if (chkCollapseProbes) {
+          chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
+          chkCollapseProbes.addEventListener('change', (e) => {
+            this.setCollapseProbeLabels(e.target.checked);
+            this.saveSettings();
+          });
+        }
+
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) {
           chkAllowDiagonal.checked = this.allowDiagonalWires !== false;
@@ -11733,6 +11747,7 @@
             this.setSymbolStandard('DIN_EN_60617');
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
+            this.setCollapseProbeLabels(false);
             this.setAllowDiagonalWires(true);
             this.setOptimizePlanEnabled(false);
             this.setShowGateDelay(false);
@@ -11743,6 +11758,7 @@
             if (chkInteractive) chkInteractive.checked = true;
             if (chkAutoSave) chkAutoSave.checked = true;
             if (chkWireBridges) chkWireBridges.checked = true;
+            if (chkCollapseProbes) chkCollapseProbes.checked = false;
             const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
             if (chkAllowDiagonal) chkAllowDiagonal.checked = true;
             if (chkGateDelay) chkGateDelay.checked = false;
@@ -12012,6 +12028,18 @@
         else this.setAppTheme('modern');
       }
 
+      setCollapseProbeLabels(enabled) {
+        this.collapseProbeLabels = Boolean(enabled);
+        if (this.renderer) this.renderer.collapseProbeLabels = this.collapseProbeLabels;
+        if (this.rendererRight) this.rendererRight.collapseProbeLabels = this.collapseProbeLabels;
+        if (typeof document !== 'undefined') {
+          const chk = document.getElementById('settings-collapse-probe-labels');
+          if (chk) chk.checked = this.collapseProbeLabels;
+        }
+        if (this.renderer) this.renderer.render();
+        if (this.rendererRight) this.rendererRight.render();
+      }
+
       setShowWireBridges(enabled) {
         this.showWireBridges = Boolean(enabled);
         if (this.renderer) this.renderer.showWireBridges = this.showWireBridges;
@@ -12246,6 +12274,7 @@
             if (s.autoSaveCircuit !== undefined) this.autoSaveCircuit = Boolean(s.autoSaveCircuit);
             if (s.smartWires !== undefined) this.smartWires = Boolean(s.smartWires);
             if (s.showWireBridges !== undefined) this.setShowWireBridges(Boolean(s.showWireBridges));
+            if (s.collapseProbeLabels !== undefined) this.setCollapseProbeLabels(Boolean(s.collapseProbeLabels));
             if (s.allowDiagonalWires !== undefined) this.setAllowDiagonalWires(Boolean(s.allowDiagonalWires));
             if (s.optimizePlanEnabled !== undefined) this.setOptimizePlanEnabled(Boolean(s.optimizePlanEnabled));
             if (s.globalGateDelay !== undefined) this.setGlobalGateDelay(s.globalGateDelay, false);
@@ -12317,6 +12346,7 @@
             autoSaveCircuit: this.autoSaveCircuit,
             smartWires: this.smartWires,
             showWireBridges: this.showWireBridges,
+            collapseProbeLabels: Boolean(this.collapseProbeLabels),
             allowDiagonalWires: this.allowDiagonalWires !== false,
             optimizePlanEnabled: Boolean(this.optimizePlanEnabled),
             globalGateDelay: this.globalGateDelay,
