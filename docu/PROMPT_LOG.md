@@ -847,3 +847,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > wenn ich im browser reinzoome kannst du das machen das das automatisch die in den einstellungen reinzoomt
+
+---
+
+## 2026-12-03 — Type clock rate by clicking the Hz label
+
+- **Author:** nicode
+- **Branch:** `feat/freq-value-input`
+- **Related:** WISH-100
+- **Prompt:**
+
+> [Screenshot: Takt-Schieberegler „11 Hz (91 ms)“] mache wenn ich bei hertz draufdrücke ich den wert im den wertebereich eingeben kann
