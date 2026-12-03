@@ -5833,6 +5833,38 @@ runTest('WISH-096', 'Timing diagram expands/collapses by dragging its edge; pane
   }
 });
 
+runTest('WISH-097', 'Context menu stays inside the viewport with UI scale (CSS zoom) and long menus', () => {
+  const app = new LogicSimApp();
+  const menu = app.contextMenuEl;
+  const prev = { w: window.innerWidth, h: window.innerHeight, scale: app.uiScale, rect: menu.getBoundingClientRect };
+  try {
+    window.innerWidth = 1000;
+    window.innerHeight = 800;
+    app.uiScale = 1.5;
+    // getBoundingClientRect reports the zoomed (visual) size
+    menu.getBoundingClientRect = () => ({ width: 330, height: 525 });
+    app.showContextMenu(950, 750, null, null, { x: 50, y: 50 }, true);
+    const visLeft = parseFloat(menu.style.left) * 1.5;
+    const visTop = parseFloat(menu.style.top) * 1.5;
+    assertEqual(visLeft + 330 <= 1000 - 12 + 0.01, true, 'Zoomed menu does not overflow the right edge');
+    assertEqual(visTop + 525 <= 800 - 12 + 0.01, true, 'Zoomed menu does not overflow the bottom edge');
+    assertEqual(visLeft >= 10 && visTop >= 10, true, 'Zoomed menu keeps the minimum margin');
+    assertEqual(menu.style.overflowY, 'auto', 'Long menus scroll instead of leaving the viewport');
+    assertEqual(Math.abs(parseFloat(menu.style.maxHeight) - (800 - 24) / 1.5) < 0.01, true, 'Max height is limited to the viewport in unzoomed px');
+
+    app.uiScale = 1;
+    menu.getBoundingClientRect = () => ({ width: 220, height: 2000 });
+    app.showContextMenu(400, 700, null, null, { x: 50, y: 50 }, true);
+    assertEqual(parseFloat(menu.style.top), 10, 'Menus taller than the viewport are pinned to the top margin');
+  } finally {
+    window.innerWidth = prev.w;
+    window.innerHeight = prev.h;
+    app.uiScale = prev.scale;
+    menu.getBoundingClientRect = prev.rect;
+    app.hideContextMenu();
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

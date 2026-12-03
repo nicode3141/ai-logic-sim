@@ -28404,6 +28404,43 @@
         });
       }
 
+      // Keeps the context menu fully inside the viewport. The menu is scaled with CSS zoom
+      // (--ui-scale), so left/top/max-height are set in unzoomed px while the viewport maths
+      // uses the zoomed (visual) size.
+      positionContextMenu(clientX, clientY) {
+        const menu = this.contextMenuEl;
+        if (!menu) return;
+        const margin = 12;
+        const vw = window.innerWidth || 0;
+        const vh = window.innerHeight || 0;
+        let zoom = Number(this.uiScale) || 1;
+        try {
+          const z = parseFloat(window.getComputedStyle?.(menu)?.zoom);
+          if (Number.isFinite(z) && z > 0) zoom = z;
+        } catch (_) { /* mock DOM */ }
+        menu.style.display = 'block';
+        menu.style.left = '0px';
+        menu.style.top = '0px';
+        menu.style.maxHeight = vh > 0 ? `${Math.max(80, (vh - margin * 2) / zoom)}px` : '';
+        menu.style.overflowY = 'auto';
+        menu.scrollTop = 0;
+        // Measure without the scale-in animation, otherwise the size is ~4 % too small.
+        menu.style.animation = 'none';
+        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
+        menu.style.animation = '';
+        const mw = (rect && rect.width) || (menu.offsetWidth || 210) * zoom;
+        const mh = (rect && rect.height) || (menu.offsetHeight || 160) * zoom;
+        let px = clientX;
+        let py = clientY;
+        if (vw > 0 && px + mw > vw - margin) px = clientX - mw;
+        if (vw > 0 && px + mw > vw - margin) px = vw - mw - margin;
+        if (vh > 0 && py + mh > vh - margin) py = vh - mh - margin;
+        px = Math.max(10, px);
+        py = Math.max(10, py);
+        menu.style.left = `${px / zoom}px`;
+        menu.style.top = `${py / zoom}px`;
+      }
+
       hideContextMenu() {
         if (this.contextMenuEl) {
           this.contextMenuEl.style.display = 'none';
@@ -28489,16 +28526,7 @@
         });
         menu.appendChild(inspectItem);
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 160;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       showContextMenu(clientX, clientY, comp, wire, worldPos, isMulti = false) {
@@ -29052,16 +29080,7 @@
           menu.appendChild(resetView);
         }
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 220;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       showProbeContextMenu(clientX, clientY, probe) {
@@ -29184,16 +29203,7 @@
         });
         menu.appendChild(delItem);
 
-        menu.style.display = 'block';
-        const rect = menu.getBoundingClientRect ? menu.getBoundingClientRect() : null;
-        const mw = (rect && rect.width) || menu.offsetWidth || 210;
-        const mh = (rect && rect.height) || menu.offsetHeight || 220;
-        let px = clientX;
-        let py = clientY;
-        if (px + mw > window.innerWidth - 12) px = Math.max(10, window.innerWidth - mw - 12);
-        if (py + mh > window.innerHeight - 12) py = Math.max(10, window.innerHeight - mh - 12);
-        menu.style.left = `${Math.max(10, px)}px`;
-        menu.style.top = `${Math.max(10, py)}px`;
+        this.positionContextMenu(clientX, clientY);
       }
 
       initAnalyzerEvents() {
