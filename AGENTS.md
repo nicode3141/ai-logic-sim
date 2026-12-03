@@ -232,6 +232,7 @@ The app uses `localStorage` for user state. Known keys:
 - `logicsim_tabs`
 - `logicsim_autosave`
 - `logicsim_custom_modules`
+- `logicsim_quick_palette`
 - `logicsim_inspector_width`
 - `logicsim_panel_layout`
 - `logicsim_scenarios_seen`

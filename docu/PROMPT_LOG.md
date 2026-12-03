@@ -909,3 +909,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 > Technische Anforderungen: Die App muss als eine einzige HTML-Seite umgesetzt werden. HTML, CSS und JavaScript dürfen verwendet werden. Alternativ kann die App als eine einzige PHP-Seite umgesetzt werden. PHP darf verwendet werden, um Daten zu verarbeiten oder anzuzeigen.
 > Zusätzlich hochladen: readme.md – Hier sollte das Programm beschrieben werden und die verwendeten Prompts aufgelistet werden. Zusätzlich wär ein kleiner Erfahrungsbericht erstrebenswert. Dieser sollte kurz auflisten, was gut lief, was eher schlecht und was sie gelernt haben.
 > Hinweis: Falls Bilder eine Rolle spielen, bitte eigene Bilder verwenden oder Bilder mit KI erstellen und kenntlich machen.
+
+---
+
+## 2026-12-03 — Customizable quick palette (add & reorder gates)
+
+- **Author:** nicode
+- **Branch:** `feat/quick-palette-custom`
+- **Related:** WISH-103
+- **Prompt:**
+
+> füge beim modul panel hinzu das man eigenstöndig gatter hinzüfugen und verschieben kann

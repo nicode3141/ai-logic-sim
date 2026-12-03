@@ -144,9 +144,9 @@ if (!scriptMatch) throw new Error('No script tag found in index.html');
 
 const evalFn = new Function(
   'window', 'document', 'localStorage',
-  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit };'
+  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit, sanitizeQuickPaletteTypes, QUICK_PALETTE_LIMIT };'
 );
-const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit } = evalFn(window, document, localStorage);
+const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit, sanitizeQuickPaletteTypes, QUICK_PALETTE_LIMIT } = evalFn(window, document, localStorage);
 
 console.log('================================================================');
 console.log('       COMPREHENSIVE TEST, PEN-TEST & HARDENING SUITE           ');
@@ -6196,6 +6196,97 @@ runTest('WISH-103', 'Gate pin markers can be drawn as squares, dots or hidden; t
     app.renderer.hoveredPin = null;
     localStorage.getItem = prevGetItem;
     localStorage.setItem = prevSetItem;
+  }
+});
+
+runTest('WISH-103', 'Quick palette: add, remove and reorder components; order persists and is sanitized', () => {
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const prevElementFromPoint = document.elementFromPoint;
+  const prevLang = I18N.currentLang;
+  const memStore = new Map();
+  localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+  localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+  const sidebar = document.getElementById('sidebar-right');
+  const prevContains = sidebar.contains;
+  try {
+    let app = new LogicSimApp();
+    const list = document.getElementById('right-quick-list');
+    const types = () => list.children.map(c => c.dataset.type);
+    assertEqual(app.getQuickPaletteTypes().join(','), 'AND,OR,NOT,NAND,NOR,XOR,INPUT_PIN,OUTPUT_PIN', 'Default quick palette holds the common gates and pins');
+    assertEqual(types().join(','), app.getQuickPaletteTypes().join(','), 'Quick list is rendered in the configured order');
+
+    assertEqual(app.addQuickPaletteType('D_FF'), true, 'A component can be added');
+    assertEqual(app.addQuickPaletteType('D_FF'), false, 'Duplicates are rejected');
+    assertEqual(types()[types().length - 1], 'D_FF', 'New entry is appended');
+    assertEqual(JSON.parse(memStore.get('logicsim_quick_palette')).includes('D_FF'), true, 'Quick palette is persisted');
+
+    assertEqual(app.moveQuickPaletteType('D_FF', 0), true, 'Entry moves to the top');
+    assertEqual(app.moveQuickPaletteType('AND', 3), true, 'Entry moves down to the slot before index 3');
+    assertEqual(types().slice(0, 4).join(','), 'D_FF,OR,AND,NOT', 'Insertion-slot semantics: moving down accounts for the removed entry');
+    assertEqual(app.moveQuickPaletteType('OR', 1), false, 'Dropping on the own slot is a no-op');
+
+    const orItem = list.children.find(c => c.dataset.type === 'OR');
+    const removeBtn = orItem.children.find(c => c.className === 'quick-item-remove');
+    removeBtn.click();
+    assertEqual(types().includes('OR'), false, 'The x button removes the entry');
+    assertEqual(app.pendingPlacement, null, 'Removing does not arm placement');
+
+    list.children[0].click();
+    assertEqual(Boolean(app.pendingPlacement && app.pendingPlacement.type === 'D_FF'), true, 'Clicking a quick entry arms place mode');
+    app.cancelPlacement();
+
+    // Library in "add" mode: a click adds to the quick palette instead of placing
+    app.setQuickAddMode(true);
+    const libItem = createMockElem('lib-jk');
+    libItem.dataset = { type: 'JK_FF' };
+    libItem.closest = (sel) => (sel === '#more-gates-modal' ? {} : null);
+    app.bindPaletteItemActions(libItem);
+    libItem.click();
+    assertEqual(types().includes('JK_FF'), true, 'Add mode: library click adds the component');
+    assertEqual(app.pendingPlacement, null, 'Add mode: library click does not arm placement');
+    app.closeMoreGatesDialog();
+    assertEqual(app._quickAddMode, false, 'Closing the library leaves add mode');
+
+    // Mouse drop over the sidebar reorders; over anything else (canvas, dialog) it is ignored
+    sidebar.contains = () => true;
+    document.elementFromPoint = () => sidebar;
+    assertEqual(app.dropOnQuickPalette({ type: 'JK_FF', fromQuick: true }, 50, 50), true, 'Drop over the quick list is handled');
+    assertEqual(types()[0], 'JK_FF', 'Dropped entry lands at the hovered slot');
+    document.elementFromPoint = () => createMockElem('canvas');
+    sidebar.contains = () => false;
+    assertEqual(app.dropOnQuickPalette({ type: 'NOT', fromQuick: true }, 50, 50), false, 'Drop over another element is not a reorder');
+
+    const saved = app.getQuickPaletteTypes().join(',');
+    app = new LogicSimApp();
+    assertEqual(app.getQuickPaletteTypes().join(','), saved, 'Order is restored on load');
+
+    app.resetQuickPalette();
+    assertEqual(app.getQuickPaletteTypes().join(','), 'AND,OR,NOT,NAND,NOR,XOR,INPUT_PIN,OUTPUT_PIN', 'Reset restores the default');
+
+    memStore.set('logicsim_quick_palette', '{broken');
+    assertEqual(new LogicSimApp().getQuickPaletteTypes().length, 8, 'Malformed storage falls back to the default');
+    memStore.set('logicsim_quick_palette', JSON.stringify(['AND', 'AND', '<img onerror=x>', 'MODULE:a b', 5, '__proto__', 'OR']));
+    assertEqual(new LogicSimApp().getQuickPaletteTypes().join(','), 'AND,OR', 'Stored entries are sanitized and de-duplicated');
+    const many = Array.from({ length: 40 }, (_, i) => `T${i}`);
+    assertEqual(sanitizeQuickPaletteTypes(many).length, QUICK_PALETTE_LIMIT, 'Quick palette size is capped');
+
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('palette.quick'), 'Schnellzugriff', 'German section title');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('palette.quick'), 'Quick access', 'English section title');
+    assertEqual(I18N.t('palette.quickRemove'), 'Remove from quick access', 'English remove tooltip');
+
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    assertEqual(/id="right-quick-list"/.test(html) && /id="btn-quick-add"/.test(html) && /id="btn-quick-reset"/.test(html), true, 'Sidebar markup exposes list, add and reset controls');
+    assertEqual(/\.quick-item:hover \.quick-item-remove\s*\{[^}]*display:\s*flex/.test(html), true, 'Remove button appears on hover');
+  } finally {
+    I18N.currentLang = prevLang;
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+    if (prevElementFromPoint === undefined) delete document.elementFromPoint;
+    else document.elementFromPoint = prevElementFromPoint;
+    sidebar.contains = prevContains;
   }
 });
 
