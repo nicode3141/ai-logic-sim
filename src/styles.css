@@ -569,8 +569,21 @@
     .status-dot {
       width: 6px;
       height: 6px;
+      flex: 0 0 6px;
       border-radius: 50%;
       background: currentColor;
+    }
+
+    [data-tabler-icon] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      line-height: 0;
+      vertical-align: middle;
+    }
+    [data-tabler-icon] > svg {
+      display: block;
     }
 
     /* Buttons & Controls */
