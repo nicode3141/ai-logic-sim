@@ -5322,7 +5322,7 @@ runTest('WISH-084', 'Properties panel is docked left of the canvas with left-doc
   assertEqual(/#inspector\s*\{[\s\S]{0,400}?border-right:\s*1px solid var\(--border-dim\)/.test(html), true, 'Left-docked inspector separates from the canvas on its right edge');
   assertEqual(/#inspector\.collapsed\s*\{[\s\S]{0,200}?border-right:\s*none/.test(html), true, 'Collapsed inspector removes the right border');
   assertEqual(/#inspector-resizer\s*\{[\s\S]{0,300}?right:\s*-3px/.test(html), true, 'Inspector resizer sits on the right edge');
-  assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*12px/.test(html), true, 'Expand button appears at the left edge of the canvas');
+  assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*0[;\s]/.test(html), true, 'Expand button appears at the left edge of the canvas');
   assertEqual(html.includes('const dx = (e.clientX - startX) * resizeDir;') && html.includes("resizeDir = inspector.classList.contains('dock-right') ? -1 : 1;"), true, 'Dragging the left inspector resizer right increases its width');
 });
 
@@ -5745,7 +5745,7 @@ runTest('WISH-094', 'Dockable Properties/Component panels (left, right, floating
     assertEqual(paletteEl.classList.contains('dock-left') && !paletteEl.classList.contains('dock-right'), true, 'Palette carries only the dock-left class');
     assertEqual(app.setPanelDock('inspector', 'right'), true, 'Inspector can dock right');
     app.setInspectorCollapsed(true);
-    assertEqual(btnExpand.style.right, '12px', 'Expand button follows a right-docked inspector');
+    assertEqual(btnExpand.style.right === '0' && btnExpand.classList.contains('side-right'), true, 'Expand side tab follows a right-docked inspector');
     app.setInspectorCollapsed(false);
     assertEqual(app.setPanelDock('inspector', 'float', { x: 0, y: 30 }), true, 'Inspector can float');
     assertEqual(inspectorEl.classList.contains('dock-float') && inspectorEl.style.top === '30px', true, 'Floating inspector is positioned inside the workspace');
@@ -5783,6 +5783,25 @@ runTest('WISH-094', 'Dockable Properties/Component panels (left, right, floating
     }
     inspectorEl.classList.remove('collapsed');
     btnExpand.style.display = 'none';
+  }
+});
+
+runTest('WISH-095', 'Compact quick palette, vertical properties side tab and pointer focus release', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const prevLang = I18N.currentLang;
+  try {
+    assertEqual(/#sidebar-right\s*\{[^}]*width:\s*128px/.test(html), true, 'Quick palette is wide enough for one-line labels');
+    assertEqual(/#sidebar-right \.palette-item\s*\{[^}]*flex-direction:\s*row/.test(html), true, 'Quick palette items are compact icon+label rows');
+    assertEqual(/#sidebar-right \.palette-name\s*\{[^}]*white-space:\s*nowrap/.test(html), true, 'Quick palette labels never wrap');
+    assertEqual(html.includes('data-i18n="palette.short"'), true, 'Palette header uses the short one-line title');
+    assertEqual(/#btn-inspector-expand\s*\{[^}]*writing-mode:\s*vertical-rl/.test(html), true, 'Collapsed properties show a vertical side tab');
+    assertEqual(I18N.t('palette.short'), 'Bauteile', 'German short palette title');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('palette.short'), 'Parts', 'English short palette title');
+    const app = new LogicSimApp();
+    assertEqual(typeof app.initPointerFocusRelease, 'function', 'Toolbar buttons release focus after mouse clicks');
+  } finally {
+    I18N.currentLang = prevLang;
   }
 });
 
