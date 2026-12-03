@@ -3,6 +3,8 @@
 
 const { execSync } = require('child_process');
 const path = require('path');
+const root = path.join(__dirname, '..');
+try { execSync('node "' + path.join(root,'scripts','build.js') + '"', {stdio:'inherit'}); } catch(e){ process.exit(1); }
 
 const testSuites = [
   { name: 'Comprehensive & Logic Hardening Suite', script: 'comprehensive_test_suite.js' },

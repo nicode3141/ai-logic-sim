@@ -125,9 +125,15 @@ Never rewrite or delete prior entries. Redact secrets and personal data.
 
 ### 5.1 Single-file execution model
 
-`index.html` contains the DOM, CSS, and one large `<script>` block. It must remain directly openable in a browser without a server, build step, or external resources.
+Production is a single self-contained `index.html` (DOM, CSS, and one large `<script>` block) that must remain directly openable in a browser without a server, CDN, or external resources. It is **built** from the modular sources under `src/` by `scripts/build.js` (`npm run build`).
 
-The comprehensive test suite loads `index.html`, extracts the first `<script>` block, and executes it with `new Function(...)`. It then exposes selected classes and helpers through an explicit return object. If tests need a new top-level class or function, update that return object and the destructuring in `tests/comprehensive_test_suite.js`.
+Development sources:
+- `src/styles.css` — all CSS.
+- `src/body.html` — body markup.
+- `src/app.js` — the application script.
+- `scripts/build.js` — concatenates the sources into `index.html`.
+
+`index.html` is a generated artifact that is committed so GitHub Pages and the test harness keep working; edit `src/*`, then run `npm run build`. The comprehensive test suite loads `index.html`, extracts the first `<script>` block, and executes it with `new Function(...)`. It then exposes selected classes and helpers through an explicit return object. If tests need a new top-level class or function, update that return object and the destructuring in `tests/comprehensive_test_suite.js`.
 
 ### 5.2 Core domain classes
 
@@ -227,6 +233,7 @@ The app uses `localStorage` for user state. Known keys:
 - `logicsim_autosave`
 - `logicsim_custom_modules`
 - `logicsim_inspector_width`
+- `logicsim_panel_layout`
 - `logicsim_scenarios_seen`
 - `logicsim_guide_collapsed`
 - `logicsim_welcomed`
@@ -373,3 +380,40 @@ A change is complete when:
 - There is no README. Treat `AGENTS.md`, `CONTRIBUTING.md`, `WISHLIST.md`, `CHANGELOG.md`, and `docu/` as the documentation source of truth.
 - If a feature touches analyzer rendering, simulation timing, wire routing, or i18n, add focused regression tests; these areas have the highest historical failure rate.
 - Future improvements worth considering: browser-based smoke tests for real canvas interactions, shared test helpers to prevent state leakage, and eventually extracting modules from the single-file source without breaking the offline single-file requirement.
+
+# Feat/Kicad-prof
+
+Your task is to optimize the design. The simulator will be used in the industry and has to compy industry design and standards.
+Things that are important:
+
+- professional design
+- modular
+- customizable shortcuts
+- good labels
+- annotations
+- exports (PDF, etc)
+
+Also it should be able to have a design like KiCad.
+
+- Toolbars / Sidebars (top left right)
+- Properties Panels
+- Autoroute
+- When clicking on a component, it should be in the current place mode (not only drag and drop)
+- Component System / Component Libary
+
+## Design Changes
+
+Please use docu/design/refs images as inspiration
+Clean elegant design.
+Use Tabler Icons now as the primary icon library.
+
+## Additional Rules
+
+Work incrementally with many commits.
+
+# Smaller Changes (v2)
+
+- The components should all have cursor pointer.
+- Remove the current compoents box and create a top sidebar with the most important components
+- With a shortcut /button, other components are selectable. (Top Sidebar).
+- Properties are on the left side

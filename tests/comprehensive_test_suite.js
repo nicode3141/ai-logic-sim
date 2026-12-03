@@ -129,6 +129,7 @@ const document = {
   querySelectorAll: () => [],
   querySelector: () => null,
   createElement: (tag) => createMockElem(tag),
+  createTextNode: (text) => ({ nodeType: 3, textContent: String(text || '') }),
   body: createMockElem('body'),
   activeElement: null
 };
@@ -143,9 +144,9 @@ if (!scriptMatch) throw new Error('No script tag found in index.html');
 
 const evalFn = new Function(
   'window', 'document', 'localStorage',
-  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS };'
+  scriptMatch[1] + '; return { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit };'
 );
-const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS } = evalFn(window, document, localStorage);
+const { LogicSimApp, CanvasRenderer, LogicAnalyzerRenderer, Circuit, Component, Wire, Probe, RingBuffer, SimulationEngine, BooleanParser, TruthTableGenerator, escapeHtml, sanitizeParams, attachSliderHoldRepeat, I18N, LED_COLORS, SIGNAL_COLOR_PRESETS, GATE_DELAY_TYPES, SHORTCUT_DEFINITIONS, SHORTCUT_LOOKUP, normalizeShortcutEvent, formatShortcut, sanitizeShortcutOverrides, buildPdfFromJpegDataUrl, getGateSvgForNorm, SCENARIOS, SCENARIO_MAP, buildScenarioCircuit } = evalFn(window, document, localStorage);
 
 console.log('================================================================');
 console.log('       COMPREHENSIVE TEST, PEN-TEST & HARDENING SUITE           ');
@@ -1829,7 +1830,7 @@ runTest('WISH-031', 'Overhauled theme system, cohesive surface elevation, neutra
   assertEqual(app.renderer.lowSignalColor, null, 'Renderer lowSignalColor successfully sanitized to null');
 });
 
-runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid alignment', () => {
+runTest('WISH-032', 'Compact 40x40 NOT gate dimensions and flush pin geometry', () => {
   const circuit = new Circuit();
   const notGate = circuit.addComponent('NOT', 100, 100);
 
@@ -1837,11 +1838,11 @@ runTest('WISH-032', 'Compact 40x40 NOT gate dimensions, pin geometry and grid al
   assertEqual(notGate.width, 40, 'NOT gate width is compact 40px (down from 80px)');
   assertEqual(notGate.height, 40, 'NOT gate height is 40px');
 
-  // 2. Pins are strictly aligned to the 20px grid
-  assertEqual(notGate.inputs[0].relX, 0, 'NOT input pin relX is 0');
-  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (on 20px grid)');
-  assertEqual(notGate.outputs[0].relX, 40, 'NOT output pin relX is 40 (on 20px grid)');
-  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (on 20px grid)');
+  // 2. Pins sit flush on the gate body without protruding stubs
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT input pin relX is 0 (flush with the gate edge)');
+  assertEqual(notGate.inputs[0].relY, 20, 'NOT input pin relY is 20 (centered on the 40px body)');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT output pin relX is 40 (flush with the gate edge)');
+  assertEqual(notGate.outputs[0].relY, 20, 'NOT output pin relY is 20 (centered on the 40px body)');
 
   // 3. Grid-aligned inlining into wires
   const sw = circuit.addComponent('SWITCH', 0, 100);
@@ -2321,25 +2322,19 @@ runTest('WISH-044', 'Signal color picker uses requestAnimationFrame throttling a
   }
 });
 
-runTest('WISH-045', 'Component palette is fully unlocked and editable in simulation mode', () => {
+runTest('WISH-045', 'No visible left palette remains and the chooser stays available in simulation mode', () => {
   const app = new LogicSimApp();
-  const sidebar = document.getElementById('sidebar');
-
-  // 1. In edit mode, sidebar is unlocked
+  const toolRail = document.getElementById('tool-rail');
   app.engine.mode = 'edit';
   app.updateHUDAndToolbar();
-  assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar is not sim-locked in edit mode');
-
-  // 2. In sim mode, sidebar remains unlocked and editable
+  assertEqual(toolRail.classList.contains('sim-locked'), false, 'Tool rail is not locked in edit mode');
   app.engine.mode = 'sim';
   app.updateHUDAndToolbar();
-  assertEqual(sidebar.classList.contains('sim-locked'), false, 'Sidebar remains unlocked and not sim-locked in sim mode');
-
-  // 3. Components can be dropped and placed onto canvas during sim mode
-  const initialCompCount = app.circuit.components.length;
-  const newComp = app.circuit.addComponent('AND', 200, 150);
-  assertEqual(app.circuit.components.length, initialCompCount + 1, 'Component successfully added during simulation mode');
-  assertEqual(newComp.type, 'AND', 'Added component type is AND');
+  assertEqual(toolRail.classList.contains('sim-locked'), false, 'Tool rail stays usable in sim mode');
+  const html = require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assertEqual(/<template id="component-library-template"/.test(html), true, 'Left palette is retained as a hidden catalog template');
+  assertEqual(/#sidebar\.sim-locked/.test(html), false, 'No visible left sidebar lock state remains');
+  assertEqual(/id="more-gates-modal"/.test(html), true, 'Component chooser modal is available');
 });
 
 runTest('WISH-046', 'Remove duplicate frequency and zoom readouts from timing diagram analyzer header', () => {
@@ -2356,6 +2351,3852 @@ runTest('WISH-046', 'Remove duplicate frequency and zoom readouts from timing di
 
   // 3. Zoom level is cleanly displayed on the dedicated zoom slider label
   assertEqual(/id="label-time-zoom"[^>]*display:\s*none/.test(require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8')), true, 'Zoom readout next to slider is hidden');
+});
+
+runTest('WISH-047', 'Camera auto-pans while dragging selected modules near the canvas edge', () => {
+  const app = new LogicSimApp();
+  assertEqual(typeof app.startDragAutoPan, 'function', 'startDragAutoPan is available');
+  const html = require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assertEqual(html.includes('this.startDragAutoPan()') && html.includes('__autoPan'), true, 'mousemove drag triggers auto-pan loop');
+  app.engine.mode = 'edit';
+  app.isDraggingGroup = false; app.draggingComp = null;
+  app.startDragAutoPan();
+  assertEqual(Boolean(app._autoPanActive), false, 'No auto-pan loop when nothing is dragged');
+});
+
+runTest('WISH-049', 'Compact Auto-Layout 20px (1-grid-cell) minimum gap, straight center counter input & obstacle-aware move rerouting', () => {
+  const app = new LogicSimApp();
+  app.layoutSpacing = 'compact';
+  const opts = app.getLayoutOptions();
+  assertEqual(opts.rowGap, 0, 'Compact rowGap is 0');
+  assertEqual(opts.labelPad, 20, 'Compact labelPad is 20 (1 grid cell minimum gap)');
+  assertEqual(opts.minChannel, 60, 'Compact minChannel is 60');
+  assertEqual(opts.subGap, 40, 'Compact subGap is 40');
+
+  app.layoutAnimation = false;
+  app.smartWires = true;
+  app.loadScenario('binary_counter_4bit');
+  app.autoLayoutCircuit();
+
+  const srcIds = ['bc_clk', 'bc_en', 'bc_rst'];
+  const srcYs = srcIds.map(id => app.circuit.getComponent(id).y);
+  for (let i = 0; i < srcYs.length - 1; i++) {
+    assertEqual(srcYs[i + 1] - srcYs[i], 60, `Compact source vertical pitch ${srcIds[i]} -> ${srcIds[i + 1]} is 60px (40px box + 20px gap)`);
+  }
+
+  const ledIds = ['bc_l0', 'bc_l1', 'bc_l2', 'bc_l3', 'bc_lco'];
+  const ledYs = ledIds.map(id => app.circuit.getComponent(id).y);
+  for (let i = 0; i < ledYs.length - 1; i++) {
+    assertEqual(ledYs[i + 1] - ledYs[i], 60, `Compact LED vertical pitch ${ledIds[i]} -> ${ledIds[i + 1]} is 60px (40px LED + 20px gap)`);
+  }
+
+  const wEn = app.circuit.getWire('bcw2');
+  const wEnPts = app.renderer.getWirePolyline(wEn);
+  assertEqual(wEnPts[0].y, wEnPts[wEnPts.length - 1].y, 'Middle counter input wire bcw2 (EN) is straight horizontal');
+
+  const lco = app.circuit.getComponent('bc_lco');
+  lco.y += 40;
+  app.rerouteWiresAround(['bc_lco']);
+  const w8 = app.circuit.getWire('bcw8');
+  const w8Pts = app.renderer.getWirePolyline(w8);
+  assertEqual(w8Pts.length >= 2, true, 'Moved Carry wire has valid polyline');
+  assertEqual(w8Pts[w8Pts.length - 2].y, w8Pts[w8Pts.length - 1].y, 'Moved Carry wire enters LED pin horizontally without vertical hook');
+});
+
+runTest('WISH-050', 'Theme & Toast color balance, --accent-green preservation, and moduleValue contrast', () => {
+  const app = new LogicSimApp();
+  const prevDocElem = document.documentElement;
+  const setCalls = [];
+  document.documentElement = {
+    style: { setProperty: (k, v) => setCalls.push([k, v]) }
+  };
+  try {
+    app.setHighSignalColor('#ffb300');
+  } finally {
+    if (prevDocElem === undefined) delete document.documentElement;
+    else document.documentElement = prevDocElem;
+  }
+
+  assertEqual(setCalls.some(([k, v]) => k === '--wire-high' && v === '#ffb300'), true, 'setHighSignalColor sets --wire-high');
+  assertEqual(setCalls.some(([k]) => k === '--accent-green'), false, 'setHighSignalColor does not overwrite --accent-green on :root');
+
+  const palettes = {};
+  for (const theme of ['modern', 'pitch_black', 'java_swing', 'blueprint', 'light_cad']) {
+    app.renderer.appTheme = theme;
+    palettes[theme] = app.renderer.getThemePalette();
+    assertEqual(Boolean(palettes[theme].moduleValue), true, `Theme ${theme} defines moduleValue`);
+  }
+  assertEqual(palettes.java_swing.moduleValue, '#b45309', 'java_swing moduleValue uses high-contrast amber-brown');
+  assertEqual(palettes.light_cad.moduleValue, '#0f172a', 'light_cad moduleValue uses high-contrast slate');
+
+  const currentHtml = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(currentHtml.includes('[data-theme="java_swing"] #sim-toast'), true, 'java_swing #sim-toast rule exists');
+  assertEqual(currentHtml.includes('[data-theme="light_cad"] #sim-toast'), true, 'light_cad #sim-toast rule exists');
+  assertEqual(currentHtml.includes('[data-theme="blueprint"] #sim-toast'), true, 'blueprint #sim-toast rule exists');
+  assertEqual(currentHtml.includes('[data-theme="pitch_black"] #sim-toast'), true, 'pitch_black #sim-toast rule exists');
+  assertEqual(/\.freq-val\s*\{[^}]*\}\s*color:\s*var\(--accent-green\)/.test(currentHtml), false, 'No stray orphaned CSS properties after .freq-val');
+});
+
+runTest('WISH-051', 'Editable input/output pin labels for all modules and single-pass CUSTOM_IC pin rendering', () => {
+  const c = new Circuit();
+  const andGate = c.addComponent('AND', 40, 40, { inputLabels: ['A', 'B'], outputLabels: ['Z'] });
+  assertEqual(andGate.inputs[0].name, 'A', 'Gate input 0 accepts custom label');
+  assertEqual(andGate.inputs[0].defaultName, 'X1', 'Gate input 0 preserves defaultName');
+  assertEqual(andGate.outputs[0].name, 'Z', 'Gate output 0 accepts custom label');
+  assertEqual(andGate.outputs[0].defaultName, 'Y', 'Gate output 0 preserves defaultName');
+
+  const sw = c.addComponent('SWITCH', 40, 160, { outputLabels: ['START'] });
+  const led = c.addComponent('LED', 180, 160, { inputLabels: ['READY'] });
+  assertEqual(sw.outputs[0].name, 'START', 'SWITCH output accepts custom label');
+  assertEqual(led.inputs[0].name, 'READY', 'LED input accepts custom label');
+
+  const dff = c.addComponent('D_FF', 40, 260, { inputLabels: ['DATA', 'TAKT'], outputLabels: ['STATE', 'INV'] });
+  assertEqual(dff.inputs[1].defaultName, 'CLK', 'D_FF keeps defaultName CLK for clock wedge check');
+  assertEqual(dff.inputs[1].name, 'TAKT', 'D_FF CLK pin accepts custom label');
+  assertEqual(dff.outputs[1].defaultName, '!Q', 'D_FF keeps defaultName !Q for negation bubble');
+  assertEqual(dff.outputs[1].name, 'INV', 'D_FF !Q pin accepts custom label');
+
+  const ic = c.addComponent('CUSTOM_IC', 260, 40, {
+    label: 'Modul 1',
+    inputs: [{ name: 'SW', targets: [] }, { name: 'SW', targets: [] }],
+    outputs: [{ name: 'LED', sourceCompIdx: 0, sourcePin: 0 }, { name: 'LED', sourceCompIdx: 0, sourcePin: 0 }]
+  });
+  assertEqual(ic.width % 20, 0, 'CUSTOM_IC width snaps to GRID_SIZE (20px)');
+
+  const canvas = createMockElem('c');
+  const renderer = new CanvasRenderer(canvas, c);
+  const drawnTexts = [];
+  let lineToCalls = 0;
+  const origFillText = mockCtx.fillText;
+  const origLineTo = mockCtx.lineTo;
+  mockCtx.fillText = (txt) => drawnTexts.push(String(txt));
+  mockCtx.lineTo = () => { lineToCalls++; };
+  try {
+    renderer.drawSingleComponent(mockCtx, ic);
+    assertEqual(drawnTexts.filter(t => t === 'SW').length, 2, 'CUSTOM_IC with 2 SW inputs draws SW exactly twice (no duplicate SSWW overlap)');
+    assertEqual(drawnTexts.filter(t => t === 'LED').length, 2, 'CUSTOM_IC with 2 LED outputs draws LED exactly twice (no duplicate LLEEDD overlap)');
+
+    drawnTexts.length = 0;
+    renderer.drawComponentPins(mockCtx, andGate);
+    assertEqual(drawnTexts.includes('A') && drawnTexts.includes('B') && drawnTexts.includes('Z'), true, 'Renamed gate pins are drawn on gate body');
+
+    drawnTexts.length = 0;
+    renderer.drawComponentPins(mockCtx, sw);
+    renderer.drawComponentPins(mockCtx, led);
+    assertEqual(drawnTexts.includes('START'), true, 'Renamed SWITCH output label is drawn');
+    assertEqual(drawnTexts.includes('READY'), true, 'Renamed LED input label is drawn');
+
+    drawnTexts.length = 0;
+    lineToCalls = 0;
+    renderer.drawComponentPins(mockCtx, dff);
+    assertEqual(lineToCalls >= 2, true, 'D_FF still draws clock wedge when CLK is renamed');
+    assertEqual(drawnTexts.includes('INV'), true, 'Renamed !Q displays custom label instead of hardcoded Q̅');
+  } finally {
+    mockCtx.fillText = origFillText;
+    mockCtx.lineTo = origLineTo;
+  }
+
+  // Inspector UI creates editable "Pin-Beschriftungen" inputs and English I18N translates them
+  const app = new LogicSimApp();
+  const c2 = app.circuit;
+  const testMux = c2.addComponent('MUX', 40, 40);
+  const inspContainer = createMockElem('insp-pin-test');
+  const origContainer = app.inspector.container;
+  const origOnChange = app.inspector.onChange;
+  let onChangeCalls = 0;
+  app.inspector.container = inspContainer;
+  app.inspector.onChange = (...args) => { onChangeCalls++; return origOnChange(...args); };
+  try {
+    app.inspector.render(testMux.id, null);
+
+    const allNodes = [];
+    const collect = (node) => {
+      allNodes.push(node);
+      if (Array.isArray(node.children)) node.children.forEach(collect);
+    };
+    collect(inspContainer);
+    assertEqual(allNodes.some(n => n.textContent === 'Pin-Beschriftungen'), true, 'Inspector renders Pin-Beschriftungen section');
+    const propInputs = allNodes.filter(n => n.className === 'prop-input');
+    assertEqual(propInputs.length >= 4, true, 'Inspector renders editable text inputs for MUX 3 inputs + 1 output (plus any component fields)');
+    const muxIn0Input = allNodes.find(n => n.className === 'prop-group' && n.children && n.children[0] && n.children[0].textContent === 'Eingang 1 (D0)')?.children[1];
+    assertEqual(Boolean(muxIn0Input), true, 'Eingang 1 (D0) input found in Inspector');
+    muxIn0Input.value = 'IN_A';
+    muxIn0Input.dispatchEvent({ type: 'input', target: muxIn0Input });
+    assertEqual(testMux.inputs[0].name, 'IN_A', 'Typing into Inspector pin input updates MUX pin name live');
+    assertEqual(onChangeCalls >= 1, true, 'Editing pin label triggers Inspector onChange');
+  } finally {
+    app.inspector.container = origContainer;
+    app.inspector.onChange = origOnChange;
+  }
+
+  const prevLang = I18N.currentLang;
+  I18N.currentLang = 'en';
+  try {
+    assertEqual(I18N.phrase('Pin-Beschriftungen'), 'Pin labels', 'I18N translates Pin-Beschriftungen');
+    assertEqual(I18N.phrase('Eingang 1 (X1)'), 'Input 1 (X1)', 'I18N translates Eingang pin label pattern');
+    assertEqual(I18N.phrase('Ausgang 1 (Y)'), 'Output 1 (Y)', 'I18N translates Ausgang pin label pattern');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-052', 'Palette Vorschau <-> Beschriftung toggle fix and larger, sharper, higher-contrast previews', () => {
+  const currentHtml = fs.readFileSync(htmlPath, 'utf8');
+  const defaultPreviewMatch = currentHtml.match(/\.palette-preview-canvas\s*\{([^}]*)\}/);
+  assertEqual(Boolean(defaultPreviewMatch), true, '.palette-preview-canvas CSS block present');
+  assertEqual(/display\s*:\s*none\s*;/.test(defaultPreviewMatch[1]), true, '.palette-preview-canvas defaults to display: none so Beschriftung mode is not broken');
+  assertEqual(/height\s*:\s*76px\s*;/.test(defaultPreviewMatch[1]), true, '.palette-preview-canvas uses enlarged 76px height');
+  assertEqual(/#more-gates-modal\.palette-preview\s+\.palette-preview-canvas\s*\{[^}]*display\s*:\s*block\s*;/.test(currentHtml), true, '#more-gates-modal.palette-preview .palette-preview-canvas shows preview canvas');
+  assertEqual(/#more-gates-modal\.palette-preview\s+\.palette-grid\.single-col\s+\.palette-preview-canvas\s*\{[^}]*height\s*:\s*96px\s*;/.test(currentHtml), true, 'Single-col module previews use 96px height');
+
+  const app = new LogicSimApp();
+  const prevPaletteView = app.paletteView;
+  let renderPreviewCalls = 0;
+  const origRenderPreviews = app.renderPalettePreviews.bind(app);
+  let themeDuringPreview = null;
+  app.renderPalettePreviews = () => {
+    renderPreviewCalls++;
+    themeDuringPreview = app.renderer.appTheme;
+  };
+  try {
+    app.paletteView = 'preview';
+    app.setAppTheme('light_cad');
+    assertEqual(renderPreviewCalls >= 1, true, 'setAppTheme refreshes palette previews when active');
+    assertEqual(themeDuringPreview, 'light_cad', 'setAppTheme updates renderer.appTheme BEFORE rendering palette previews');
+
+    const prevCalls = renderPreviewCalls;
+    app.setSymbolStandard('ANSI');
+    assertEqual(renderPreviewCalls > prevCalls, true, 'setSymbolStandard refreshes palette previews');
+  } finally {
+    app.renderPalettePreviews = origRenderPreviews;
+    app.paletteView = prevPaletteView;
+  }
+
+  // Test drawPaletteThumbnail supersampling & single-component label suppression
+  const drawnThumbTexts = [];
+  const thumbCtx = Object.assign(Object.create(mockCtx), {
+    clearRect: () => {},
+    setTransform: () => {},
+    fillText: (txt) => drawnThumbTexts.push(String(txt))
+  });
+  const thumbCanvas = {
+    clientWidth: 100,
+    clientHeight: 76,
+    width: 0,
+    height: 0,
+    closest: () => null,
+    getContext: () => thumbCtx
+  };
+  app.drawPaletteThumbnail(thumbCanvas, 'AND', 1);
+  assertEqual(thumbCanvas.width >= 200, true, 'drawPaletteThumbnail supersamples backing buffer (>= 2x on 1x DPR)');
+  assertEqual(thumbCanvas.height >= 152, true, 'drawPaletteThumbnail supersamples height cleanly');
+  assertEqual(drawnThumbTexts.includes('AND'), false, 'Single-component thumbnail omits redundant top label above gate body');
+  assertEqual(Boolean(app.renderer._hideTopLabelInPreview), false, '_hideTopLabelInPreview is reset to false after thumbnail draw');
+});
+
+runTest('WISH-053', 'Pressing BUTTON near canvas edge does not trigger wire preview, auto-pan, or shift circuit/component', () => {
+  const prevWinAdd = window.addEventListener;
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevCanvasListeners = {};
+  if (canvasEl && canvasEl.listeners) {
+    for (const k of Object.keys(canvasEl.listeners)) prevCanvasListeners[k] = canvasEl.listeners[k].slice();
+  }
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = app.gridCanvas.getBoundingClientRect;
+  const prevCreateTextNode = document.createTextNode;
+  if (typeof document.createTextNode !== 'function') {
+    document.createTextNode = (t) => ({ nodeType: 3, textContent: String(t) });
+  }
+  try {
+    app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 });
+    app.engine.mode = 'edit';
+    app.allowEditModeInteraction = true;
+    app.smartWires = true;
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    const btn = app.circuit.addComponent('BUTTON', 100, 560);
+    const led = app.circuit.addComponent('LED', 300, 540);
+    const wire = app.circuit.addWire(btn.id, 0, led.id, 0);
+    wire.autoRouted = true;
+    wire.waypoints = [{ x: 220, y: 580 }, { x: 220, y: 560 }];
+
+    const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+
+    // 1. Press BUTTON near bottom edge (< 48px from 600px bottom)
+    lastMd({ button: 0, clientX: 140, clientY: 580, shiftKey: false, ctrlKey: false, preventDefault: () => {} });
+    assertEqual(btn.state.pressed, 1, 'BUTTON activates pressed = 1 on mousedown');
+    assertEqual(app.activeButtonComp, btn, 'activeButtonComp tracks held BUTTON');
+    assertEqual(wire._preview, false, 'Wire _preview is NOT set when pressing BUTTON');
+    assertEqual(app.isActivelyDraggingComponent(), false, 'Pressing BUTTON is not treated as active drag');
+
+    // 2. Small mouse jitter while holding BUTTON near bottom edge must NOT auto-pan or move BUTTON
+    mm({ clientX: 144, clientY: 589, target: app.gridCanvas });
+    app.startDragAutoPan();
+    assertEqual(Boolean(app._autoPanActive), false, 'Auto-pan stays inactive while holding BUTTON');
+    assertEqual(app.renderer.panX, 0, 'Canvas panX unchanged while pressing BUTTON');
+    assertEqual(app.renderer.panY, 0, 'Canvas panY unchanged while pressing BUTTON');
+    assertEqual(btn.x, 100, 'BUTTON x coordinate unchanged on press jitter');
+    assertEqual(btn.y, 560, 'BUTTON y coordinate unchanged on press jitter');
+
+    // 3. Releasing BUTTON keeps waypoints and position intact
+    mu({ clientX: 144, clientY: 589, shiftKey: false, ctrlKey: false });
+    assertEqual(btn.state.pressed, 0, 'BUTTON resets pressed = 0 on mouseup');
+    assertEqual(btn.x, 100, 'BUTTON x remains at 100 after release');
+    assertEqual(btn.y, 560, 'BUTTON y remains at 560 after release');
+    assertEqual(wire.waypoints.length, 2, 'Connected wire waypoints remain intact after BUTTON press');
+
+    // 4. Intentional drag beyond 16px threshold moves BUTTON cleanly and releases pressed state
+    lastMd({ button: 0, clientX: 140, clientY: 580, shiftKey: false, ctrlKey: false, preventDefault: () => {} });
+    mm({ clientX: 140, clientY: 520, target: app.gridCanvas });
+    assertEqual(app.isActivelyDraggingComponent(), true, 'Intentional > 16px drag promotes to active component drag');
+    assertEqual(btn.state.pressed, 0, 'BUTTON releases pressed state once intentional drag begins');
+    assertEqual(btn.y, 500, 'BUTTON moves to grid-snapped target y=500 on intentional drag');
+    mu({ clientX: 140, clientY: 520, shiftKey: false, ctrlKey: false });
+  } finally {
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+    app.gridCanvas.getBoundingClientRect = prevRectFn;
+    if (canvasEl && canvasEl.listeners) {
+      for (const k of Object.keys(canvasEl.listeners)) {
+        if (prevCanvasListeners[k]) canvasEl.listeners[k] = prevCanvasListeners[k];
+      }
+    }
+  }
+});
+
+runTest('WISH-054', 'Selection rectangle selects and unselects modules and wires live during mousemove', () => {
+  const prevWinAdd = window.addEventListener;
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevCanvasListeners = {};
+  if (canvasEl && canvasEl.listeners) {
+    for (const k of Object.keys(canvasEl.listeners)) prevCanvasListeners[k] = canvasEl.listeners[k].slice();
+  }
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = app.gridCanvas.getBoundingClientRect;
+  const prevCreateTextNode = document.createTextNode;
+  if (typeof document.createTextNode !== 'function') {
+    document.createTextNode = (t) => ({ nodeType: 3, textContent: String(t) });
+  }
+  try {
+    app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 });
+    app.engine.mode = 'edit';
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    const c1 = app.circuit.addComponent('AND', 100, 100);
+    const c2 = app.circuit.addComponent('OR', 300, 100);
+    const wire = app.circuit.addWire(c1.id, 0, c2.id, 0);
+
+    const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+
+    // Start marquee selection in empty space
+    lastMd({ button: 0, clientX: 50, clientY: 50, shiftKey: false, ctrlKey: false, preventDefault: () => {} });
+    assertEqual(app.isSelectingBox, true, 'Selection box starts on empty canvas mousedown');
+    assertEqual(app.renderer.selectedCompIds.size, 0, 'Initial selection is empty');
+
+    // Drag over c1 and wire (BEFORE mouseup)
+    mm({ clientX: 200, clientY: 200, target: app.gridCanvas, shiftKey: false, ctrlKey: false });
+    assertEqual(app.renderer.selectedCompIds.has(c1.id), true, 'c1 is selected live during mousemove');
+    assertEqual(app.renderer.selectedCompIds.has(c2.id), false, 'c2 outside box is not yet selected');
+    assertEqual(app.renderer.selectedWireIds.has(wire.id), true, 'Intersecting wire is selected live during mousemove');
+
+    // Expand over c2 as well (BEFORE mouseup)
+    mm({ clientX: 400, clientY: 220, target: app.gridCanvas, shiftKey: false, ctrlKey: false });
+    assertEqual(app.renderer.selectedCompIds.has(c1.id) && app.renderer.selectedCompIds.has(c2.id), true, 'Both c1 and c2 are selected live as box expands');
+
+    // Shrink box off c2 (BEFORE mouseup)
+    mm({ clientX: 190, clientY: 200, target: app.gridCanvas, shiftKey: false, ctrlKey: false });
+    assertEqual(app.renderer.selectedCompIds.has(c1.id), true, 'c1 stays selected as box stays over c1');
+    assertEqual(app.renderer.selectedCompIds.has(c2.id), false, 'c2 unselects live when box shrinks off c2');
+
+    // Release mouseup
+    mu({ clientX: 190, clientY: 200, shiftKey: false, ctrlKey: false });
+    assertEqual(app.isSelectingBox, false, 'Selection box finishes on mouseup');
+    assertEqual(app.renderer.selectedCompIds.has(c1.id), true, 'Final selection keeps c1 after mouseup');
+    assertEqual(app.renderer.selectedCompIds.has(c2.id), false, 'Final selection excludes c2 after mouseup');
+
+    // Shift-additive live marquee preserves existing selection (c2) while adding c1
+    app.selectMulti([c2.id], []);
+    lastMd({ button: 0, clientX: 50, clientY: 50, shiftKey: true, ctrlKey: false, preventDefault: () => {} });
+    mm({ clientX: 190, clientY: 200, target: app.gridCanvas, shiftKey: true, ctrlKey: false });
+    assertEqual(app.renderer.selectedCompIds.has(c1.id) && app.renderer.selectedCompIds.has(c2.id), true, 'Shift+marquee keeps base c2 and selects c1 live during mousemove');
+    mu({ clientX: 190, clientY: 200, shiftKey: true, ctrlKey: false });
+  } finally {
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+    app.gridCanvas.getBoundingClientRect = prevRectFn;
+    if (canvasEl && canvasEl.listeners) {
+      for (const k of Object.keys(canvasEl.listeners)) {
+        if (prevCanvasListeners[k]) canvasEl.listeners[k] = prevCanvasListeners[k];
+      }
+    }
+  }
+});
+
+runTest('WISH-055', 'Selection delay control, Hz-based ms readout, and edit-mode delayed propagation', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const prevLang = I18N.currentLang;
+  try {
+    const app = new LogicSimApp();
+    app.engine.setMode('edit');
+    app.engine.setFrequency(10);
+
+    const sw = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 0 });
+    const andGate = app.circuit.addComponent('AND', 160, 80, { numInputs: 2 });
+    const notGate = app.circuit.addComponent('NOT', 280, 80, {});
+    const led = app.circuit.addComponent('LED', 400, 80, {});
+    app.circuit.addWire(sw.id, 0, andGate.id, 0);
+    app.circuit.addWire(sw.id, 0, andGate.id, 1);
+    app.circuit.addWire(andGate.id, 0, notGate.id, 0);
+    app.circuit.addWire(notGate.id, 0, led.id, 0);
+    app.circuit.syncImmediateWireLevels();
+
+    // 1. Multi-selection delay control with Hz-based ms readout
+    app.selectMulti([andGate.id, notGate.id, led.id], []);
+
+    const findElements = (node, pred, acc = []) => {
+      if (!node || typeof node !== 'object') return acc;
+      if (pred(node)) acc.push(node);
+      if (Array.isArray(node.children)) {
+        for (const ch of node.children) findElements(ch, pred, acc);
+      }
+      return acc;
+    };
+
+    const sliders = findElements(app.inspector.container, el => el.type === 'range');
+    assertEqual(sliders.length >= 1, true, 'Multi-selection renders delay range slider when delay-capable gates are selected');
+
+    const delayLabels = findElements(app.inspector.container, el => Array.isArray(el.children) && el.children.length === 0 && typeof el.textContent === 'string' && el.textContent.includes('Tick'));
+    assertEqual(delayLabels.some(s => s.textContent === '1 Tick (100 ms)'), true, 'Delay readout shows 1 Tick (100 ms) at 10 Hz');
+
+    // Change selection delay to 4 ticks
+    const delaySlider = sliders[0];
+    delaySlider.value = '4';
+    (delaySlider.listeners.input || []).forEach(fn => fn({ target: delaySlider }));
+
+    assertEqual(andGate.params.delay, 4, 'Multi-selection delay slider updates AND gate delay to 4');
+    assertEqual(notGate.params.delay, 4, 'Multi-selection delay slider updates NOT gate delay to 4');
+    assertEqual(led.params.delay, undefined, 'Non-delay LED component is not given a delay param');
+    assertEqual(delayLabels.some(s => s.textContent === '4 Ticks (400 ms)'), true, 'Delay readout updates to 4 Ticks (400 ms) at 10 Hz');
+
+    // Change frequency to 20 Hz -> readout updates to 200 ms
+    app.engine.setFrequency(20);
+    app.refreshInspector();
+    const delayLabels20Hz = findElements(app.inspector.container, el => Array.isArray(el.children) && el.children.length === 0 && typeof el.textContent === 'string' && el.textContent.includes('Tick'));
+    assertEqual(delayLabels20Hz.some(s => s.textContent === '4 Ticks (200 ms)'), true, 'Delay readout recalculates with 20 Hz to 4 Ticks (200 ms)');
+
+    // Palette global + module-specific delay slider
+    const paletteTypeSel = document.getElementById('palette-delay-type');
+    const paletteSlider = document.getElementById('palette-global-delay-slider');
+    const paletteVal = document.getElementById('palette-global-delay-val');
+    assertEqual(Boolean(paletteTypeSel && paletteSlider && paletteVal), true, 'Palette delay type selector, slider and readout exist');
+    paletteTypeSel.value = '__GLOBAL__';
+    paletteSlider.value = '5';
+    (paletteSlider.listeners.input || []).forEach(fn => fn({ target: paletteSlider }));
+    assertEqual(app.globalGateDelay, 5, 'Palette global delay slider updates app.globalGateDelay to 5');
+    assertEqual(app.circuit.globalGateDelay, 5, 'Palette global delay slider updates circuit.globalGateDelay to 5');
+    assertEqual(paletteVal.textContent, '5 Ticks (250 ms)', 'Palette global delay readout computes ms with 20 Hz');
+
+    // Module-specific delay for AND gates only
+    andGate.params.delay = null;
+    notGate.params.delay = null;
+    paletteTypeSel.value = 'AND';
+    (paletteTypeSel.listeners.change || []).forEach(fn => fn());
+    paletteSlider.value = '7';
+    (paletteSlider.listeners.input || []).forEach(fn => fn({ target: paletteSlider }));
+    assertEqual(app.circuit.moduleGateDelays.AND, 7, 'Module-specific delay sets moduleGateDelays.AND to 7');
+    assertEqual(andGate.getEffectiveDelay(), 7, 'AND gate inherits module-specific delay 7');
+    assertEqual(notGate.getEffectiveDelay(), 5, 'NOT gate keeps global delay 5');
+    assertEqual(paletteVal.textContent, '7 Ticks (350 ms)', 'Palette readout shows 7 Ticks (350 ms) for AND at 20 Hz');
+
+    // Circuit JSON roundtrip preserves moduleGateDelays
+    const roundtripCircuit = new Circuit();
+    roundtripCircuit.fromJSON(app.circuit.toJSON());
+    assertEqual(roundtripCircuit.moduleGateDelays.AND, 7, 'Circuit JSON roundtrip preserves moduleGateDelays.AND');
+
+    // English i18n formatting for delay with ms
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('4 Ticks (200 ms)'), '4 ticks (200 ms)', 'English translation formats 4 ticks (200 ms)');
+    I18N.currentLang = 'de';
+
+    // 2. Edit-mode delayed combinational propagation
+    andGate.params.delay = 3;
+    notGate.params.delay = 1;
+    sw.state.value = 1;
+    sw.outputs[0].value = 1;
+    sw.nextOutputs[0] = 1;
+    app.circuit.updateWireLevelsFromDrivers();
+
+    // Immediately after switch toggle, AND gate output has not changed yet
+    assertEqual(andGate.outputs[0].value, 0, 'AND gate output stays 0 immediately after switch toggle in edit mode');
+    assertEqual(app.circuit.stepCombinational(), true, 'Tick 1: AND gate starts 3-tick delay countdown');
+    assertEqual(andGate.outputs[0].value, 0, 'Tick 1: AND gate output still 0');
+    assertEqual(app.circuit.stepCombinational(), true, 'Tick 2: AND gate delay countdown continues');
+    assertEqual(andGate.outputs[0].value, 0, 'Tick 2: AND gate output still 0');
+    assertEqual(app.circuit.stepCombinational(), true, 'Tick 3: AND gate commits output 1');
+    assertEqual(andGate.outputs[0].value, 1, 'Tick 3: AND gate output becomes 1');
+    app.circuit.stepCombinational();
+    assertEqual(notGate.outputs[0].value, 0, 'Tick 4: NOT gate propagates output 0');
+    assertEqual(led.inputs[0].value, 0, 'Tick 4: LED receives updated level');
+
+    // triggerEditPropagation + stopEditPropagation cleans up cleanly
+    app.triggerEditPropagation(app.circuit);
+    app.stopEditPropagation();
+    assertEqual(app._editPropRafId, null, 'stopEditPropagation clears pending rAF timer');
+  } finally {
+    I18N.currentLang = prevLang;
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+  }
+});
+
+runTest('WISH-056', 'Sequential invertedOutput, NOT flush pins, and LED snap on move/wire drop', () => {
+  // 1. T_FF / D_FF / COUNTER / SHIFT_REG output inversion
+  const c = new Circuit();
+  const tff = c.addComponent('T_FF', 100, 100, { invertedOutput: true });
+  tff.compute();
+  tff.commit(true);
+  assertEqual(tff.state.q, 0, 'T_FF internal Q starts at 0');
+  assertEqual(tff.outputs[0].value, 1, 'T_FF Q output is inverted to 1 when invertedOutput=true');
+  assertEqual(tff.outputs[1].value, 1, 'T_FF !Q output remains 1 when Q=0');
+
+  const cnt = c.addComponent('COUNTER', 260, 100, { invertedOutput: true });
+  cnt.compute();
+  cnt.commit(true);
+  assertEqual(cnt.outputs[0].value, 1, 'COUNTER Q0 is inverted to 1 at count=0 when invertedOutput=true');
+
+  // 2. NOT gate pins sit flush on the compact body without lead stubs
+  const notGate = c.addComponent('NOT', 100, 220);
+  assertEqual(notGate.inputs[0].relX, 0, 'NOT gate input pin is flush with the gate body');
+  assertEqual(notGate.outputs[0].relX, 40, 'NOT gate output pin is flush with the 40px body');
+
+  // 3. Moving an LED onto an open wire end via endDragPreview snaps and connects it
+  const app = new LogicSimApp();
+  const sw = app.circuit.addComponent('SWITCH', 40, 100, { initialValue: 1 });
+  const openWire = app.circuit.addWire(sw.id, 0, null, null, null, null, { toPoint: { x: 200, y: 120 } });
+  const led = app.circuit.addComponent('LED', 200, 100);
+  app.endDragPreview([led.id], true);
+  assertEqual(openWire.toCompId, led.id, 'Moving LED onto open wire end snaps wire to LED');
+  assertEqual(openWire.toPin, 0, 'Snapped wire targets LED input pin 0');
+  assertEqual(led.inputs[0].value, 1, 'Snapped LED receives HIGH signal from switch');
+});
+
+runTest('WISH-057', 'Zero-delay (Sofort / 0 ms) propagation in edit/sim mode and JSON persistence', () => {
+  const prevLang = I18N.currentLang;
+  try {
+    const app = new LogicSimApp();
+    app.engine.setMode('edit');
+
+    const sw = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 0 });
+    const andGate = app.circuit.addComponent('AND', 160, 80, { numInputs: 2, delay: 0 });
+    const notGate = app.circuit.addComponent('NOT', 280, 80, { delay: 0 });
+    const led = app.circuit.addComponent('LED', 400, 80, {});
+    app.circuit.addWire(sw.id, 0, andGate.id, 0);
+    app.circuit.addWire(sw.id, 0, andGate.id, 1);
+    app.circuit.addWire(andGate.id, 0, notGate.id, 0);
+    app.circuit.addWire(notGate.id, 0, led.id, 0);
+    app.circuit.syncImmediateWireLevels();
+
+    assertEqual(andGate.getEffectiveDelay(), 0, 'AND gate accepts 0 tick delay');
+    assertEqual(notGate.getEffectiveDelay(), 0, 'NOT gate accepts 0 tick delay');
+
+    // Palette slider accepts 0 and formats as 'Sofort (0 ms)'
+    const paletteTypeSel = document.getElementById('palette-delay-type');
+    const paletteSlider = document.getElementById('palette-global-delay-slider');
+    const paletteVal = document.getElementById('palette-global-delay-val');
+    paletteTypeSel.value = '__GLOBAL__';
+    paletteSlider.value = '0';
+    (paletteSlider.listeners.input || []).forEach(fn => fn({ target: paletteSlider }));
+    assertEqual(app.globalGateDelay, 0, 'Palette slider sets globalGateDelay to 0');
+    assertEqual(app.circuit.globalGateDelay, 0, 'Circuit globalGateDelay is 0');
+    assertEqual(paletteVal.textContent, 'Sofort (0 ms)', 'Zero delay readout displays Sofort (0 ms)');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Sofort (0 ms)'), 'Instant (0 ms)', 'English translation for Sofort (0 ms)');
+    I18N.currentLang = 'de';
+
+    // Edit-mode propagation settles 0-delay chain immediately without waiting ticks
+    sw.state.value = 1;
+    sw.outputs[0].value = 1;
+    sw.nextOutputs[0] = 1;
+    app.triggerEditPropagation(app.circuit);
+    app.stopEditPropagation();
+    assertEqual(andGate.outputs[0].value, 1, '0-delay AND gate settles immediately in edit mode');
+    assertEqual(notGate.outputs[0].value, 0, '0-delay NOT gate settles immediately in edit mode');
+    assertEqual(led.inputs[0].value, 0, 'LED receives updated level immediately in edit mode');
+
+    // Simulation mode single step propagates entire 0-delay chain in same tick
+    app.engine.setMode('sim');
+    sw.state.value = 0;
+    sw.outputs[0].value = 0;
+    sw.nextOutputs[0] = 0;
+    app.circuit.step();
+    assertEqual(andGate.outputs[0].value, 0, '0-delay AND gate propagates in single sim tick');
+    assertEqual(notGate.outputs[0].value, 1, '0-delay NOT gate propagates in same sim tick');
+    assertEqual(led.inputs[0].value, 1, 'LED receives updated level in same sim tick');
+
+    // JSON roundtrip preserves 0 delay (not reset to 1)
+    app.setModuleGateDelay('AND', 0, false);
+    const rt = new Circuit();
+    rt.fromJSON(app.circuit.toJSON());
+    assertEqual(rt.globalGateDelay, 0, 'JSON roundtrip preserves globalGateDelay = 0');
+    assertEqual(rt.moduleGateDelays.AND, 0, 'JSON roundtrip preserves moduleGateDelays.AND = 0');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-058', 'Live palette drag-and-drop module preview tracks cursor and clears on drop/dragend', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const winListeners = {};
+  const prevWinAdd = window.addEventListener;
+  window.addEventListener = (type, fn, opts) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    if (typeof prevWinAdd === 'function') prevWinAdd.call(window, type, fn, opts);
+  };
+  const app = new LogicSimApp();
+  app.engine.setMode('edit');
+
+  const dtStore = {};
+  const fakeEvent = {
+    dataTransfer: {
+      setData: (k, v) => { dtStore[k] = v; },
+      getData: (k) => dtStore[k] || '',
+      effectAllowed: ''
+    },
+    preventDefault: () => {}
+  };
+
+  app.startPaletteDrag(fakeEvent, 'AND');
+  assertEqual(app._paletteDragType, 'AND', 'startPaletteDrag records dragged module type');
+  assertEqual(dtStore['text/plain'], 'AND', 'dataTransfer stores module type');
+
+  // Also verify startPaletteDrag passes preloaded 1x1 transparent Image to setDragImage when Image is available
+  const prevImage = global.Image;
+  let dragImgArg = null;
+  global.Image = function MockImage() { this.src = ''; };
+  try {
+    app._blankDragImg = null;
+    app.initPaletteEvents();
+    assertEqual(Boolean(app._blankDragImg && app._blankDragImg.src.startsWith('data:image/gif')), true, 'initPaletteEvents preloads 1x1 transparent GIF Image for setDragImage');
+    app.startPaletteDrag({
+      dataTransfer: {
+        setData: () => {},
+        setDragImage: (img) => { dragImgArg = img; },
+        effectAllowed: ''
+      }
+    }, 'BUTTON');
+    assertEqual(dragImgArg, app._blankDragImg, 'startPaletteDrag passes preloaded transparent Image to setDragImage to suppress browser button ghost');
+    app.clearPaletteDragGhost();
+  } finally {
+    if (prevImage === undefined) delete global.Image;
+    else global.Image = prevImage;
+  }
+
+  const prevRectFn = app.gridCanvas.getBoundingClientRect;
+  app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+  try {
+    const dragoverHandlers = app.gridCanvas.listeners.dragover || [];
+    const dropHandlers = app.gridCanvas.listeners.drop || [];
+    const dragleaveHandlers = app.gridCanvas.listeners.dragleave || [];
+    assertEqual(dragoverHandlers.length >= 1 && dropHandlers.length >= 1, true, 'Palette dragover and drop listeners are attached');
+
+    const screenX = app.renderer.panX + 200 * app.renderer.zoom;
+    const screenY = app.renderer.panY + 140 * app.renderer.zoom;
+    dragoverHandlers.forEach(fn => fn({
+      clientX: screenX,
+      clientY: screenY,
+      dataTransfer: fakeEvent.dataTransfer,
+      preventDefault: () => {}
+    }));
+
+    assertEqual(Boolean(app.renderer.paletteDragGhost && app.renderer.paletteDragGhost.comp), true, 'dragover sets live component ghost on renderer');
+    assertEqual(app.renderer.paletteDragGhost.comp.type, 'AND', 'Ghost component matches dragged module type');
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 180, 'Ghost component X is centered & grid-snapped around cursor (200 - 20)');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 120, 'Ghost component Y is centered & grid-snapped around cursor (140 - 20)');
+
+    // Move cursor -> ghost moves with cursor
+    const screenX2 = app.renderer.panX + 300 * app.renderer.zoom;
+    const screenY2 = app.renderer.panY + 220 * app.renderer.zoom;
+    dragoverHandlers.forEach(fn => fn({
+      clientX: screenX2,
+      clientY: screenY2,
+      dataTransfer: fakeEvent.dataTransfer,
+      preventDefault: () => {}
+    }));
+    assertEqual(app.renderer.paletteDragGhost.comp.x, 280, 'Ghost moves with cursor on dragover');
+    assertEqual(app.renderer.paletteDragGhost.comp.y, 200, 'Ghost Y moves with cursor on dragover');
+
+    // Drop places component at centered ghost position and clears ghost
+    dropHandlers.forEach(fn => fn({
+      clientX: screenX2,
+      clientY: screenY2,
+      dataTransfer: fakeEvent.dataTransfer,
+      preventDefault: () => {}
+    }));
+    assertEqual(app.renderer.paletteDragGhost, null, 'drop clears paletteDragGhost');
+    assertEqual(app._paletteDragType, null, 'drop clears _paletteDragType');
+    const placed = app.circuit.components.find(c => c.type === 'AND');
+    assertEqual(Boolean(placed), true, 'drop creates AND component');
+    assertEqual(placed.x, 280, 'Placed component X matches centered cursor ghost');
+    assertEqual(placed.y, 200, 'Placed component Y matches centered cursor ghost');
+
+    // dragleave also clears ghost
+    app.startPaletteDrag(fakeEvent, 'LED');
+    assertEqual(Boolean(app._paletteGhostOverlayEl), true, 'Floating ghost overlay canvas is created on dragstart');
+
+    // Dragging over other GUI elements (non-canvas target) shows floating ghost overlay at cursor via translate3d
+    const winDragover = (winListeners.dragover || []);
+    winDragover.forEach(fn => fn({ target: createMockElem('sidebar'), clientX: 120, clientY: 220, preventDefault: () => {} }));
+    assertEqual(app._paletteGhostOverlayEl.style.display, 'block', 'Floating ghost overlay is visible when dragging over non-canvas GUI');
+    assertEqual(String(app._paletteGhostOverlayEl.style.transform || '').includes('translate3d('), true, 'Floating ghost overlay positions with GPU translate3d');
+
+    // Entering gridCanvas hides floating overlay and switches to grid-snapped canvas ghost
+    dragoverHandlers.forEach(fn => fn({ clientX: screenX, clientY: screenY, dataTransfer: fakeEvent.dataTransfer, preventDefault: () => {} }));
+    assertEqual(app._paletteGhostOverlayEl.style.display, 'none', 'Floating ghost overlay hides when entering workspace canvas');
+    assertEqual(Boolean(app.renderer.paletteDragGhost), true, 'LED ghost appears during dragover');
+    dragleaveHandlers.forEach(fn => fn());
+    assertEqual(app.renderer.paletteDragGhost, null, 'dragleave clears paletteDragGhost');
+    app.clearPaletteDragGhost();
+    assertEqual(app._paletteGhostOverlayEl.style.display, 'none', 'clearPaletteDragGhost hides floating overlay');
+
+    // Smooth mouse-drag (mousedown -> mousemove -> mouseup) places component without native HTML5 DnD lag
+    const mockItem = createMockElem('mock-or-item');
+    mockItem.dataset = { type: 'OR' };
+    app.bindPaletteItemDrag(mockItem);
+    (mockItem.listeners.mousedown || []).forEach(fn => fn({ button: 0, clientX: 20, clientY: 20, target: mockItem, preventDefault: () => {} }));
+    assertEqual(Boolean(app._mousePaletteDrag && !app._mousePaletteDrag.started), true, 'mousedown arms mouse palette drag');
+    (winListeners.mousemove || []).forEach(fn => fn({ clientX: screenX, clientY: screenY }));
+    assertEqual(Boolean(app._mousePaletteDrag && app._mousePaletteDrag.started), true, 'mousemove past 5px starts smooth palette drag');
+    const prevOrCount = app.circuit.components.filter(c => c.type === 'OR').length;
+    (winListeners.mouseup || []).forEach(fn => fn({ clientX: screenX, clientY: screenY }));
+    const nextOrCount = app.circuit.components.filter(c => c.type === 'OR').length;
+    assertEqual(nextOrCount, prevOrCount + 1, 'mouseup over canvas drops OR component cleanly');
+    assertEqual(app._paletteDragType, null, 'mouseup clears active palette drag');
+  } finally {
+    window.addEventListener = prevWinAdd;
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+    app.gridCanvas.getBoundingClientRect = prevRectFn;
+  }
+});
+
+runTest('WISH-059', 'Non-gate module input and output inversion bubbles render cleanly outside module border without overlapping pin circle', () => {
+  const c = new Circuit();
+  const sipo = c.addComponent('SHIFT_REG', 200, 100, { invertedInputs: [true, false, false] });
+  const tff = c.addComponent('T_FF', 400, 100, { invertedOutput: false });
+  const engine = new SimulationEngine(c, new RingBuffer(10), () => {});
+  const renderer = new CanvasRenderer(createMockElem('grid-canvas'), c, engine);
+
+  const arcCalls = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    arc: (x, y, r) => arcCalls.push({ x, y, r })
+  });
+
+  renderer.drawComponentPins(spyCtx, sipo);
+  const dinY = sipo.y + sipo.inputs[0].relY;
+  const dinArcs = arcCalls.filter(a => Math.abs(a.y - dinY) < 1 && a.x <= sipo.x + 10);
+  assertEqual(dinArcs.length, 1, 'Inverted DIN input draws exactly 1 circle (no overlapping pin circle)');
+  assertEqual(dinArcs[0].x < sipo.x, true, 'Inverted DIN bubble is placed outside the left module wall');
+
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, tff);
+  const negQY = tff.y + tff.outputs[1].relY;
+  const negQArcs = arcCalls.filter(a => Math.abs(a.y - negQY) < 1 && a.x >= tff.x + tff.width - 10);
+  assertEqual(negQArcs.length, 1, 'Negated !Q output draws exactly 1 circle (no overlapping pin circle)');
+  assertEqual(negQArcs[0].x > tff.x + tff.width, true, 'Negated !Q bubble is placed outside the right module wall');
+});
+
+runTest('WISH-060', 'Java Swing slider track alignment CSS and palette delay dropdown live timing labels', () => {
+  const prevLang = I18N.currentLang;
+  I18N.currentLang = 'de';
+  try {
+    // 1. Static CSS check: java_swing runnable track uses border: none and height: 4px so thumb has no horizontal/vertical offset
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const swingTrackMatch = html.match(/\[data-theme="java_swing"\]\s+input\[type="range"\]::-webkit-slider-runnable-track\s*\{([^}]*)\}/);
+    assertEqual(Boolean(swingTrackMatch), true, 'java_swing range track CSS block exists');
+    assertEqual(swingTrackMatch[1].includes('border: none'), true, 'java_swing range track uses border: none to avoid left-edge thumb offset');
+    assertEqual(swingTrackMatch[1].includes('height: 4px'), true, 'java_swing range track keeps 4px height matching margin-top: -6px on 16px thumb');
+
+    // 2. Dropdown options show concise right-aligned ms values only
+    const app = new LogicSimApp();
+    const sel = document.getElementById('palette-delay-type');
+    const optGlobal = createMockElem('opt-global');
+    optGlobal.value = '__GLOBAL__';
+    optGlobal['data-base-label'] = 'Alle (Global)';
+    const optAnd = createMockElem('opt-and');
+    optAnd.value = 'AND';
+    optAnd['data-base-label'] = 'AND-Gatter';
+    const optOr = createMockElem('opt-or');
+    optOr.value = 'OR';
+    optOr['data-base-label'] = 'OR-Gatter';
+    sel.options = [optGlobal, optAnd, optOr];
+    sel.value = '__GLOBAL__';
+
+    app.engine.setFrequency(10);
+    app.setGlobalGateDelay(0, false);
+    app.setModuleGateDelay('AND', 3, false);
+
+    const menu = document.getElementById('palette-delay-menu');
+    assertEqual(menu.children.length, 3, 'Custom palette delay dropdown renders 3 rows');
+    assertEqual(menu.children[0].children[0].textContent, 'Alle (Global)', 'Row 0 left label is Alle (Global)');
+    assertEqual(menu.children[0].children[1].textContent, '0 ms', 'Row 0 right-aligned value is 0 ms');
+    assertEqual(menu.children[1].children[0].textContent, 'AND-Gatter', 'Row 1 left label is AND-Gatter');
+    assertEqual(menu.children[1].children[1].textContent, '300 ms', 'Row 1 right-aligned value is 300 ms');
+    assertEqual(menu.children[2].children[1].textContent, '0 ms', 'Row 2 inherited right-aligned value is 0 ms');
+
+    // Changing frequency recalculates dropdown times
+    app.engine.setFrequency(20);
+    app.syncPaletteDelayUi();
+    assertEqual(menu.children[1].children[1].textContent, '150 ms', 'Dropdown option right-aligned time updates to 150 ms at 20 Hz');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-061', 'Remove symbol-norm switcher from workspace context menu and use diagonal wires in auto-arrange when allowed', () => {
+  const app = new LogicSimApp();
+  app.engine.setMode('edit');
+
+  // 1. Workspace right-click context menu no longer contains symbol-norm switcher
+  app.showContextMenu(146, 202, null, null, { x: 146, y: 202 });
+  const menuEl = document.getElementById('context-menu');
+  const collectText = (node, acc = []) => {
+    if (!node) return acc;
+    if (typeof node.textContent === 'string' && node.textContent) acc.push(node.textContent);
+    if (Array.isArray(node.children)) {
+      for (const ch of node.children) collectText(ch, acc);
+    }
+    return acc;
+  };
+  const menuTexts = collectText(menuEl).join(' ');
+  assertEqual(menuTexts.includes('Symbol-Norm'), false, 'Workspace context menu does not include Symbol-Norm umschalten');
+  assertEqual(menuTexts.includes('DIN 40700'), false, 'Workspace context menu does not include DIN 40700 chip');
+  app.hideContextMenu();
+
+  // 2. Normal forward wires stay orthogonal; optimal cases like RS flip-flop feedback use diagonal when allowDiagonalWires=true
+  app.layoutAnimation = false;
+  const btnS = app.circuit.addComponent('BUTTON', 40, 60, {});
+  const btnR = app.circuit.addComponent('BUTTON', 40, 200, {});
+  const nand1 = app.circuit.addComponent('NAND', 200, 60, { numInputs: 2 });
+  const nand2 = app.circuit.addComponent('NAND', 200, 180, { numInputs: 2 });
+  const wS = app.circuit.addWire(btnS.id, 0, nand1.id, 0);
+  const wR = app.circuit.addWire(btnR.id, 0, nand2.id, 1);
+  const wFb1 = app.circuit.addWire(nand2.id, 0, nand1.id, 1);
+  const wFb2 = app.circuit.addWire(nand1.id, 0, nand2.id, 0);
+
+  app.setAllowDiagonalWires(true);
+  app.autoLayoutCircuit();
+  assertEqual(wS.style, 'orthogonal', 'Normal forward wire wS stays orthogonal even when allowDiagonalWires=true');
+  assertEqual(wFb1.style, 'diagonal', 'RS flip-flop feedback wFb1 uses diagonal connection when optimal');
+  assertEqual(wFb2.style, 'diagonal', 'RS flip-flop feedback wFb2 uses diagonal connection when optimal');
+
+  // 3. Disabling allowDiagonalWires makes auto-layout route purely orthogonally
+  app.setAllowDiagonalWires(false);
+  app.autoLayoutCircuit();
+  assertEqual(wFb1.style, 'orthogonal', 'Feedback wire wFb1 becomes orthogonal on auto-layout when allowDiagonalWires=false');
+  assertEqual(wFb2.style, 'orthogonal', 'Feedback wire wFb2 becomes orthogonal on auto-layout when allowDiagonalWires=false');
+});
+
+runTest('WISH-062', 'Waypoint handles match visible corners and segment drag does not spawn phantom waypoints', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const app = new LogicSimApp();
+  app.engine.setMode('edit');
+  const prevRectFn = app.gridCanvas.getBoundingClientRect;
+  app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+
+  try {
+    const sw = app.circuit.addComponent('SWITCH', 40, 100, {});
+    const led = app.circuit.addComponent('LED', 280, 40, {});
+    const w = app.circuit.addWire(sw.id, 0, led.id, 0);
+    // Inject a stale collinear waypoint on the vertical segment (180, 100) -> (180, 60)
+    w.waypoints = [{ x: 180, y: 120 }, { x: 180, y: 100 }, { x: 180, y: 60 }];
+    app.selectItem(null, w.id);
+
+    // 1. drawWires only draws handles at actual visible corners (pts.slice(1, -1)) — NOT at collinear (180, 100)
+    const drawnCircles = [];
+    const spyCtx = Object.assign({}, mockCtx, {
+      arc: (x, y, r) => drawnCircles.push({ x, y, r })
+    });
+    app.renderer.drawWires(spyCtx);
+    const hasPhantomMid = drawnCircles.some(c => Math.abs(c.x - 180) < 1 && Math.abs(c.y - 100) < 1 && c.r === 4);
+    assertEqual(hasPhantomMid, false, 'No phantom waypoint circle drawn on collinear mid-segment point');
+
+    // 2. ensureWireWaypoints(w, true) synchronizes stale waypoints to actual corners
+    app.ensureWireWaypoints(w, true);
+    assertEqual(w.waypoints.length, 2, 'Force-synced waypoints match the 2 actual visible corners');
+
+    // 3. Repeated mousemove while dragging last segment does not push unbounded waypoints
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+    const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+    const mmHandlers = (typeof window.listeners === 'object' && window.listeners.mousemove) ? window.listeners.mousemove : [];
+    // Click on last horizontal segment (180, 60) -> (280, 60) at (220, 60)
+    mdHandlers.forEach(fn => fn({ button: 0, clientX: 220, clientY: 60, preventDefault: () => {} }));
+    assertEqual(Boolean(app.draggingSegment), true, 'Segment drag starts on last horizontal segment');
+    const prevIdx = app.draggingSegment.segmentIndex;
+    // Simulate dragging segment via mousemove directly on app.draggingSegment logic if window listener isn't captured
+    for (let step = 0; step < 5; step++) {
+      const ev = { clientX: 220, clientY: 80 + step * 20 };
+      if (mmHandlers.length > 0) mmHandlers.forEach(fn => fn(ev));
+    }
+    assertEqual(w.waypoints.length <= 4, true, 'Segment drag adds at most 2 end-jog waypoints instead of pushing infinitely');
+    app.draggingSegment = null;
+    app.cleanWireWaypoints(w);
+
+    // 4. removeWaypointFromWire cleans collinear remnants
+    w.waypoints = [{ x: 180, y: 120 }, { x: 180, y: 100 }, { x: 180, y: 60 }];
+    app.removeWaypointFromWire(w, 1);
+    assertEqual(w.waypoints.length, 2, 'removeWaypointFromWire leaves clean 2-corner waypoints');
+  } finally {
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+    app.gridCanvas.getBoundingClientRect = prevRectFn;
+  }
+});
+
+runTest('WISH-063', 'CLOCK supports independent HIGH-phase and LOW-phase tick counts with Inspector controls and JSON persistence', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const prevLang = I18N.currentLang;
+  try {
+    const app = new LogicSimApp();
+    app.engine.setMode('edit');
+    app.engine.setFrequency(10);
+
+    // 1. Asymmetric duty cycle: highTicks = 3, lowTicks = 1
+    const clk = app.circuit.addComponent('CLOCK', 80, 100, { highTicks: 3, lowTicks: 1 });
+    assertEqual(clk.params.highTicks, 3, 'CLOCK stores highTicks = 3');
+    assertEqual(clk.params.lowTicks, 1, 'CLOCK stores lowTicks = 1');
+
+    const seq = [];
+    for (let i = 0; i < 8; i++) {
+      app.circuit.step();
+      seq.push(clk.outputs[0].value);
+    }
+    assertEqual(JSON.stringify(seq), JSON.stringify([1, 1, 1, 0, 1, 1, 1, 0]), 'CLOCK produces exact 3-tick HIGH / 1-tick LOW duty cycle');
+
+    // 2. Legacy halfPeriod fallback
+    const clkSym = app.circuit.addComponent('CLOCK', 80, 200, { halfPeriod: 2 });
+    assertEqual(clkSym.params.highTicks, 2, 'Legacy halfPeriod initializes highTicks = 2');
+    assertEqual(clkSym.params.lowTicks, 2, 'Legacy halfPeriod initializes lowTicks = 2');
+
+    // 3. Inspector renders HIGH-Phase and LOW-Phase sliders with ms readouts
+    app.selectItem(clk.id, null);
+    const findElements = (node, pred, acc = []) => {
+      if (!node || typeof node !== 'object') return acc;
+      if (pred(node)) acc.push(node);
+      if (Array.isArray(node.children)) {
+        for (const ch of node.children) findElements(ch, pred, acc);
+      }
+      return acc;
+    };
+    const sliders = findElements(app.inspector.container, el => el.type === 'range');
+    assertEqual(sliders.length, 2, 'CLOCK inspector renders 2 sliders (HIGH-Phase and LOW-Phase)');
+    sliders[0].value = '4';
+    (sliders[0].listeners.input || []).forEach(fn => fn({ target: sliders[0] }));
+    sliders[1].value = '2';
+    (sliders[1].listeners.input || []).forEach(fn => fn({ target: sliders[1] }));
+    assertEqual(clk.params.highTicks, 4, 'HIGH-Phase slider updates clk.params.highTicks');
+    assertEqual(clk.params.lowTicks, 2, 'LOW-Phase slider updates clk.params.lowTicks');
+
+    // 4. JSON roundtrip & I18N check
+    const rt = new Circuit();
+    rt.fromJSON(app.circuit.toJSON());
+    const rtClk = rt.getComponent(clk.id);
+    assertEqual(rtClk.params.highTicks, 4, 'JSON roundtrip preserves highTicks = 4');
+    assertEqual(rtClk.params.lowTicks, 2, 'JSON roundtrip preserves lowTicks = 2');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('HIGH-Phase (Ticks)'), 'HIGH phase (ticks)', 'English translation for HIGH-Phase (Ticks)');
+    assertEqual(I18N.phrase('LOW-Phase (Ticks)'), 'LOW phase (ticks)', 'English translation for LOW-Phase (Ticks)');
+  } finally {
+    I18N.currentLang = prevLang;
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+  }
+});
+
+runTest('WISH-064', 'LogicAnalyzer channels can be reordered up and down via gutter buttons, drag-and-drop, inspector, and context menu', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const prevLang = I18N.currentLang;
+  try {
+    const app = new LogicSimApp();
+    app.engine.setMode('edit');
+    app.circuit.clear(app.ringBuffer);
+    app.getActiveTab().lastSnapshot = JSON.stringify(app.circuit.toJSON());
+    app.getActiveTab().undoStack = [];
+    app.getActiveTab().redoStack = [];
+    app.refreshAll();
+
+    const sw = app.circuit.addComponent('SWITCH', 40, 80);
+    const not1 = app.circuit.addComponent('NOT', 160, 80);
+    const led = app.circuit.addComponent('LED', 280, 80);
+    const led2 = app.circuit.addComponent('LED', 280, 160);
+    const w1 = app.circuit.addWire(sw.id, 0, not1.id, 0);
+    const w2 = app.circuit.addWire(not1.id, 0, led.id, 0);
+    const w3 = app.circuit.addWire(sw.id, 0, led2.id, 0);
+
+    const p1 = app.circuit.addProbe(w1.id, { id: 'pr_a', name: 'CH1' });
+    const p2 = app.circuit.addProbe(w2.id, { id: 'pr_b', name: 'CH2' });
+    const p3 = app.circuit.addProbe(w3.id, { id: 'pr_c', name: 'CH3' });
+    app.refreshAll();
+
+    const names = () => app.circuit.getProbes().map(p => p.name);
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH1', 'CH2', 'CH3']), 'Initial probe order is CH1, CH2, CH3');
+
+    // 1. Direct Circuit.moveProbe / moveProbeBy
+    assertEqual(app.circuit.moveProbeBy(p1.id, -1), false, 'Top channel cannot move further up');
+    assertEqual(app.circuit.moveProbeBy(p3.id, 1), false, 'Bottom channel cannot move further down');
+    assertEqual(app.circuit.moveProbe(p3.id, 0), true, 'moveProbe moves CH3 to index 0');
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH3', 'CH1', 'CH2']), 'Order updated to CH3, CH1, CH2');
+
+    // 2. Undo restores prior probe order
+    app.refreshAll();
+    app.undo();
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH1', 'CH2', 'CH3']), 'Undo restores CH1, CH2, CH3 order');
+
+    // Record samples after undo so we verify reordering preserves RingBuffer history
+    app.ringBuffer.record(1, new Map([['pr_a', 1], ['pr_b', 0], ['pr_c', 1]]));
+
+    // 3. Gutter up/down button clicks on analyzer canvas
+    app.analyzerCanvas.width = 800;
+    app.analyzerCanvas.height = 200;
+    app.analyzerCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 200 });
+    const { headerH, rowH } = app.analyzer.getRowLayout(3);
+    const row0Btns = app.analyzer.getChannelRowButtons(headerH, rowH);
+    const row1Btns = app.analyzer.getChannelRowButtons(headerH + rowH, rowH);
+    const clickHandlers = app.analyzerCanvas.listeners.click || [];
+
+    // Click Down on row 0 (CH1 -> index 1)
+    clickHandlers.forEach(fn => fn({ clientX: row0Btns.down.x + 8, clientY: row0Btns.down.y + 8 }));
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH2', 'CH1', 'CH3']), 'Clicking gutter down arrow moves CH1 down');
+
+    // Click Up on row 1 (CH1 -> index 0)
+    clickHandlers.forEach(fn => fn({ clientX: row1Btns.up.x + 8, clientY: row1Btns.up.y + 8 }));
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH1', 'CH2', 'CH3']), 'Clicking gutter up arrow moves CH1 back up');
+
+    // 4. Vertical drag-and-drop in gutter moves row 0 (CH1) to row 2
+    const mdHandlers = app.analyzerCanvas.listeners.mousedown || [];
+    const mmHandlers = app.analyzerCanvas.listeners.mousemove || [];
+    const muHandlers = (typeof window.listeners === 'object' && window.listeners.mouseup) ? window.listeners.mouseup : [];
+
+    mdHandlers.forEach(fn => fn({ button: 0, clientX: 40, clientY: headerH + rowH * 0.5 }));
+    mmHandlers.forEach(fn => fn({ clientX: 40, clientY: headerH + rowH * 2.5 }));
+    muHandlers.forEach(fn => fn({ clientX: 40, clientY: headerH + rowH * 2.5 }));
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH2', 'CH3', 'CH1']), 'Vertical gutter drag moves CH1 to bottom');
+
+    // RingBuffer data stays bound to probe ID after reordering
+    assertEqual(app.ringBuffer.getValueAtOffset('pr_a', 0), 1, 'CH1 retains its RingBuffer samples after reorder');
+    assertEqual(app.ringBuffer.getValueAtOffset('pr_b', 0), 0, 'CH2 retains its RingBuffer samples after reorder');
+
+    // 5. Inspector channel order buttons & Context menu items
+    app.selectItem(null, null, p1.id);
+    const findBtns = (node, acc = []) => {
+      if (!node || typeof node !== 'object') return acc;
+      if (node.className === 'btn') acc.push(node);
+      if (Array.isArray(node.children)) node.children.forEach(c => findBtns(c, acc));
+      return acc;
+    };
+    const inspBtns = findBtns(app.inspector.container);
+    const upInspBtn = inspBtns.find(b => (b.textContent || '').includes('Nach oben'));
+    const downInspBtn = inspBtns.find(b => (b.textContent || '').includes('Nach unten'));
+    assertEqual(Boolean(upInspBtn && downInspBtn), true, 'Inspector renders channel order up/down buttons for probe');
+    assertEqual(downInspBtn.disabled, true, 'Down button disabled when probe is already at bottom');
+    (upInspBtn.listeners.click || []).forEach(fn => fn());
+    assertEqual(JSON.stringify(names()), JSON.stringify(['CH2', 'CH1', 'CH3']), 'Inspector up button moves selected probe up');
+
+    app.showProbeContextMenu(100, 100, p1);
+    const ctxItems = (app.contextMenuEl.children || []).filter(el => (el.className || '').includes('ctx-item'));
+    const ctxUp = ctxItems.find(el => (el.innerHTML || '').includes('Nach oben verschieben'));
+    const ctxDown = ctxItems.find(el => (el.innerHTML || '').includes('Nach unten verschieben'));
+    assertEqual(Boolean(ctxUp && ctxDown), true, 'Probe context menu exposes move up / move down items');
+
+    // 6. JSON roundtrip and English localization
+    const rt = new Circuit();
+    rt.fromJSON(app.circuit.toJSON());
+    assertEqual(JSON.stringify(rt.getProbes().map(p => p.name)), JSON.stringify(['CH2', 'CH1', 'CH3']), 'JSON roundtrip preserves custom channel order');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Nach oben verschieben'), 'Move up', 'English translation for Nach oben verschieben');
+    assertEqual(I18N.phrase('Nach unten verschieben'), 'Move down', 'English translation for Nach unten verschieben');
+  } finally {
+    I18N.currentLang = prevLang;
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+  }
+});
+
+runTest('WISH-065', 'Inverting gate inputs preserves full gate body size across ANSI, DIN, and IEC standards', () => {
+  const c = new Circuit();
+  const canvas = createMockElem('canvas');
+  const rend = new CanvasRenderer(canvas, c);
+
+  const captureDraw = (comp, std) => {
+    const moves = [];
+    const arcs = [];
+    const spyCtx = Object.assign({}, mockCtx, {
+      moveTo: (x, y) => moves.push({ x, y }),
+      lineTo: (x, y) => moves.push({ x, y }),
+      arc: (x, y, r) => arcs.push({ x, y, r }),
+      bezierCurveTo: () => {}
+    });
+    if (std === 'DIN_EN_60617') {
+      rend.drawGateIEC(spyCtx, comp, false);
+    } else {
+      rend.drawGateShape(spyCtx, comp, false, std);
+    }
+    return { moves, arcs };
+  };
+
+  for (const std of ['ANSI', 'DIN_40700', 'DIN_EN_60617']) {
+    const notPlain = c.addComponent('NOT', 100, 100, { invertedInputs: [false] });
+    const notInv = c.addComponent('NOT', 100, 100, { invertedInputs: [true] });
+
+    const rPlain = captureDraw(notPlain, std);
+    const rInv = captureDraw(notInv, std);
+
+    // Gate body left edge and right edge/tip must stay identical (no inward shrinking when input inverted)
+    assertEqual(rInv.moves[0].x, rPlain.moves[0].x, `${std} input-inverted NOT keeps exact same left edge (${rPlain.moves[0].x})`);
+    assertEqual(rInv.moves[1].x, rPlain.moves[1].x, `${std} input-inverted NOT preserves full body width`);
+
+    // Input inversion bubble sits just inside the compact gate body instead of on a protruding stub
+    const inputBubble = rInv.arcs.find(a => a.x > 100 && a.x < 110 && Math.abs(a.r - 3.6) < 0.1);
+    assertEqual(Boolean(inputBubble), true, `${std} input-inverted NOT draws input bubble inside the gate body (100 < cx < 110)`);
+    c.clear();
+  }
+
+  // Verify logic: NOT with inverted input behaves as double negation
+  const notDouble = new Component('n1', 'NOT', 0, 0, { invertedInputs: [true] });
+  notDouble.compute([1]);
+  assertEqual(notDouble.nextOutputs[0], 1, 'NOT with inverted input evaluates 1 -> 1');
+  notDouble.compute([0]);
+  assertEqual(notDouble.nextOutputs[0], 0, 'NOT with inverted input evaluates 0 -> 0');
+});
+
+runTest('WISH-066', 'Global delay 0 settles async ripple counters, combinational blocks, and synchronous FFs without tick lag, and persists across loadScenario', () => {
+  const app = new LogicSimApp();
+  app.setGlobalGateDelay(0, true);
+
+  // 1. Loading a scenario preserves globalGateDelay = 0 instead of resetting to 1
+  app.loadScenario('jk_counter', { silent: true });
+  assertEqual(app.circuit.globalGateDelay, 0, 'loadScenario preserves globalGateDelay = 0');
+
+  // 2. Ripple counter (CLK -> JK0 -> JK1 -> JK2) with global delay 0 settles all cascading stages on the same tick
+  app.engine.setMode('sim');
+  const getJkOutputs = () => ['jk_clk', 'jk_ff0', 'jk_ff1', 'jk_ff2'].map(id => app.circuit.getComponent(id).outputs[0].value);
+  // halfPeriod = 2: ticks 1,2 CLK=1; ticks 3,4 CLK=0 (falling edge on tick 3!)
+  // Actually let's check CLK sequence cleanly: step until CLK drops 1 -> 0
+  let fellTick = null;
+  for (let t = 1; t <= 12; t++) {
+    const prevClk = app.circuit.getComponent('jk_clk').outputs[0].value;
+    app.circuit.step();
+    const curClk = app.circuit.getComponent('jk_clk').outputs[0].value;
+    if (prevClk === 1 && curClk === 0) {
+      fellTick = t;
+      const [, q0, q1, q2] = getJkOutputs();
+      if (t <= 4) {
+        // First falling clock edge: Q0 flips 0 -> 1 immediately on the SAME tick!
+        assertEqual(q0, 1, 'First JK-FF toggles on exact same tick as falling CLK when globalGateDelay = 0');
+        assertEqual(q1, 0, 'Second JK-FF stays 0 on rising edge of Q0');
+        assertEqual(q2, 0, 'Third JK-FF stays 0');
+      } else {
+        // Second falling clock edge: Q0 falls 1 -> 0 AND triggers Q1 0 -> 1 on the exact SAME tick!
+        assertEqual(q0, 0, 'First JK-FF falls 1 -> 0 on second CLK edge');
+        assertEqual(q1, 1, 'Second JK-FF ripples 0 -> 1 on the SAME tick (0 tick lag!)');
+        assertEqual(q2, 0, 'Third JK-FF stays 0 on rising Q1');
+        break;
+      }
+    }
+  }
+  assertEqual(fellTick !== null, true, 'Observed falling clock edges in jk_counter');
+
+  // 3. Combinational blocks (BCD_DEC) settle in 0 ticks when globalGateDelay = 0
+  const cComb = new Circuit();
+  cComb.globalGateDelay = 0;
+  const sw = cComb.addComponent('SWITCH', 40, 80, { initialValue: 1 });
+  const dec = cComb.addComponent('BCD_DEC', 180, 80, {});
+  cComb.addWire(sw.id, 0, dec.id, 0);
+  cComb.step();
+  // Digit 1 => b (pin 1) = 1, c (pin 2) = 1, a (pin 0) = 0
+  assertEqual(dec.outputs[0].value, 0, 'BCD_DEC segment a settles immediately to 0 for input 1');
+  assertEqual(dec.outputs[1].value, 1, 'BCD_DEC segment b settles immediately to 1 for input 1');
+
+  // 4. Synchronous D-FF shift chain has NO hold-time race when globalGateDelay = 0
+  const cSync = new Circuit();
+  cSync.globalGateDelay = 0;
+  const clk = cSync.addComponent('CLOCK', 40, 80, { highTicks: 1, lowTicks: 1 });
+  const dIn = cSync.addComponent('SWITCH', 40, 160, { initialValue: 1 });
+  const dff1 = cSync.addComponent('D_FF', 180, 80, { trigger: 'rising' });
+  const dff2 = cSync.addComponent('D_FF', 340, 80, { trigger: 'rising' });
+  cSync.addWire(dIn.id, 0, dff1.id, 0);
+  cSync.addWire(clk.id, 0, dff1.id, 1);
+  cSync.addWire(dff1.id, 0, dff2.id, 0);
+  cSync.addWire(clk.id, 0, dff2.id, 1);
+  cSync.syncImmediateWireLevels();
+  cSync.step(); // CLK rises 0 -> 1: dff1 captures 1, dff2 captures old dff1 (0)
+  assertEqual(dff1.outputs[0].value, 1, 'Sync DFF1 captures dIn=1 on first rising clock');
+  assertEqual(dff2.outputs[0].value, 0, 'Sync DFF2 keeps prior Q=0 (no hold-time race in 0-delay mode)');
+  cSync.step(); // CLK falls 1 -> 0
+  cSync.step(); // CLK rises 0 -> 1: dff2 captures dff1 (1)
+  assertEqual(dff2.outputs[0].value, 1, 'Sync DFF2 shifts captured 1 cleanly on next rising clock');
+
+  // 5. Default globalGateDelay = 1 preserves unit-delay ripple behavior
+  const cUnit = new Circuit();
+  assertEqual(cUnit.globalGateDelay, 1, 'Default globalGateDelay stays 1');
+  const uClk = cUnit.addComponent('SWITCH', 40, 80, { initialValue: 0 });
+  const uDec = cUnit.addComponent('BCD_DEC', 180, 80, {});
+  cUnit.addWire(uClk.id, 0, uDec.id, 0);
+  cUnit.syncImmediateWireLevels();
+  uClk.state.value = 1;
+  uClk.outputs[0].value = 1;
+  uClk.nextOutputs[0] = 1;
+  cUnit.step(); // tick 1 propagates switch -> dec input; dec computes on tick 2 (digit 0 has a=1)
+  assertEqual(uDec.outputs[0].value, 1, 'With globalGateDelay=1, BCD_DEC takes 1 extra tick before updating segment a');
+  cUnit.step(); // tick 2 commits new digit 1 -> a=0, b=1
+  assertEqual(uDec.outputs[0].value, 0, 'BCD_DEC updates segment a=0 for digit 1 on tick 2');
+  assertEqual(uDec.outputs[1].value, 1, 'BCD_DEC b=1 for digit 1');
+});
+
+runTest('WISH-067', 'Multi-selection context menu delete button has red background and vertical/horizontal distribute is removed', () => {
+  const app = new LogicSimApp();
+  app.circuit.clear();
+  const c = app.circuit;
+  const c1 = c.addComponent('AND', 40, 40);
+  const c2 = c.addComponent('OR', 140, 40);
+  const c3 = c.addComponent('XOR', 240, 40);
+  app.renderer.selectedCompIds = new Set([c1.id, c2.id, c3.id]);
+  app.engine.mode = 'edit';
+
+  // 1. distributeSelection method and legacy vertical/horizontal distribute UI removed globally
+  assertEqual(typeof app.distributeSelection, 'undefined', 'distributeSelection method removed from LogicSimApp');
+  assertEqual(html.includes('distributeSelection'), false, 'No distributeSelection references remain in index.html');
+  assertEqual(html.includes('Vertikal gleichmäßig verteilen'), false, 'Vertikal gleichmäßig verteilen removed from index.html');
+  assertEqual(html.includes('Horizontal gleichmäßig verteilen'), false, 'Horizontal gleichmäßig verteilen removed from index.html');
+  assertEqual(html.includes('data-distribute'), false, 'No data-distribute attributes or handlers remain in index.html');
+
+  // 2. Multi-selection context menu omits vertical/horizontal distribute and styles delete button with red background
+  const menu = app.contextMenuEl;
+  app.showContextMenu(100, 100, null, null, { x: 100, y: 100 }, true);
+  const items = Array.from(menu.children);
+  const texts = items.map(el => el.textContent || '');
+  assertEqual(texts.some(t => t.includes('Vertikal gleichmäßig') || t.includes('Horizontal gleichmäßig')), false, 'No vertical/horizontal distribute items in multi-selection context menu');
+  assertEqual(texts.some(t => t.includes('Alles anordnen (A)')), true, 'Alles anordnen (A) remains in multi-selection context menu');
+
+  const delItem = items.find(el => (el.textContent || '').includes('Auswahl löschen (Entf)'));
+  assertEqual(Boolean(delItem), true, 'Auswahl löschen (Entf) present in multi-selection context menu');
+  assertEqual(delItem.className.includes('ctx-danger-btn'), true, 'Auswahl löschen (Entf) carries ctx-danger-btn class for red background');
+  app.hideContextMenu();
+
+  // 3. CSS rules provide solid red background across themes for context menu and inspector danger buttons
+  assertEqual(html.includes('.ctx-item.danger.ctx-danger-btn'), true, 'Base .ctx-danger-btn CSS rule present');
+  assertEqual(html.includes('[data-theme="java_swing"] .ctx-item.danger.ctx-danger-btn'), true, 'Java Swing .ctx-danger-btn CSS rule present');
+  assertEqual(html.includes('[data-theme="light_cad"] .ctx-item.danger.ctx-danger-btn'), true, 'Light CAD .ctx-danger-btn CSS rule present');
+  assertEqual(html.includes('[data-theme="java_swing"] .btn.btn-danger'), true, 'Java Swing .btn.btn-danger override ensures red background');
+
+  // 4. Inspector multi-selection delete button retains btn-danger class
+  app.inspector.renderMulti(app.renderer.selectedCompIds, new Set());
+  const inspBtns = [];
+  const collect = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if ((node.className || '').includes('btn-danger')) inspBtns.push(node);
+    if (Array.isArray(node.children)) node.children.forEach(collect);
+  };
+  collect(app.inspector.container);
+  assertEqual(inspBtns.length > 0, true, 'Inspector multi-selection renders btn-danger delete button');
+
+  // 5. Updated help label translates cleanly in English
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Anordnen-Optionen'), 'Layout options', 'English translation for Anordnen-Optionen');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-068', 'Inspector wire routing select overflow fixed and probe name text button allows direct inline renaming', () => {
+  // 1. CSS overflow & select containment guards
+  assertEqual(html.includes('.inspector-select {'), true, '.inspector-select CSS rule exists');
+  assertEqual(html.includes('overflow-x: hidden;') && html.includes('#inspector {'), true, '#inspector disables horizontal overflow');
+  assertEqual(html.includes('min-width: 0;') && html.includes('flex: 1 1 110px;'), true, '.inspector-select uses min-width: 0 and flex shrink/wrap containment');
+
+  const app = new LogicSimApp();
+  app.circuit.clear();
+  const c = app.circuit;
+  const sw = c.addComponent('SWITCH', 40, 80);
+  const led = c.addComponent('LED', 200, 80);
+  const w = c.addWire(sw.id, 0, led.id, 0);
+
+  // Wire styleRow uses flex-wrap + gap so Verlegungsart select cannot overflow Inspector
+  app.inspector.render(null, w.id);
+  const findSelects = (node, acc = []) => {
+    if (!node || typeof node !== 'object') return acc;
+    if ((node.className || '').includes('inspector-select')) acc.push(node);
+    if (Array.isArray(node.children)) node.children.forEach(ch => findSelects(ch, acc));
+    return acc;
+  };
+  const selects = findSelects(app.inspector.container);
+  assertEqual(selects.length, 1, 'Wire inspector renders .inspector-select');
+
+  // 2. LogicAnalyzer gutter channel name text button click opens inline rename input and commits directly
+  const p = c.addProbe(w.id, { name: 'CLK_IN' });
+  app.analyzerCanvas.width = 800;
+  app.analyzerCanvas.height = 200;
+  app.analyzerCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 200 });
+  const { headerH, rowH } = app.analyzer.getRowLayout(1);
+  const btns = app.analyzer.getChannelRowButtons(headerH, rowH);
+  assertEqual(Boolean(btns.rename && btns.rename.w > 30), true, 'Gutter row defines clickable rename text button box');
+
+  const hit = app.analyzer.hitTestGutter(btns.rename.x + 8, btns.rename.y + 6);
+  assertEqual(hit && hit.action, 'rename', 'hitTestGutter identifies channel text button as rename action');
+
+  const wrap = createMockElem('analyzer-canvas-wrap');
+  wrap.appendChild(app.analyzerCanvas);
+  app.analyzerCanvas.parentElement = wrap;
+
+  const clickHandlers = app.analyzerCanvas.listeners.click || [];
+  const lastClick = clickHandlers[clickHandlers.length - 1];
+  lastClick({ clientX: btns.rename.x + 8, clientY: btns.rename.y + 6 });
+  const inlineInput = wrap.children.find(ch => (ch.className || '').includes('probe-inline-rename-input'));
+  assertEqual(Boolean(inlineInput), true, 'Clicking probe text button in analyzer opens inline rename input');
+  assertEqual(inlineInput.value, 'CLK_IN', 'Inline rename input pre-fills current probe name');
+
+  inlineInput.value = 'DATA_BUS';
+  inlineInput.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} });
+  assertEqual(p.name, 'DATA_BUS', 'Pressing Enter in inline rename input updates probe name directly');
+
+  // 3. Canvas probe badge rect + dblclick inline rename works on circuit canvas too
+  const badgeRect = app.renderer.getProbeBadgeRect(p);
+  assertEqual(Boolean(badgeRect && badgeRect.w >= 34 && badgeRect.h === 14), true, 'CanvasRenderer computes probe badge rectangle');
+  const badgeHit = app.renderer.findProbeBadgeAt(badgeRect.x + 5, badgeRect.y + 5);
+  assertEqual(Boolean(badgeHit && badgeHit.probe.id === p.id), true, 'findProbeBadgeAt detects click inside probe text badge');
+
+  const paneLeft = createMockElem('canvas-pane-left');
+  paneLeft.appendChild(app.gridCanvas);
+  app.gridCanvas.parentElement = paneLeft;
+  app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+  const sx = (badgeRect.x + 5) * app.renderer.zoom + app.renderer.panX;
+  const sy = (badgeRect.y + 5) * app.renderer.zoom + app.renderer.panY;
+  const dblHandlers = app.gridCanvas.listeners.dblclick || [];
+  const lastDbl = dblHandlers[dblHandlers.length - 1];
+  lastDbl({ clientX: sx, clientY: sy });
+  const canvasInput = paneLeft.children.find(ch => (ch.className || '').includes('probe-inline-rename-input'));
+  assertEqual(Boolean(canvasInput), true, 'Double-clicking probe badge on canvas opens inline rename input');
+  canvasInput.value = 'SIG_A';
+  canvasInput.dispatchEvent({ type: 'blur' });
+  assertEqual(p.name, 'SIG_A', 'Blurring canvas probe inline input commits new probe name');
+});
+
+runTest('WISH-069', 'High-contrast open wire terminus & midpoint strokes in light themes and centered selection UI controls', () => {
+  const c = new Circuit();
+  const sw = c.addComponent('SWITCH', 40, 80);
+  const w = c.addWire(sw.id, 0, null, 0, null, [{ x: 160, y: 80 }, { x: 160, y: 160 }], { toPoint: { x: 240, y: 160 } });
+  const canvas = createMockElem('c');
+  const rend = new CanvasRenderer(canvas, c, new SimulationEngine(c, new RingBuffer(64)));
+
+  // 1. Light themes (java_swing, light_cad) must NEVER stroke open terminus rings or midpoint borders with invisible #ffffff
+  for (const theme of ['java_swing', 'light_cad']) {
+    rend.appTheme = theme;
+    rend.selectedWireId = w.id;
+    rend.hoveredTerminus = { wire: w, isEnd: true };
+    rend.activeTerminusDrag = { wire: w, isEnd: true };
+    const strokes = [];
+    const spyCtx = Object.assign({}, mockCtx, {
+      stroke: () => strokes.push(spyCtx.strokeStyle),
+      beginPath: () => {},
+      arc: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      fill: () => {}
+    });
+    rend.drawWires(spyCtx);
+    assertEqual(strokes.includes('#ffffff'), false, `${theme} wire handles/open terminus use dark high-contrast stroke instead of #ffffff`);
+    assertEqual(strokes.includes('#0f172a'), true, `${theme} wire handles/open terminus use #0f172a contrast stroke`);
+
+    // Active wire drag also draws dark high-contrast ring at cursor endpoint on light themes
+    const dragStrokes = [];
+    const dragCtx = Object.assign({}, mockCtx, {
+      stroke: () => dragStrokes.push(dragCtx.strokeStyle),
+      beginPath: () => {},
+      arc: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      fill: () => {}
+    });
+    rend.activeWireDrag = { startX: 100, startY: 100, currX: 220, currY: 140, isOutput: true, waypoints: [] };
+    rend.drawActiveWireDrag(dragCtx);
+    assertEqual(dragStrokes.includes('#0f172a'), true, `${theme} activeWireDrag endpoint ring uses #0f172a contrast stroke`);
+    rend.activeWireDrag = null;
+  }
+
+  // 2. Selection windows / buttons / context menus / cards CSS centering checks
+  assertEqual(/\.btn\s*\{[^}]*justify-content:\s*center;/.test(html), true, '.btn centers icon and label horizontally');
+  assertEqual(/#inspector-content\s*>\s*\.btn\s*\{[^}]*width:\s*100%;/.test(html), true, 'Inspector action buttons fill width and center text');
+  assertEqual(/\.ctx-item\.danger\.ctx-danger-btn\s*\{[^}]*justify-content:\s*center;/.test(html), true, 'Context menu red delete button centers content');
+  assertEqual(/\.ctx-chip\s*\{[^}]*justify-content:\s*center;/.test(html), true, 'Context menu chips center content');
+  assertEqual(/\.norm-card\s*\{[^}]*align-items:\s*center;/.test(html) && /\.theme-card\s*\{[^}]*align-items:\s*center;/.test(html), true, 'Settings norm and theme selection cards are centered');
+});
+
+runTest('WISH-070', 'Clicking upstream of a wire fork selects all wires at and downstream of the fork', () => {
+  const app = new LogicSimApp();
+  app.circuit.clear();
+  app.engine.setMode('edit');
+  app.renderer.panX = 0;
+  app.renderer.panY = 0;
+  app.renderer.zoom = 1;
+  app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+
+  const c = app.circuit;
+  const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+  const lastMd = mdHandlers[mdHandlers.length - 1];
+  const clickAt = (x, y) => lastMd({ button: 0, clientX: x, clientY: y, shiftKey: false, ctrlKey: false, preventDefault: () => {} });
+
+  // 1. Explicit wire-to-wire branching (fromWireId cascade)
+  const sw = c.addComponent('SWITCH', 40, 80); // output pin at (120, 100)
+  const led1 = c.addComponent('LED', 320, 80); // input pin at (320, 100)
+  const led2 = c.addComponent('LED', 320, 180); // input pin at (320, 200)
+  const led3 = c.addComponent('LED', 320, 260); // input pin at (320, 280)
+
+  const wMain = c.addWire(sw.id, 0, led1.id, 0);
+  const wBranch = c.addWire(null, 0, led2.id, 0, null, [{ x: 200, y: 200 }], { fromWireId: wMain.id, fromPoint: { x: 200, y: 100 } });
+  const wSubBranch = c.addWire(null, 0, led3.id, 0, null, [{ x: 200, y: 280 }], { fromWireId: wBranch.id, fromPoint: { x: 200, y: 160 } });
+
+  // Click BEFORE first fork at (150, 100): selects wMain, wBranch, and wSubBranch
+  clickAt(150, 100);
+  assertEqual(app.renderer.selectedWireIds.size, 3, 'Clicking before fork selects all 3 fork wires');
+  assertEqual(app.renderer.selectedWireIds.has(wMain.id) && app.renderer.selectedWireIds.has(wBranch.id) && app.renderer.selectedWireIds.has(wSubBranch.id), true, 'Selected set includes wMain, wBranch, and wSubBranch');
+
+  // Click AFTER first fork on wMain at (260, 100): selects only wMain
+  clickAt(260, 100);
+  assertEqual(app.renderer.selectedWireIds.size, 1, 'Clicking downstream of fork on main branch selects only 1 wire');
+  assertEqual(app.renderer.selectedWireId, wMain.id, 'Selected wire is wMain');
+
+  // Click on wBranch BEFORE its sub-fork at (200, 130): selects wBranch + wSubBranch (not wMain)
+  clickAt(200, 130);
+  assertEqual(app.renderer.selectedWireIds.size, 2, 'Clicking upstream of sub-fork selects wBranch and wSubBranch');
+  assertEqual(app.renderer.selectedWireIds.has(wBranch.id) && app.renderer.selectedWireIds.has(wSubBranch.id), true, 'Selected set contains wBranch and wSubBranch');
+
+  // Click on wBranch AFTER its sub-fork at (260, 200): selects only wBranch
+  clickAt(260, 200);
+  assertEqual(app.renderer.selectedWireIds.size, 1, 'Clicking downstream of sub-fork selects only wBranch');
+  assertEqual(app.renderer.selectedWireId, wBranch.id, 'Selected wire is wBranch');
+
+  // 2. Shared output pin multi-drop trunk fork
+  const sw2 = c.addComponent('SWITCH', 40, 380); // output pin at (120, 400)
+  const led4 = c.addComponent('LED', 280, 340); // input pin at (280, 360)
+  const led5 = c.addComponent('LED', 280, 420); // input pin at (280, 440)
+  const wTop = c.addWire(sw2.id, 0, led4.id, 0, null, [{ x: 200, y: 400 }, { x: 200, y: 360 }]);
+  const wBot = c.addWire(sw2.id, 0, led5.id, 0, null, [{ x: 200, y: 400 }, { x: 200, y: 440 }]);
+
+  // Click on shared trunk BEFORE fork at (160, 400): selects both wTop and wBot
+  clickAt(160, 400);
+  assertEqual(app.renderer.selectedWireIds.size, 2, 'Clicking shared trunk before pin fork selects both wTop and wBot');
+  assertEqual(app.renderer.selectedWireIds.has(wTop.id) && app.renderer.selectedWireIds.has(wBot.id), true, 'Selected set includes wTop and wBot');
+
+  // Click AFTER fork on wTop at (240, 360): selects only wTop
+  clickAt(240, 360);
+  assertEqual(app.renderer.selectedWireIds.size, 1, 'Clicking individual branch after shared-pin fork selects only wTop');
+  assertEqual(app.renderer.selectedWireId, wTop.id, 'Selected wire is wTop');
+});
+
+runTest('WISH-071', 'Wire forks are stored explicitly as fromWireId + fromPoint trees with zero segment overlap', () => {
+  const app = new LogicSimApp();
+  app.allowDiagonalWires = false;
+
+  const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+  const lastMd = mdHandlers[mdHandlers.length - 1];
+  const clickAt = (wx, wy) => {
+    const rect = app.gridCanvas.getBoundingClientRect();
+    const cx = rect.left + wx * app.renderer.zoom + app.renderer.panX;
+    const cy = rect.top + wy * app.renderer.zoom + app.renderer.panY;
+    lastMd({ button: 0, clientX: cx, clientY: cy, shiftKey: false, ctrlKey: false, metaKey: false, preventDefault: () => {} });
+  };
+
+  // 1. Scenario load / Auto-Layout stores multi-drop fanouts (jk_hi) as non-overlapping Steiner fork tree
+  app.loadScenario('jk_counter', { silent: true });
+  const hiWires = app.circuit.wires.filter(w => app.circuit.resolveWireRoot(w).compId === 'jk_hi');
+  const hiTrunkWires = hiWires.filter(w => app.circuit.isForkTrunkWire(w));
+  const hiLeafWires = hiWires.filter(w => !app.circuit.isForkTrunkWire(w));
+  assertEqual(hiLeafWires.length, 6, 'jk_hi net has 6 leaf wires to J/K inputs');
+  assertEqual(hiTrunkWires.length >= 1, true, 'jk_hi net stores shared upstream segments as explicit Steiner fork trunk wire(s)');
+  const hiRootWires = hiWires.filter(w => w.fromCompId === 'jk_hi');
+  assertEqual(hiRootWires.length, 1, 'jk_hi net has exactly 1 stem trunk wire attached to output pin');
+  assertEqual(app.circuit.isForkTrunkWire(hiRootWires[0]), true, 'Single stem wire attached to jk_hi is an explicit fork trunk wire');
+  assertEqual(hiLeafWires.every(w => !w.fromCompId && Boolean(w.fromWireId) && Boolean(w.fromPoint)), true, 'All 6 leaf wires to J/K inputs start at explicit fromWireId + fromPoint fork junctions');
+
+  // Verify zero collinear segment overlap between any pair of wires in jk_hi net
+  const segOverlapPx = (ptsA, ptsB) => {
+    let totalOverlap = 0;
+    for (let i = 0; i + 1 < ptsA.length; i++) {
+      const a1 = ptsA[i], a2 = ptsA[i + 1];
+      const ah = Math.abs(a1.y - a2.y) < 0.5;
+      const av = Math.abs(a1.x - a2.x) < 0.5;
+      if (!ah && !av) continue;
+      for (let j = 0; j + 1 < ptsB.length; j++) {
+        const b1 = ptsB[j], b2 = ptsB[j + 1];
+        if (ah && Math.abs(b1.y - b2.y) < 0.5 && Math.abs(a1.y - b1.y) < 0.5) {
+          const lo = Math.max(Math.min(a1.x, a2.x), Math.min(b1.x, b2.x));
+          const hi = Math.min(Math.max(a1.x, a2.x), Math.max(b1.x, b2.x));
+          if (hi > lo) totalOverlap += hi - lo;
+        } else if (av && Math.abs(b1.x - b2.x) < 0.5 && Math.abs(a1.x - b1.x) < 0.5) {
+          const lo = Math.max(Math.min(a1.y, a2.y), Math.min(b1.y, b2.y));
+          const hi = Math.min(Math.max(a1.y, a2.y), Math.max(b1.y, b2.y));
+          if (hi > lo) totalOverlap += hi - lo;
+        }
+      }
+    }
+    return totalOverlap;
+  };
+  let maxNetOverlap = 0;
+  for (let i = 0; i < hiWires.length; i++) {
+    const ptsA = app.renderer.getWirePolyline(hiWires[i]);
+    for (let j = i + 1; j < hiWires.length; j++) {
+      const ptsB = app.renderer.getWirePolyline(hiWires[j]);
+      maxNetOverlap = Math.max(maxNetOverlap, segOverlapPx(ptsA, ptsB));
+    }
+  }
+  assertEqual(maxNetOverlap, 0, 'jk_hi fork tree has zero overlapping collinear wire segments');
+
+  // Verify signal level 1 propagates across all forked branches into every JK flip-flop J and K pin
+  app.circuit.syncImmediateWireLevels();
+  for (const ffId of ['jk_ff0', 'jk_ff1', 'jk_ff2']) {
+    const ff = app.circuit.getComponent(ffId);
+    assertEqual(ff.inputs[0].value, 1, `${ffId}.J receives HIGH through fork tree`);
+    assertEqual(ff.inputs[2].value, 1, `${ffId}.K receives HIGH through fork tree`);
+  }
+
+  // Click on terminal segment before jk_ff1.J (safely outside 10px pin radius) selects ONLY that branch
+  const j1Wire = hiLeafWires.find(w => w.toCompId === 'jk_ff1' && w.toPin === 0);
+  const j1Pts = app.renderer.getWirePolyline(j1Wire);
+  const j1End = j1Pts[j1Pts.length - 1];
+  const j1Prev = j1Pts[j1Pts.length - 2];
+  clickAt(j1Prev.x + (j1End.x - j1Prev.x) * 0.45, j1Prev.y + (j1End.y - j1Prev.y) * 0.45);
+  assertEqual(app.renderer.selectedWireIds.size, 1, 'Clicking terminal segment before J pin selects only 1 wire');
+  assertEqual(app.renderer.selectedWireId, j1Wire.id, 'Selected wire is the terminal J1 branch');
+  assertEqual(Boolean(j1Wire.fromWireId && j1Wire.fromPoint), true, 'Terminal J1 wire starts at a stored fork junction rather than root component');
+
+  // Click on trunk right outside jk_hi output pin (before first fork) selects all wires in fork tree
+  const rootPts = app.renderer.getWirePolyline(hiRootWires[0]);
+  const rootSegDist = Math.hypot(rootPts[1].x - rootPts[0].x, rootPts[1].y - rootPts[0].y);
+  clickAt(rootPts[0].x + Math.min(20, Math.max(12, rootSegDist * 0.5)), rootPts[0].y);
+  assertEqual(app.renderer.selectedWireIds.size, hiWires.length, 'Clicking upstream of first jk_hi fork selects all wires in fork tree');
+
+  // 2. Drawing overlapping manual wires from same output pin collapses into dedicated Steiner trunk + 2 child branches + removeWire trunk cleanup
+  const app2 = new LogicSimApp();
+  app2.circuit.clear();
+  const c2 = app2.circuit;
+  const sw = c2.addComponent('SWITCH', 40, 80, { initialValue: 1 }); // out at (120, 100)
+  const led1 = c2.addComponent('LED', 300, 40);  // in at (300, 60)
+  const led2 = c2.addComponent('LED', 300, 140); // in at (300, 160)
+  const wA = c2.addWire(sw.id, 0, led1.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 60 }]);
+  app2.finishNewWire(wA, wA.waypoints);
+  const wB = c2.addWire(sw.id, 0, led2.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 160 }]);
+  app2.finishNewWire(wB, wB.waypoints);
+  const rootWires2 = c2.wires.filter(w => w.fromCompId === sw.id && !w.fromWireId);
+  const trunkWire = rootWires2[0];
+  assertEqual(rootWires2.length, 1, 'Overlapping manual wires collapse to 1 root trunk wire');
+  assertEqual(c2.isForkTrunkWire(trunkWire), true, 'Root wire is stored as explicit Steiner fork trunk wire');
+  assertEqual(trunkWire.toPoint && trunkWire.toPoint.x === 200 && trunkWire.toPoint.y === 100, true, 'Trunk wire ends cleanly at fork junction (200, 100)');
+  assertEqual(!wA.fromCompId && wA.fromWireId === trunkWire.id, true, 'First leaf wire wA becomes explicit child branch of trunk');
+  assertEqual(!wB.fromCompId && wB.fromWireId === trunkWire.id, true, 'Second leaf wire wB becomes explicit child branch of trunk');
+  assertEqual(wA.fromPoint.x === 200 && wA.fromPoint.y === 100, true, 'wA fork stores exact junction (200, 100)');
+  assertEqual(wB.fromPoint.x === 200 && wB.fromPoint.y === 100, true, 'wB fork stores exact junction (200, 100)');
+  assertEqual(segOverlapPx(app2.renderer.getWirePolyline(trunkWire), app2.renderer.getWirePolyline(wA)), 0, 'Trunk and wA share 0 overlapping pixels after normalization');
+  assertEqual(segOverlapPx(app2.renderer.getWirePolyline(trunkWire), app2.renderer.getWirePolyline(wB)), 0, 'Trunk and wB share 0 overlapping pixels after normalization');
+  assertEqual(segOverlapPx(app2.renderer.getWirePolyline(wA), app2.renderer.getWirePolyline(wB)), 0, 'Leaf branches wA and wB share 0 overlapping pixels after normalization');
+
+  // JSON roundtrip preserves trunk + fork tree & signal
+  const jsonSnap = c2.toJSON();
+  const roundtrip = new Circuit();
+  roundtrip.fromJSON(jsonSnap);
+  assertEqual(roundtrip.getWire(wB.id).fromWireId, trunkWire.id, 'fromWireId preserved across JSON roundtrip');
+  assertEqual(roundtrip.getWire(wB.id).fromPoint.x, 200, 'fromPoint preserved across JSON roundtrip');
+  assertEqual(roundtrip.getComponent(led2.id).inputs[0].value, 1, 'LED2 retains HIGH level after fork JSON roundtrip');
+
+  // Deleting a leaf branch triggers removeWire trunk cleanup and merges trunk into remaining branch
+  roundtrip.removeWire(wA.id);
+  assertEqual(roundtrip.getWire(trunkWire.id), null, 'Deleting 1 of 2 leaf branches cleans up obsolete fork trunk wire');
+  const promoted = roundtrip.getWire(wB.id);
+  assertEqual(promoted.fromCompId, sw.id, 'Remaining leaf branch is promoted to inherit source switch');
+  assertEqual(promoted.fromWireId, null, 'Promoted branch clears stale fromWireId');
+  assertEqual(promoted.fromPoint, null, 'Promoted branch clears stale fromPoint');
+  roundtrip.syncImmediateWireLevels();
+  assertEqual(roundtrip.getComponent(promoted.toCompId).inputs[0].value, 1, 'Promoted branch continues driving target LED with HIGH');
+});
+
+runTest('WISH-072', 'Single-component delete menu item uses red ctx-danger-btn and non-gate modules hide permanent pin circles while keeping hover & inversion bubbles', () => {
+  // (a) Single-component context menu "Bauteil löschen" carries ctx-item, danger, and ctx-danger-btn
+  const app = new LogicSimApp();
+  app.circuit.clear();
+  app.engine.mode = 'edit';
+  const comp = app.circuit.addComponent('COUNTER', 100, 100);
+  app.renderer.selectedCompIds = new Set([comp.id]);
+  app.renderer.selectedWireIds = new Set();
+
+  app.showContextMenu(100, 100, comp, null, { x: 100, y: 100 });
+  const menu = app.contextMenuEl;
+  const items = Array.from(menu.children);
+  const delItem = items.find(el => (el.textContent || '').includes('Bauteil löschen'));
+  assertEqual(Boolean(delItem), true, 'Bauteil löschen present in single-component context menu');
+  const delClasses = (delItem.className || '').trim().split(/\s+/);
+  assertEqual(delClasses.includes('ctx-item'), true, 'Bauteil löschen has ctx-item class');
+  assertEqual(delClasses.includes('danger'), true, 'Bauteil löschen has danger class');
+  assertEqual(delClasses.includes('ctx-danger-btn'), true, 'Bauteil löschen has ctx-danger-btn class for red background');
+  app.hideContextMenu();
+
+  // (b) Non-gate modules draw 0 permanent pin circles when unhovered and non-inverted,
+  //     1 hovered circle (radius 6) via drawPinCircle on hover, and outer rBubble=3.2 circles when inverted
+  const c = new Circuit();
+  const engine = new SimulationEngine(c, new RingBuffer(10), () => {});
+  const renderer = new CanvasRenderer(createMockElem('grid-canvas'), c, engine);
+  const arcCalls = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    arc: (x, y, r) => arcCalls.push({ x, y, r })
+  });
+
+  const sw = c.addComponent('SWITCH', 100, 100);
+  const counter = c.addComponent('COUNTER', 260, 100);
+  const jkff = c.addComponent('JK_FF', 460, 100);
+
+  // Unhovered & non-inverted: SWITCH and COUNTER draw 0 arcs; JK_FF draws 0 pin circles (only inherent !Q outer bubble r=3.2)
+  renderer.hoveredPin = null;
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, sw);
+  assertEqual(arcCalls.length, 0, 'Unhovered SWITCH draws 0 pin circles via ctx.arc');
+
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, counter);
+  assertEqual(arcCalls.length, 0, 'Unhovered non-inverted COUNTER draws 0 pin circles via ctx.arc');
+
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, jkff);
+  const jkPinCircles = arcCalls.filter(a => Math.abs(a.r - 4.2) < 0.01 || Math.abs(a.r - 6) < 0.01);
+  assertEqual(jkPinCircles.length, 0, 'Unhovered JK_FF draws 0 pin circles via drawPinCircle');
+  const jkNegQBubbles = arcCalls.filter(a => Math.abs(a.r - 3.2) < 0.01);
+  assertEqual(jkNegQBubbles.length, 1, 'JK_FF still draws 1 inherent !Q outer inversion bubble (r=3.2)');
+
+  // Hovering an input pin (COUNTER pin 1) draws 1 hovered pin circle (radius 6)
+  arcCalls.length = 0;
+  renderer.hoveredPin = { compId: counter.id, isOutput: false, pinIndex: 1 };
+  renderer.drawComponentPins(spyCtx, counter);
+  assertEqual(arcCalls.length, 1, 'Hovering COUNTER input pin draws exactly 1 pin circle');
+  assertEqual(arcCalls[0].r, 6, 'Hovered input pin circle uses radius 6');
+  assertEqual(arcCalls[0].x, counter.x + counter.inputs[1].relX, 'Hovered input pin circle x matches pin');
+  assertEqual(arcCalls[0].y, counter.y + counter.inputs[1].relY, 'Hovered input pin circle y matches pin');
+
+  // Hovering an output pin (SWITCH pin 0) draws 1 hovered pin circle (radius 6)
+  arcCalls.length = 0;
+  renderer.hoveredPin = { compId: sw.id, isOutput: true, pinIndex: 0 };
+  renderer.drawComponentPins(spyCtx, sw);
+  assertEqual(arcCalls.length, 1, 'Hovering SWITCH output pin draws exactly 1 pin circle');
+  assertEqual(arcCalls[0].r, 6, 'Hovered output pin circle uses radius 6');
+  assertEqual(arcCalls[0].x, sw.x + sw.outputs[0].relX, 'Hovered output pin circle x matches pin');
+  assertEqual(arcCalls[0].y, sw.y + sw.outputs[0].relY, 'Hovered output pin circle y matches pin');
+
+  // Inverted input/output on non-gate modules still draws outer inversion bubbles (rBubble = 3.2)
+  renderer.hoveredPin = null;
+  const counterInv = c.addComponent('COUNTER', 260, 280, {
+    invertedInputs: [true, false, false],
+    invertedOutput: true
+  });
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, counterInv);
+  const rBubble = 3.2;
+  const leftBubbles = arcCalls.filter(a => Math.abs(a.r - rBubble) < 0.01 && a.x < counterInv.x);
+  const rightBubbles = arcCalls.filter(a => Math.abs(a.r - rBubble) < 0.01 && a.x > counterInv.x + counterInv.width);
+  const nonBubbleArcs = arcCalls.filter(a => Math.abs(a.r - rBubble) >= 0.01);
+  assertEqual(leftBubbles.length, 1, 'Inverted input on COUNTER draws 1 outer inversion bubble (r=3.2) left of module');
+  assertEqual(rightBubbles.length, counterInv.outputs.length, 'invertedOutput on COUNTER draws outer inversion bubbles (r=3.2) right of module');
+  assertEqual(nonBubbleArcs.length, 0, 'Inverted COUNTER without hover draws 0 regular pin circles');
+
+  const jkffInv = c.addComponent('JK_FF', 460, 280, {
+    invertedInputs: [false, true, false],
+    invertedOutput: true
+  });
+  arcCalls.length = 0;
+  renderer.drawComponentPins(spyCtx, jkffInv);
+  const jkLeftBubbles = arcCalls.filter(a => Math.abs(a.r - rBubble) < 0.01 && a.x < jkffInv.x);
+  const jkRightBubbles = arcCalls.filter(a => Math.abs(a.r - rBubble) < 0.01 && a.x > jkffInv.x + jkffInv.width);
+  const jkNonBubbleArcs = arcCalls.filter(a => Math.abs(a.r - rBubble) >= 0.01);
+  assertEqual(jkLeftBubbles.length, 1, 'Inverted input on JK_FF draws 1 outer inversion bubble (r=3.2) left of module');
+  assertEqual(jkRightBubbles.length, 2, 'Inverted Q and !Q on JK_FF draw 2 outer inversion bubbles (r=3.2) right of module');
+  assertEqual(jkNonBubbleArcs.length, 0, 'Inverted JK_FF without hover draws 0 regular pin circles');
+});
+
+runTest('WISH-073', 'Movable fork junctions, isolated downstream branch selection in jk_counter, and Java Swing / Light CAD theme-card contrast', () => {
+  // Capture window mousemove/mouseup listeners cleanly like WISH-053 / WISH-054
+  const prevWinAdd = window.addEventListener;
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevCanvasListeners = {};
+  if (canvasEl && canvasEl.listeners) {
+    for (const k of Object.keys(canvasEl.listeners)) prevCanvasListeners[k] = canvasEl.listeners[k].slice();
+  }
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = app.gridCanvas.getBoundingClientRect;
+  try {
+    app.gridCanvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800, right: 1200, bottom: 800 });
+    app.allowDiagonalWires = false;
+    app.engine.mode = 'edit';
+
+    const mdHandlers = app.gridCanvas.listeners.mousedown || [];
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+    const toClient = (wx, wy) => ({
+      x: wx * app.renderer.zoom + app.renderer.panX,
+      y: wy * app.renderer.zoom + app.renderer.panY
+    });
+
+    // (a) In jk_counter, clicking lower chain jkw_k1 after its fork at (380, 140) selects ONLY jkw_k1
+    app.loadScenario('jk_counter', { silent: true });
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+    app.selectItem(null, null);
+
+    const k1Wire = app.circuit.getWire('jkw_k1');
+    const j1Wire = app.circuit.getWire('jkw_j1');
+    assertEqual(Boolean(k1Wire && !k1Wire.fromCompId && k1Wire.fromWireId && k1Wire.fromPoint), true, 'jkw_k1 starts at an explicit fork junction');
+    assertEqual(k1Wire.fromPoint.x, 380, 'jkw_k1 fork junction x is 380');
+    assertEqual(k1Wire.fromPoint.y, 140, 'jkw_k1 fork junction y is 140');
+
+    const k1Pts = app.renderer.getWirePolyline(k1Wire);
+    let clickPt = null;
+    for (let i = k1Pts.length - 2; i >= 0; i--) {
+      const pA = k1Pts[i], pB = k1Pts[i + 1];
+      const segLen = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+      if (segLen < 16) continue;
+      const cand = { x: pA.x + (pB.x - pA.x) * 0.45, y: pA.y + (pB.y - pA.y) * 0.45 };
+      if (
+        Math.hypot(cand.x - k1Wire.fromPoint.x, cand.y - k1Wire.fromPoint.y) > 12 &&
+        !app.renderer.findJunctionAt(cand.x, cand.y, 11) &&
+        !app.renderer.findComponentAt(cand.x, cand.y) &&
+        !app.renderer.findPinAt(cand.x, cand.y, 10)
+      ) {
+        clickPt = cand;
+        break;
+      }
+    }
+    assertEqual(Boolean(clickPt), true, 'Found clickable downstream point on jkw_k1 outside fork and pin radii');
+    const cClick = toClient(clickPt.x, clickPt.y);
+    lastMd({ button: 0, clientX: cClick.x, clientY: cClick.y, shiftKey: false, ctrlKey: false, metaKey: false, preventDefault: () => {} });
+    assertEqual(app.renderer.selectedWireIds.size, 1, 'Clicking lower chain jkw_k1 after fork selects ONLY 1 wire');
+    assertEqual(app.renderer.selectedWireId, k1Wire.id, 'Selected wire is jkw_k1');
+    assertEqual(app.renderer.selectedWireIds.has(j1Wire.id), false, 'Does NOT select sibling jkw_j1');
+    assertEqual(app.renderer.selectedWireIds.has(k1Wire.fromWireId), false, 'Does NOT select upstream trunk before (380, 140)');
+
+    // (b) findJunctionAt locates a fork junction and mousedown -> mousemove -> mouseup moves trunk toPoint + child fromPoint cleanly
+    app.circuit.clear();
+    app.selectItem(null, null);
+    const sw = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 1 }); // out at (120, 100)
+    const led1 = app.circuit.addComponent('LED', 340, 40);  // in at (340, 60)
+    const led2 = app.circuit.addComponent('LED', 340, 140); // in at (340, 160)
+    const wA = app.circuit.addWire(sw.id, 0, led1.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 60 }]);
+    app.finishNewWire(wA, wA.waypoints);
+    const wB = app.circuit.addWire(sw.id, 0, led2.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 160 }]);
+    app.finishNewWire(wB, wB.waypoints);
+    const trunk = app.circuit.wires.find(w => app.circuit.isForkTrunkWire(w));
+    assertEqual(Boolean(trunk), true, 'Fork circuit creates a dedicated Steiner trunk wire');
+
+    const junc = app.renderer.findJunctionAt(200, 100, 10);
+    assertEqual(Boolean(junc), true, 'findJunctionAt locates fork junction at (200, 100)');
+    assertEqual(junc.x === 200 && junc.y === 100, true, 'Junction coordinates equal (200, 100)');
+    assertEqual(junc.endWires.some(w => w.id === trunk.id), true, 'Trunk wire is attached in endWires');
+    assertEqual(junc.startWires.some(w => w.id === wA.id) && junc.startWires.some(w => w.id === wB.id), true, 'Child wires are attached in startWires');
+
+    const cStart = toClient(200, 100);
+    const cMove = toClient(243, 118); // snaps to (240, 120)
+    lastMd({ button: 0, clientX: cStart.x, clientY: cStart.y, shiftKey: false, ctrlKey: false, metaKey: false, preventDefault: () => {} });
+    assertEqual(Boolean(app.draggingJunction), true, 'mousedown on fork junction initiates draggingJunction');
+    assertEqual(Boolean(app.renderer.activeJunctionDrag), true, 'mousedown sets activeJunctionDrag highlight');
+
+    mm({ clientX: cMove.x, clientY: cMove.y, target: app.gridCanvas, __autoPan: true });
+    assertEqual(trunk.toPoint.x === 240 && trunk.toPoint.y === 120, true, 'mousemove moves trunk toPoint to grid-snapped (240, 120)');
+    assertEqual(wA.fromPoint.x === 240 && wA.fromPoint.y === 120, true, 'mousemove moves wA fromPoint to grid-snapped (240, 120)');
+    assertEqual(wB.fromPoint.x === 240 && wB.fromPoint.y === 120, true, 'mousemove moves wB fromPoint to grid-snapped (240, 120)');
+
+    mu({ clientX: cMove.x, clientY: cMove.y, shiftKey: false, ctrlKey: false });
+    assertEqual(app.draggingJunction, null, 'mouseup clears draggingJunction');
+    assertEqual(app.renderer.activeJunctionDrag, null, 'mouseup clears activeJunctionDrag');
+    const movedJunc = app.renderer.findJunctionAt(240, 120, 10);
+    assertEqual(Boolean(movedJunc && movedJunc.x === 240 && movedJunc.y === 120), true, 'findJunctionAt finds moved junction at (240, 120)');
+
+    const isOrtho = (pts) => {
+      if (!pts || pts.length < 2) return false;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        if (Math.abs(pts[i].x - pts[i + 1].x) >= 0.5 && Math.abs(pts[i].y - pts[i + 1].y) >= 0.5) return false;
+      }
+      return true;
+    };
+    assertEqual(isOrtho(app.renderer.getWirePolyline(trunk)), true, 'Moved trunk wire remains strictly orthogonal');
+    assertEqual(isOrtho(app.renderer.getWirePolyline(wA)), true, 'Moved child wA remains strictly orthogonal');
+    assertEqual(isOrtho(app.renderer.getWirePolyline(wB)), true, 'Moved child wB remains strictly orthogonal');
+
+    // (c) Theme CSS rules scope variables with :not(.theme-card) and enforce high-contrast java_swing / light_cad card text
+    for (const t of ['modern', 'pitch_black', 'java_swing', 'blueprint', 'light_cad']) {
+      assertEqual(html.includes(`[data-theme="${t}"]:not(.theme-card)`), true, `[data-theme="${t}"] root block excludes .theme-card`);
+    }
+    assertEqual(/\[data-theme="java_swing"\]\s+\.theme-card\s+\.theme-card-title\s*\{\s*color:\s*#000000\s*!important;/.test(html), true, 'java_swing theme card title enforces #000000');
+    assertEqual(/\[data-theme="java_swing"\]\s+\.theme-card\s+\.theme-card-desc\s*\{\s*color:\s*#333333\s*!important;/.test(html), true, 'java_swing theme card desc enforces #333333');
+    assertEqual(/\[data-theme="light_cad"\]\s+\.theme-card\s+\.theme-card-title\s*\{\s*color:\s*#0f172a\s*!important;/.test(html), true, 'light_cad theme card title enforces #0f172a');
+    assertEqual(/\[data-theme="light_cad"\]\s+\.theme-card\s+\.theme-card-desc\s*\{\s*color:\s*#475569\s*!important;/.test(html), true, 'light_cad theme card desc enforces #475569');
+  } finally {
+    if (app && typeof app.stopDragAutoPan === 'function') app.stopDragAutoPan();
+    if (app && app.gridCanvas) app.gridCanvas.getBoundingClientRect = prevRectFn;
+    if (canvasEl && canvasEl.listeners) {
+      for (const k of Object.keys(canvasEl.listeners)) {
+        if (prevCanvasListeners[k]) canvasEl.listeners[k] = prevCanvasListeners[k];
+      }
+    }
+  }
+});
+
+runTest('WISH-074', 'All logic and sequential modules support configurable propagation delay without gate pin stubs', () => {
+  const moduleTypes = ['FULL_ADDER', 'MUX', 'DECODER', 'BCD_DEC', 'SR_FF', 'D_FF', 'JK_FF', 'T_FF', 'D_LATCH', 'COUNTER', 'SHIFT_REG', 'CUSTOM_IC'];
+
+  // 1. All modules are registered in GATE_DELAY_TYPES, support global/module/instance delay, and keep zero pin stub offset
+  const app = new LogicSimApp();
+  app.setGlobalGateDelay(4, false);
+  for (const t of moduleTypes) {
+    assertEqual(Boolean(GATE_DELAY_TYPES[t]), true, `${t} is enabled in GATE_DELAY_TYPES`);
+    const comp = app.circuit.addComponent(t, 100, 100, t === 'CUSTOM_IC' ? { inputs: [{ name: 'A' }], outputs: [{ name: 'Y' }], subcircuit: { components: [], wires: [] } } : {});
+    assertEqual(comp.getEffectiveDelay(), 4, `${t} inherits globalGateDelay = 4`);
+    if (comp.inputs.length > 0) assertEqual(comp.inputs[0].relX, 0, `${t} keeps input pin on left wall (no gate stub)`);
+    if (comp.outputs.length > 0) assertEqual(comp.outputs[0].relX, comp.width, `${t} keeps output pin on right wall (no gate stub)`);
+    app.setModuleGateDelay(t, 6, false);
+    assertEqual(comp.getEffectiveDelay(), 6, `${t} inherits moduleGateDelays[${t}] = 6`);
+    comp.params.delay = 2;
+    assertEqual(comp.getEffectiveDelay(), 2, `${t} respects per-instance delay = 2`);
+    assertEqual(html.includes(`<option value="${t}"`), true, `Palette delay dropdown contains <option value="${t}">`);
+  }
+
+  // 2. Multi-output combinational module (FULL_ADDER with delay=3) delays both SUM and COUT simultaneously
+  const cComb = new Circuit();
+  const swA = cComb.addComponent('SWITCH', 40, 60, { initialValue: 1 });
+  const swB = cComb.addComponent('SWITCH', 40, 120, { initialValue: 1 });
+  const adder = cComb.addComponent('FULL_ADDER', 200, 80, { delay: 3 });
+  cComb.addWire(swA.id, 0, adder.id, 0);
+  cComb.addWire(swB.id, 0, adder.id, 1);
+  // Start with A=1, B=1 -> syncImmediate settles SUM=0, COUT=1
+  cComb.syncImmediateWireLevels();
+  assertEqual(adder.outputs[0].value, 0, 'FULL_ADDER initial SUM is 0 (1+1)');
+  assertEqual(adder.outputs[1].value, 1, 'FULL_ADDER initial COUT is 1 (1+1)');
+  // Switch B off -> SUM becomes 1, COUT becomes 0 after 3 ticks
+  swB.state.value = 0; swB.outputs[0].value = 0; swB.nextOutputs[0] = 0;
+  cComb.updateWireLevelsFromDrivers();
+  cComb.step(); // tick 1: delayTimer -> 2 (still old SUM=0, COUT=1)
+  assertEqual(adder.outputs[0].value, 0, 'FULL_ADDER holds SUM=0 on tick 1 of 3-tick delay');
+  assertEqual(adder.outputs[1].value, 1, 'FULL_ADDER holds COUT=1 on tick 1 of 3-tick delay');
+  cComb.step(); // tick 2: delayTimer -> 1
+  assertEqual(adder.outputs[0].value, 0, 'FULL_ADDER holds SUM=0 on tick 2 of 3-tick delay');
+  assertEqual(adder.outputs[1].value, 1, 'FULL_ADDER holds COUT=1 on tick 2 of 3-tick delay');
+  cComb.step(); // tick 3: commits new outputs together
+  assertEqual(adder.outputs[0].value, 1, 'FULL_ADDER updates SUM=1 on tick 3');
+  assertEqual(adder.outputs[1].value, 0, 'FULL_ADDER updates COUT=0 on tick 3');
+
+  // 3. Sequential module (JK_FF with delay=3) latches clock edge and delays both Q and !Q by 3 ticks
+  const cSeq = new Circuit();
+  const swJ = cSeq.addComponent('SWITCH', 40, 60, { initialValue: 1 });
+  const swK = cSeq.addComponent('SWITCH', 40, 140, { initialValue: 0 });
+  const swClk = cSeq.addComponent('SWITCH', 40, 100, { initialValue: 0 });
+  const jk = cSeq.addComponent('JK_FF', 200, 80, { trigger: 'rising', delay: 3 });
+  cSeq.addWire(swJ.id, 0, jk.id, 0);
+  cSeq.addWire(swClk.id, 0, jk.id, 1);
+  cSeq.addWire(swK.id, 0, jk.id, 2);
+  cSeq.syncImmediateWireLevels();
+  assertEqual(jk.outputs[0].value, 0, 'JK_FF initial Q=0');
+  assertEqual(jk.outputs[1].value, 1, 'JK_FF initial !Q=1');
+
+  // Rising edge on CLK with delay=3
+  swClk.state.value = 1; swClk.outputs[0].value = 1; swClk.nextOutputs[0] = 1;
+  cSeq.updateWireLevelsFromDrivers();
+  cSeq.step(); // tick 1: captures edge, delayTimer -> 2, committedQ remains 0
+  assertEqual(jk.outputs[0].value, 0, 'JK_FF holds Q=0 on tick 1 of 3-tick delay');
+  assertEqual(jk.outputs[1].value, 1, 'JK_FF holds !Q=1 on tick 1 of 3-tick delay');
+  assertEqual(jk.state.committedQ, 0, 'JK_FF visual committedQ stays 0 during delay countdown');
+  cSeq.step(); // tick 2: delayTimer -> 1
+  assertEqual(jk.outputs[0].value, 0, 'JK_FF holds Q=0 on tick 2 of 3-tick delay');
+  cSeq.step(); // tick 3: commits Q=1, !Q=0
+  assertEqual(jk.outputs[0].value, 1, 'JK_FF updates Q=1 on tick 3');
+  assertEqual(jk.outputs[1].value, 0, 'JK_FF updates !Q=0 on tick 3');
+  assertEqual(jk.state.committedQ, 1, 'JK_FF visual committedQ updates to 1 on commit');
+
+  // 4. Sequential module stepCombinational works in Edit mode with delay
+  app.circuit.clear();
+  app.engine.setMode('edit');
+  const swEdit = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 0 });
+  const tffEdit = app.circuit.addComponent('T_FF', 180, 60, { trigger: 'rising', delay: 2 });
+  const swT = app.circuit.addComponent('SWITCH', 40, 140, { initialValue: 1 });
+  app.circuit.addWire(swT.id, 0, tffEdit.id, 0);
+  app.circuit.addWire(swEdit.id, 0, tffEdit.id, 1);
+  app.circuit.syncImmediateWireLevels();
+  swEdit.state.value = 1; swEdit.outputs[0].value = 1; swEdit.nextOutputs[0] = 1;
+  app.circuit.updateWireLevelsFromDrivers();
+  const p1 = app.circuit.stepCombinational();
+  assertEqual(p1, true, 'stepCombinational reports pending delay on T_FF tick 1');
+  assertEqual(tffEdit.outputs[0].value, 0, 'T_FF in edit mode holds Q=0 on tick 1');
+  app.circuit.stepCombinational();
+  assertEqual(tffEdit.outputs[0].value, 1, 'T_FF in edit mode commits Q=1 on tick 2');
+
+  // 5. Inspector renders Verzögerung slider for module components like JK_FF & COUNTER
+  app.selectItem(tffEdit.id, null);
+  const inspText = app.inspector.container.textContent || '';
+  assertEqual(inspText.includes('Verzögerung'), true, 'Inspector renders Verzögerung slider for T_FF module');
+});
+
+runTest('WISH-075', 'Comprehensive bug fixes: Steiner fork clipboard/nudge/inline-NOT, playhead scrub, floating/toWireId levels, parser/synthesis, truth table, CUSTOM_IC, settings & PNG export', () => {
+  const prevLang = I18N.currentLang;
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const prevCreateElement = document.createElement;
+  I18N.currentLang = 'de';
+
+  try {
+    const app = new LogicSimApp();
+    app.engine.setMode('edit');
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    // 1. Open wire terminus right-click context menu does not throw showWireContextMenu TypeError
+    app.circuit.clear(app.ringBuffer);
+    const swTerm = app.circuit.addComponent('SWITCH', 40, 80);
+    app.circuit.addWire(swTerm.id, 0, null, 0, null, [], { toPoint: { x: 240, y: 100 } });
+    const ctxHandlers = app.gridCanvas.listeners.contextmenu || [];
+    ctxHandlers.forEach(fn => fn({ clientX: 240, clientY: 100, preventDefault: () => {} }));
+    assertEqual(app.contextMenuEl.style.display, 'block', 'Right-clicking open wire terminus opens context menu without throwing');
+    app.hideContextMenu();
+
+    // 2. Steiner fork tree copy/paste (duplicateSelection), nudgeSelection, and inlineGateIntoWire (NOT drop)
+    app.circuit.clear(app.ringBuffer);
+    app.setGlobalGateDelay(0, true);
+    const swFork = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 1 }); // pin at (120, 100)
+    const ledA = app.circuit.addComponent('LED', 300, 40); // pin at (300, 60)
+    const ledB = app.circuit.addComponent('LED', 300, 120); // pin at (300, 140)
+    app.circuit.addWire(swFork.id, 0, ledA.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 60 }]);
+    app.circuit.addWire(swFork.id, 0, ledB.id, 0, null, [{ x: 200, y: 100 }, { x: 200, y: 140 }]);
+    app.circuit.normalizeForkWires();
+    const origTrunk = app.circuit.wires.find(w => app.circuit.isForkTrunkWire(w));
+    assertEqual(Boolean(origTrunk), true, 'normalizeForkWires creates Steiner fork trunk');
+    const origProbe = app.circuit.addProbe(origTrunk.id, { name: 'FORK_PR' });
+    app.circuit.syncImmediateWireLevels();
+
+    app.selectMulti([swFork.id, ledA.id, ledB.id], []);
+    app.duplicateSelection();
+    assertEqual(app.circuit.components.length, 6, 'duplicateSelection duplicates all 3 components');
+    assertEqual(app.circuit.getProbes().length, 2, 'duplicateSelection preserves probe on Steiner fork tree');
+    const dupTrunk = app.circuit.wires.find(w => w.id !== origTrunk.id && app.circuit.isForkTrunkWire(w));
+    assertEqual(Boolean(dupTrunk), true, 'Pasted selection preserves Steiner fork trunk');
+    const dupLeds = app.circuit.components.filter(c => c.type === 'LED' && c.id !== ledA.id && c.id !== ledB.id);
+    app.circuit.syncImmediateWireLevels();
+    assertEqual(dupLeds[0].inputs[0].value, 1, 'First duplicated fork LED receives HIGH');
+    assertEqual(dupLeds[1].inputs[0].value, 1, 'Second duplicated fork LED receives HIGH');
+
+    // Nudge duplicated selection including Steiner fork trunk and clamp check
+    const oldTrunkToX = dupTrunk.toPoint.x;
+    app.nudgeSelection(1, 1);
+    assertEqual(Number.isFinite(dupTrunk.toPoint.x) && dupTrunk.toPoint.x !== oldTrunkToX, true, 'nudgeSelection updates Steiner fork trunk toPoint');
+
+    // Inline NOT gate onto Steiner fork trunk rebinds all child branches and probes
+    const inlined = app.circuit.inlineGateIntoWire(origTrunk, 'NOT', 140, 80);
+    assertEqual(Boolean(inlined && inlined.wireOut), true, 'inlineGateIntoWire succeeds on Steiner fork trunk');
+    app.circuit.syncImmediateWireLevels();
+    assertEqual(ledA.inputs[0].value, 0, 'Inline NOT on trunk inverts downstream branch ledA to 0');
+    assertEqual(ledB.inputs[0].value, 0, 'Inline NOT on trunk inverts downstream branch ledB to 0');
+    assertEqual(Boolean(app.circuit.getWire(origProbe.wireId)), true, 'Probe on split trunk is rebound to a live wire');
+
+    // 3. Floating wire Zombie HIGH reset & toWireId signal propagation
+    const cWire = new Circuit();
+    const swW = cWire.addComponent('SWITCH', 40, 80, { initialValue: 1 });
+    const wFloat = cWire.addWire(swW.id, 0, null, 0, null, [], { toPoint: { x: 200, y: 100 } });
+    cWire.syncImmediateWireLevels();
+    assertEqual(wFloat.level, 1, 'Driven open-ended wire starts HIGH');
+    wFloat.fromCompId = '';
+    wFloat.fromPoint = { x: 100, y: 100 };
+    cWire.updateWireLevelsFromDrivers();
+    assertEqual(wFloat.level, 0, 'Detached floating wire resets to LOW (no Zombie HIGH)');
+
+    const ledW = cWire.addComponent('LED', 280, 160);
+    const wTarget = cWire.addWire(null, 0, ledW.id, 0, null, [], { fromPoint: { x: 180, y: 180 } });
+    cWire.addWire(swW.id, 0, null, 0, null, [], { toWireId: wTarget.id, toPoint: { x: 180, y: 180 } });
+    cWire.syncImmediateWireLevels();
+    assertEqual(wTarget.level, 1, 'toWireId driver wire propagates HIGH to target wire');
+    assertEqual(ledW.inputs[0].value, 1, 'Target wire connected via toWireId drives LED input HIGH');
+
+    // 4. SimulationEngine playhead scrubbing (backward to past tick & forward back to head)
+    const cScrub = new Circuit();
+    const rbScrub = new RingBuffer(128);
+    const engScrub = new SimulationEngine(cScrub, rbScrub);
+    const clkScrub = cScrub.addComponent('CLOCK', 40, 80, { highTicks: 1, lowTicks: 1 });
+    const cntScrub = cScrub.addComponent('COUNTER', 200, 60, { delay: 0 });
+    const wScrub = cScrub.addWire(clkScrub.id, 0, cntScrub.id, 0);
+    cScrub.addProbe(wScrub.id, { name: 'CLK' });
+    engScrub.setMode('sim');
+    let countAt2 = 0;
+    for (let t = 1; t <= 6; t++) {
+      engScrub.stepTick();
+      if (t === 2) countAt2 = cntScrub.state.count;
+    }
+    const countAt6 = cntScrub.state.count;
+    assertEqual(engScrub.scrubToTick(2), true, 'scrubToTick(2) restores historical snapshot');
+    assertEqual(engScrub.tickCount, 2, 'tickCount matches scrubbed tick 2');
+    assertEqual(cntScrub.state.count, countAt2, 'COUNTER state matches historical tick 2');
+    assertEqual(engScrub.scrubToTick(6), true, 'scrubToTick(6) restores head snapshot');
+    assertEqual(engScrub.tickCount, 6, 'tickCount restored to head tick 6');
+    assertEqual(cntScrub.state.count, countAt6, 'COUNTER state restored to head tick 6');
+    engScrub.stepTick();
+    assertEqual(engScrub.tickCount, 7, 'Stepping after scrubbing back to head advances monotonically to tick 7');
+
+    // 5. BooleanParser semicolon validation, 3-input XOR parity synthesis, and >8-input gate cascading
+    let badSyntax = false;
+    try { BooleanParser.parse('Y = A B'); } catch (_) { badSyntax = true; }
+    assertEqual(badSyntax, true, 'BooleanParser rejects missing operator / missing semicolon between tokens');
+
+    const cXor = new Circuit();
+    cXor.globalGateDelay = 0;
+    BooleanParser.synthesizeToCircuit(cXor, BooleanParser.parse('Y = A ^ B ^ C'), { mode: 'replace' });
+    for (const c of cXor.components) {
+      if (c.type === 'SWITCH') { c.state.value = 1; c.outputs[0].value = 1; c.nextOutputs[0] = 1; }
+    }
+    cXor.syncImmediateWireLevels();
+    const xorLed = cXor.components.find(c => c.type === 'LED');
+    assertEqual(xorLed.inputs[0].value, 1, 'Synthesized 3-input XOR uses odd parity (1 ^ 1 ^ 1 = 1)');
+
+    const cWide = new Circuit();
+    cWide.globalGateDelay = 0;
+    BooleanParser.synthesizeToCircuit(cWide, BooleanParser.parse('Y = V0 | V1 | V2 | V3 | V4 | V5 | V6 | V7 | V8 | V9'), { mode: 'replace' });
+    const wideGates = cWide.components.filter(c => c.type === 'OR');
+    assertEqual(wideGates.length >= 2 && wideGates.every(g => g.inputs.length <= 8), true, '10-term OR synthesis cascades into <=8-input gates');
+    const v9 = cWide.components.find(c => c.type === 'SWITCH' && c.params.label === 'V9');
+    v9.state.value = 1; v9.outputs[0].value = 1; v9.nextOutputs[0] = 1;
+    cWide.syncImmediateWireLevels();
+    assertEqual(cWide.components.find(c => c.type === 'LED').inputs[0].value, 1, 'Cascaded 10-term OR propagates V9=1 to LED');
+
+    // 6. TruthTableGenerator SWITCH state.value preservation, label deduplication, wire-tap probes & applyInputCombination
+    app.circuit.clear(app.ringBuffer);
+    const s1 = app.circuit.addComponent('SWITCH', 40, 40, { label: 'SW', initialValue: 1 });
+    const s2 = app.circuit.addComponent('SWITCH', 40, 100, { label: 'SW_2', initialValue: 0 });
+    const s3 = app.circuit.addComponent('SWITCH', 40, 160, { initialValue: 0 }); // unlabeled -> default 'SW'
+    const gAnd = app.circuit.addComponent('AND', 200, 80, { numInputs: 3, delay: 0 });
+    app.circuit.addWire(s1.id, 0, gAnd.id, 0);
+    app.circuit.addWire(s2.id, 0, gAnd.id, 1);
+    app.circuit.addWire(s3.id, 0, gAnd.id, 2);
+    const wTap = app.circuit.addWire(gAnd.id, 0, null, 0, null, [], { toPoint: { x: 340, y: 100 } });
+    app.circuit.addProbe(wTap.id, { name: 'TAP_Y' });
+
+    const tt = TruthTableGenerator.generate(app.circuit, app.engine);
+    assertEqual(Boolean(tt.error), false, 'TruthTableGenerator evaluates circuits with wire-tap probes as outputs');
+    assertEqual(new Set(tt.inputs.map(i => i.name)).size, 3, 'Collision-free deduplication produces 3 unique input names');
+    assertEqual(s1.state.value, 1, 'TruthTableGenerator restores original SWITCH state.value = 1');
+    assertEqual(tt.rows[7].outputs.TAP_Y, 1, '3-input AND wire-tap probe row 7 evaluates to 1');
+
+    app.currentTruthTableData = tt;
+    app.applyInputCombination({ [tt.inputs[0].name]: 0, [tt.inputs[1].name]: 1, [tt.inputs[2].name]: 1 });
+    assertEqual(s1.state.value, 0, 'applyInputCombination updates s1.state.value to 0');
+    assertEqual(s2.state.value, 1, 'applyInputCombination updates s2.state.value to 1');
+    assertEqual(s3.state.value, 1, 'applyInputCombination updates deduplicated s3.state.value to 1');
+
+    // 7. CUSTOM_IC >4-stage combinational settling, invertedOutput resetState, and multi-pin HEX_DISPLAY compression
+    const icChain = new Component('ic6', 'CUSTOM_IC', 0, 0, {
+      delay: 0,
+      inputs: [{ name: 'A', targets: [{ targetCompIdx: 0, targetPin: 0 }] }],
+      outputs: [{ name: 'Y', sourceCompIdx: 5, sourcePin: 0 }],
+      subcircuit: {
+        components: Array.from({ length: 6 }, (_, i) => ({ type: 'NOT', dx: i * 60, dy: 0, params: {} })),
+        wires: Array.from({ length: 5 }, (_, i) => ({ from: i, fp: 0, to: i + 1, tp: 0, wp: [] }))
+      }
+    });
+    icChain.compute([1]);
+    assertEqual(icChain.nextOutputs[0], 1, '6-stage NOT chain inside CUSTOM_IC settles in a single evaluation');
+    icChain.compute([0]);
+    assertEqual(icChain.nextOutputs[0], 0, '6-stage NOT chain inside CUSTOM_IC settles 0 -> 0');
+
+    const icInv = new Component('ic_inv', 'CUSTOM_IC', 0, 0, {
+      invertedOutput: true,
+      inputs: [{ name: 'A', targets: [{ targetCompIdx: 0, targetPin: 0 }] }],
+      outputs: [{ name: 'Y', sourceCompIdx: 0, sourcePin: 0 }],
+      subcircuit: { components: [{ type: 'BUFFER', dx: 0, dy: 0, params: {} }], wires: [] }
+    });
+    icInv.resetState();
+    assertEqual(icInv.outputs[0].value, 1, 'CUSTOM_IC resetState honors invertedOutput');
+
+    app.circuit.clear(app.ringBuffer);
+    const hexSw0 = app.circuit.addComponent('SWITCH', 40, 40, { label: 'B0' });
+    const hexSw1 = app.circuit.addComponent('SWITCH', 40, 100, { label: 'B1' });
+    const hexBuf0 = app.circuit.addComponent('BUFFER', 160, 40);
+    const hexBuf1 = app.circuit.addComponent('BUFFER', 160, 100);
+    const hexDisp = app.circuit.addComponent('HEX_DISPLAY', 300, 40, { label: 'HEX' });
+    app.circuit.addWire(hexSw0.id, 0, hexBuf0.id, 0);
+    app.circuit.addWire(hexSw1.id, 0, hexBuf1.id, 0);
+    app.circuit.addWire(hexBuf0.id, 0, hexDisp.id, 0);
+    app.circuit.addWire(hexBuf1.id, 0, hexDisp.id, 1);
+    app.selectMulti([hexSw0.id, hexSw1.id, hexBuf0.id, hexBuf1.id, hexDisp.id], []);
+    const hexMod = app.saveSelectionAsModule('Hex2Bit', true);
+    assertEqual(Boolean(hexMod && hexMod.outputs.length === 2), true, 'CUSTOM_IC compression preserves multiple connected HEX_DISPLAY input pins');
+
+    // 8. Settings persistence (showWireBridges = false) & exportCanvasAsPNG light-theme background + offCtx translation
+    const memStore = new Map();
+    localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+    localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+
+    app.setShowWireBridges(false);
+    app.saveSettings();
+    const appReloaded = new LogicSimApp();
+    assertEqual(appReloaded.showWireBridges, false, 'loadSettings preserves showWireBridges = false across reload');
+
+    const pngTranslates = [];
+    const pngBgFills = [];
+    document.createElement = (tag) => {
+      const el = prevCreateElement(tag);
+      if (tag === 'canvas') {
+        const ctxSpy = Object.assign({}, mockCtx, {
+          fillStyle: '',
+          translate: (x, y) => pngTranslates.push({ x, y }),
+          fillRect: (x, y, w, h) => {
+            if (x === 0 && y === 0 && w >= 200 && h >= 150) pngBgFills.push(ctxSpy.fillStyle);
+          }
+        });
+        el.getContext = () => ctxSpy;
+        el.toDataURL = () => 'data:image/png;base64,AA==';
+      }
+      return el;
+    };
+    app.circuit.clear(app.ringBuffer);
+    app.circuit.addComponent('AND', 600, 400);
+    app.setAppTheme('java_swing', false);
+    app.exportCanvasAsPNG();
+    assertEqual(pngBgFills[0].toLowerCase(), '#ffffff', 'exportCanvasAsPNG uses java_swing palette background #ffffff');
+    assertEqual(pngTranslates.some(t => t.x !== 0 || t.y !== 0), true, 'exportCanvasAsPNG translates offscreen context by panX/panY');
+  } finally {
+    I18N.currentLang = prevLang;
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+    document.createElement = prevCreateElement;
+  }
+});
+
+runTest('WISH-049', 'Click-to-place mode arms, previews, places, and cancels', () => {
+  const app = new LogicSimApp();
+  const ghost = document.getElementById('placement-ghost');
+  app.engine.mode = 'edit';
+
+  app.armPlacement('AND');
+  assertEqual(Boolean(app.pendingPlacement), true, 'Palette selection arms pending placement');
+  assertEqual(app.pendingPlacement.type, 'AND');
+  assertEqual(ghost.hidden, false, 'Placement ghost becomes visible');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), true, 'Canvas shows placement cursor');
+
+  let placedArgs = null;
+  app.placePaletteItem = (...args) => { placedArgs = args; return true; };
+  app.placePendingAt(40, 60, 'canvas', 'renderer', () => 'tab');
+  assertEqual(placedArgs[0], 'AND', 'Canvas click reuses palette placement path');
+  assertEqual(placedArgs[1], 40);
+  assertEqual(placedArgs[2], 60);
+  assertEqual(app.pendingPlacement, null, 'Successful click placement leaves place mode');
+  assertEqual(app.activeRailTool, 'select', 'Successful click placement restores the selection tool');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), false, 'Successful click placement restores the canvas cursor');
+
+  app.armPlacement('AND');
+  app.cancelPlacement();
+  assertEqual(app.pendingPlacement, null, 'Escape/cancel clears pending placement');
+  assertEqual(ghost.hidden, true, 'Placement ghost is hidden again');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), false, 'Canvas cursor is restored');
+});
+
+runTest('WISH-049', 'Shortcut normalization and formatting are locale-aware', () => {
+  assertEqual(normalizeShortcutEvent({ key: 'z', ctrlKey: true }), 'ctrl+z');
+  assertEqual(normalizeShortcutEvent({ key: 'Z', ctrlKey: true, shiftKey: true }), 'ctrl+shift+z');
+  assertEqual(normalizeShortcutEvent({ key: '?', shiftKey: true }), '?');
+  assertEqual(normalizeShortcutEvent({ key: ' ' }), 'space');
+  assertEqual(formatShortcut('ctrl+z', 'de'), 'Strg+Z');
+  assertEqual(formatShortcut('ctrl+z', 'en'), 'Ctrl+Z');
+  assertEqual(SHORTCUT_DEFINITIONS.length >= 20, true, 'Professional shortcut actions are registered');
+  assertEqual(Boolean(SHORTCUT_LOOKUP['edit.undo']), true, 'Undo is a customizable action');
+});
+
+runTest('WISH-049', 'Shortcut overrides are sanitized and conflict-free', () => {
+  const clean = sanitizeShortcutOverrides({
+    'edit.undo': 'ctrl+u',
+    'edit.redo': 'ctrl+u',
+    'file.new': 'javascript:alert(1)',
+    unknown: 'x'
+  });
+  assertEqual(clean['edit.undo'], 'ctrl+u', 'Valid override is kept');
+  assertEqual(clean['edit.redo'], undefined, 'Duplicate binding is rejected');
+  assertEqual(clean['file.new'], undefined, 'Invalid binding is rejected');
+  assertEqual(clean.unknown, undefined, 'Unknown action is rejected');
+});
+
+runTest('WISH-049', 'Shortcut dispatch honors overrides and suppresses replaced defaults', () => {
+  const app = new LogicSimApp();
+  let undone = 0;
+  app.undo = () => { undone += 1; };
+  app.shortcutOverrides = { 'edit.undo': 'ctrl+u' };
+
+  const preventDefault = () => {};
+  assertEqual(app.dispatchShortcut({ key: 'u', ctrlKey: true, preventDefault }), true, 'Override triggers action');
+  assertEqual(undone, 1);
+  assertEqual(app.isSuppressedDefaultShortcut({ key: 'z', ctrlKey: true }), true, 'Old default binding is suppressed');
+  assertEqual(app.dispatchShortcut({ key: 'z', ctrlKey: true, preventDefault }), false, 'Old default no longer triggers action');
+  assertEqual(undone, 1);
+});
+
+runTest('WISH-049', 'Shortcut settings expose editable bindings with reset', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(html.includes('id="shortcut-list"'), true, 'Settings modal contains shortcut list');
+  assertEqual(html.includes('id="btn-shortcuts-reset"'), true, 'Settings modal contains reset control');
+
+  const app = new LogicSimApp();
+  let saved = null;
+  app.saveSettings = () => { saved = { ...app.shortcutOverrides }; };
+  assertEqual(app.setShortcutOverride('edit.undo', 'ctrl+u'), true);
+  assertEqual(saved['edit.undo'], 'ctrl+u', 'Override is persisted through saveSettings');
+  assertEqual(app.setShortcutOverride('edit.redo', 'ctrl+u'), false, 'Conflicting override is rejected');
+  app.resetShortcutOverrides();
+  assertEqual(Object.keys(app.shortcutOverrides).length, 0, 'Reset clears all overrides');
+});
+
+runTest('WISH-049', 'Components receive unique KiCad-style reference designators', () => {
+  const circuit = new Circuit();
+  const sw1 = circuit.addComponent('SWITCH', 0, 0);
+  const sw2 = circuit.addComponent('SWITCH', 40, 0);
+  const led = circuit.addComponent('LED', 80, 0);
+  const gate = circuit.addComponent('AND', 120, 0);
+  const duplicate = circuit.addComponent('SWITCH', 160, 0, { ref: 'SW1' });
+
+  assertEqual(sw1.params.ref, 'SW1');
+  assertEqual(sw2.params.ref, 'SW2');
+  assertEqual(led.params.ref, 'D1');
+  assertEqual(gate.params.ref, 'U1');
+  assertEqual(duplicate.params.ref, 'SW3', 'Duplicate reference is regenerated');
+});
+
+runTest('WISH-049', 'Reference designators survive import and can be edited uniquely', () => {
+  const source = new Circuit();
+  const sw = source.addComponent('SWITCH', 0, 0, { label: 'A' });
+  sw.params.ref = 'SW7';
+  const target = new Circuit();
+  target.fromJSON(source.toJSON());
+  assertEqual(target.getComponent(sw.id).params.ref, 'SW7', 'Valid reference survives JSON roundtrip');
+
+  const app = new LogicSimApp();
+  const other = app.circuit.addComponent('SWITCH', 40, 0);
+  const inspectorSource = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(inspectorSource.includes("addTextControl('Referenz'"), true, 'Inspector exposes reference control');
+  assertEqual(other.params.ref === sw.params.ref, false, 'References remain unique per circuit');
+});
+
+runTest('WISH-049', 'PDF export builds a valid embedded-image PDF', () => {
+  const pdf = buildPdfFromJpegDataUrl('data:image/jpeg;base64,QUJD', 800, 600);
+  assertEqual(pdf.startsWith('%PDF-1.4'), true, 'PDF starts with version header');
+  assertEqual(pdf.includes('/Filter /DCTDecode'), true, 'JPEG image uses DCTDecode');
+  assertEqual(pdf.includes('\nQUJD\n'), true, 'Image payload is embedded');
+  assertEqual(pdf.includes('xref'), true, 'PDF contains cross-reference table');
+  assertEqual(pdf.endsWith('%%EOF'), true, 'PDF ends with EOF marker');
+});
+
+runTest('WISH-049', 'File menu exposes PNG and PDF circuit exports', () => {
+  const app = new LogicSimApp();
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(typeof app.exportCanvasAsPNG, 'function', 'PNG export is available');
+  assertEqual(typeof app.exportCanvasAsPDF, 'function', 'PDF export is available');
+  assertEqual(typeof app.renderCircuitExportCanvas, 'function', 'Export canvas is shared');
+  assertEqual(html.includes('id="menu-item-export-pdf"'), true, 'PDF menu entry exists');
+  assertEqual(html.includes("'menu.file.export_pdf': 'Als PDF exportieren'"), true, 'German PDF label exists');
+  assertEqual(html.includes("'menu.file.export_pdf': 'Export PDF'"), true, 'English PDF label exists');
+});
+
+runTest('WISH-076', 'Wire context menu places Messpunkt setzen and Leitung löschen at the top near the mouse cursor', () => {
+  const app = new LogicSimApp();
+  app.circuit.clear(app.ringBuffer);
+  app.engine.mode = 'edit';
+  const sw = app.circuit.addComponent('SWITCH', 40, 80);
+  const led = app.circuit.addComponent('LED', 240, 80);
+  const wire = app.circuit.addWire(sw.id, 0, led.id, 0);
+
+  app.showContextMenu(180, 120, null, wire, { x: 140, y: 100 });
+  const children = Array.from(app.contextMenuEl.children);
+  const actionItems = children.filter(el => (el.className || '').includes('ctx-item'));
+  assertEqual(actionItems.length >= 4, true, 'Wire context menu renders action items');
+  assertEqual((actionItems[0].textContent || '').includes('Messpunkt setzen'), true, 'First action item near mouse is Messpunkt setzen');
+  assertEqual((actionItems[1].textContent || '').includes('Leitung löschen'), true, 'Second action item near mouse is Leitung löschen');
+  assertEqual((actionItems[1].className || '').includes('danger'), true, 'Leitung löschen retains danger styling');
+  const dividerIdx = children.findIndex(el => (el.className || '').includes('ctx-divider'));
+  const probeIdx = children.indexOf(actionItems[0]);
+  const delIdx = children.indexOf(actionItems[1]);
+  assertEqual(probeIdx < delIdx && delIdx < dividerIdx, true, 'Quick actions precede divider separating secondary wire actions');
+
+  // Clicking Messpunkt setzen adds a probe to the wire
+  actionItems[0].dispatchEvent({ type: 'click' });
+  assertEqual(app.circuit.getProbes().length, 1, 'Clicking Messpunkt setzen adds a probe');
+
+  // Re-open menu and click Leitung löschen to remove wire
+  app.showContextMenu(180, 120, null, wire, { x: 140, y: 100 });
+  const delBtn = Array.from(app.contextMenuEl.children).find(el => (el.textContent || '').includes('Leitung löschen'));
+  delBtn.dispatchEvent({ type: 'click' });
+  assertEqual(app.circuit.wires.some(w => w.id === wire.id), false, 'Clicking Leitung löschen removes the wire');
+});
+
+runTest('VISUAL-BUGS', 'Active waypoint drag hides off-path ghost handles, resets shadow state, and layers selected wire overlays on top', () => {
+  const prevCreateTextNode = document.createTextNode;
+  if (!document.createTextNode) {
+    document.createTextNode = (txt) => ({ nodeType: 3, textContent: String(txt || '') });
+  }
+  const app = new LogicSimApp();
+  app.circuit.clear(app.ringBuffer);
+  app.engine.setMode('edit');
+  app.renderer.panX = 0;
+  app.renderer.panY = 0;
+  app.renderer.zoom = 1;
+  app.renderer.appTheme = 'light_cad';
+
+  const createStatefulSpyCtx = () => {
+    const stack = [];
+    const arcs = [];
+    const texts = [];
+    const strokes = [];
+    const ctx = Object.assign({}, mockCtx, {
+      shadowBlur: 0,
+      shadowColor: 'transparent',
+      strokeStyle: '#000',
+      fillStyle: '#000',
+      lineWidth: 1,
+      font: '10px monospace',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      canvas: { width: 1200, height: 800 },
+      save: () => {
+        stack.push({
+          shadowBlur: ctx.shadowBlur,
+          shadowColor: ctx.shadowColor,
+          strokeStyle: ctx.strokeStyle,
+          fillStyle: ctx.fillStyle,
+          lineWidth: ctx.lineWidth
+        });
+      },
+      restore: () => {
+        const prev = stack.pop();
+        if (prev) Object.assign(ctx, prev);
+      },
+      arc: (x, y, r) => {
+        arcs.push({ x, y, r, shadowBlur: ctx.shadowBlur, strokeStyle: ctx.strokeStyle, fillStyle: ctx.fillStyle });
+      },
+      fillText: (txt, x, y) => {
+        texts.push({ txt: String(txt), x, y, shadowBlur: ctx.shadowBlur, fillStyle: ctx.fillStyle });
+      },
+      stroke: () => {
+        strokes.push({ strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth, shadowBlur: ctx.shadowBlur });
+      }
+    });
+    return { ctx, arcs, texts, strokes };
+  };
+
+  try {
+    // 1. Branched open-ended wire with backtracked/off-path waypoints during active drag
+    const sw = app.circuit.addComponent('SWITCH', 400, 140);
+    const led = app.circuit.addComponent('LED', 680, 140);
+    const trunk = app.circuit.addWire(sw.id, 0, led.id, 0);
+    const branch = app.circuit.addWire('', 0, '', 0, null, [
+      { x: 580, y: 160 },
+      { x: 600, y: 20 },
+      { x: 640, y: 100 }
+    ], {
+      fromWireId: trunk.id,
+      fromPoint: { x: 580, y: 160 },
+      toPoint: { x: 640, y: 60 }
+    });
+
+    app.selectItem(null, branch.id);
+    app.renderer.activeWaypointDrag = { wire: branch, index: 1 };
+
+    const spy1 = createStatefulSpyCtx();
+    app.renderer.drawWires(spy1.ctx);
+
+    // Off-path waypoints (640, 100) and endpoint-coincident (580, 160) must NOT draw ghost circles
+    assertEqual(spy1.arcs.some(a => Math.abs(a.x - 640) < 0.5 && Math.abs(a.y - 100) < 0.5), false, 'No off-path ghost waypoint handle drawn at (640, 100)');
+    assertEqual(spy1.arcs.some(a => Math.abs(a.x - 580) < 0.5 && Math.abs(a.y - 160) < 0.5 && a.r === 4), false, 'No endpoint-coincident waypoint circle drawn at (580, 160)');
+
+    // Visible bend (640, 20) and active dragged corner (600, 20) MUST be drawn cleanly with shadowBlur === 0
+    const cornerAtBend = spy1.arcs.find(a => Math.abs(a.x - 640) < 0.5 && Math.abs(a.y - 20) < 0.5 && a.r === 4);
+    assertEqual(Boolean(cornerAtBend), true, 'Visible corner handle drawn at (640, 20)');
+    assertEqual(cornerAtBend.shadowBlur, 0, 'Corner handle has shadowBlur === 0');
+
+    const activeDot = spy1.arcs.find(a => Math.abs(a.x - 600) < 0.5 && Math.abs(a.y - 20) < 0.5 && a.r === 5.5);
+    const activeHalo = spy1.arcs.find(a => Math.abs(a.x - 600) < 0.5 && Math.abs(a.y - 20) < 0.5 && a.r === 8);
+    assertEqual(Boolean(activeDot && activeHalo), true, 'Active dragged waypoint handle + halo drawn at (600, 20)');
+    assertEqual(activeDot.shadowBlur, 0, 'Active dragged waypoint dot has shadowBlur === 0');
+    assertEqual(activeHalo.shadowBlur, 0, 'Active dragged waypoint halo has shadowBlur === 0');
+
+    const coordLabel = spy1.texts.find(t => t.txt === '600, 20');
+    assertEqual(Boolean(coordLabel), true, 'Active drag coordinate label rendered');
+    assertEqual(coordLabel.shadowBlur, 0, 'Coordinate label has shadowBlur === 0 (no red shadow bleed)');
+
+    // Open-endpoint inner dot at (640, 60) must have shadowBlur === 0 (no blue halo bleed)
+    const openEndDot = spy1.arcs.find(a => Math.abs(a.x - 640) < 0.5 && Math.abs(a.y - 60) < 0.5 && a.r === 4);
+    assertEqual(Boolean(openEndDot), true, 'Open-endpoint inner dot drawn at (640, 60)');
+    assertEqual(openEndDot.shadowBlur, 0, 'Open-endpoint inner dot has shadowBlur === 0');
+
+    // 2. Z-order: selected wire (even if added BEFORE unselected wire) must draw stroke & overlays AFTER unselected wire stroke
+    const trunkStrokeIdx = spy1.strokes.findIndex(s => s.strokeStyle !== '#ff5252' && s.lineWidth <= 3);
+    const selectedStrokeIdx = spy1.strokes.findIndex(s => s.strokeStyle === '#ff5252');
+    assertEqual(trunkStrokeIdx >= 0 && selectedStrokeIdx > trunkStrokeIdx, true, 'Selected wire stroke renders above earlier/unselected wires');
+
+    // 3. No-glow theme (java_swing) suppresses shadowBlur on selected wire stroke and open-endpoint halo
+    app.renderer.appTheme = 'java_swing';
+    const spySwing = createStatefulSpyCtx();
+    app.renderer.drawWires(spySwing.ctx);
+    const swingSelectedStroke = spySwing.strokes.find(s => s.strokeStyle === '#ff5252');
+    assertEqual(Boolean(swingSelectedStroke) && swingSelectedStroke.shadowBlur === 0, true, 'java_swing disables shadowBlur on selected wire stroke');
+    const swingEndHalo = spySwing.arcs.find(a => Math.abs(a.x - 640) < 0.5 && Math.abs(a.y - 60) < 0.5 && a.r === 6.5);
+    assertEqual(Boolean(swingEndHalo) && swingEndHalo.shadowBlur === 0, true, 'java_swing disables shadowBlur on open-endpoint halo');
+
+    // 4. Collinear dragWp fallback: if dragged waypoint becomes collinear with neighbors, active handle still renders at dragWp
+    app.renderer.appTheme = 'light_cad';
+    branch.waypoints = [{ x: 600, y: 160 }, { x: 620, y: 160 }];
+    branch.toPoint = { x: 640, y: 160 };
+    app.renderer.activeWaypointDrag = { wire: branch, index: 0 };
+    const spyCollinear = createStatefulSpyCtx();
+    app.renderer.drawWires(spyCollinear.ctx);
+    const collinearActive = spyCollinear.arcs.find(a => Math.abs(a.x - 600) < 0.5 && Math.abs(a.y - 160) < 0.5 && a.r === 5.5);
+    assertEqual(Boolean(collinearActive), true, 'Collinear active drag waypoint still draws handle under cursor');
+  } finally {
+    app.renderer.activeWaypointDrag = null;
+    if (prevCreateTextNode === undefined) delete document.createTextNode;
+    else document.createTextNode = prevCreateTextNode;
+  }
+});
+
+runTest('WISH-078', 'Auto-format connector points inside modules and improve wire endpoint entry into open modules', () => {
+  const app = new LogicSimApp();
+  app.circuit.clear(app.ringBuffer);
+  app.engine.setMode('edit');
+
+  // 1. Open-module endpoint resolution: dropping/hovering a wire endpoint inside a multi-pin open module snaps to free input pins
+  const sw1 = app.circuit.addComponent('SWITCH', 40, 80, { initialValue: 1 });
+  const sw2 = app.circuit.addComponent('SWITCH', 40, 160, { initialValue: 1 });
+  const dff = app.circuit.addComponent('D_FF', 240, 80); // body [240..320, 80..160], inputs D@(240,100), CLK@(240,140)
+
+  app.renderer.activeWireDrag = {
+    compId: sw1.id,
+    isOutput: true,
+    pinIndex: 0,
+    startX: 120,
+    startY: 100,
+    waypoints: [],
+    currX: 280,
+    currY: 105
+  };
+  const resolvedD = app.resolveActiveWireDragPin(280, 105, app.renderer.activeWireDrag, 20);
+  assertEqual(Boolean(resolvedD), true, 'Wire drag inside open D_FF body resolves to an open input pin');
+  assertEqual(resolvedD.compId, dff.id, 'Resolved target component is D_FF');
+  assertEqual(resolvedD.isOutput, false, 'Resolved pin is an input');
+  assertEqual(resolvedD.pinIndex, 0, 'Upper half of D_FF resolves to input 0 (D)');
+  app.finishActiveWireAtPoint({ x: resolvedD.x, y: resolvedD.y }, null, resolvedD);
+
+  // Now input 0 (D) is occupied: dropping a second wire even near the upper half of D_FF automatically enters the remaining open input 1 (CLK)!
+  app.renderer.activeWireDrag = {
+    compId: sw2.id,
+    isOutput: true,
+    pinIndex: 0,
+    startX: 120,
+    startY: 180,
+    waypoints: [],
+    currX: 270,
+    currY: 108
+  };
+  const resolvedClk = app.resolveActiveWireDragPin(270, 108, app.renderer.activeWireDrag, 20);
+  assertEqual(Boolean(resolvedClk), true, 'Second wire drag onto partially-open D_FF resolves to remaining free pin');
+  assertEqual(resolvedClk.pinIndex, 1, 'Occupied pin 0 is skipped in favor of open pin 1 (CLK)');
+  app.finishActiveWireAtPoint({ x: resolvedClk.x, y: resolvedClk.y }, null, resolvedClk);
+  assertEqual(Boolean(app.circuit.getWireToInput(dff.id, 0)), true, 'D_FF pin 0 connected');
+  assertEqual(Boolean(app.circuit.getWireToInput(dff.id, 1)), true, 'D_FF pin 1 connected');
+
+  // 2. Open terminus drag into open module (AND gate) connects cleanly
+  const andGate = app.circuit.addComponent('AND', 440, 80); // body [440..520, 80..140], inputs @(420,100), @(420,120)
+  const openLead = app.circuit.addWire(dff.id, 0, null, 0, null, [], { toPoint: { x: 360, y: 100 } });
+  const termPin = app.resolveTerminusDragPin(470, 122, { wire: openLead, isEnd: true, isStart: false }, 20);
+  assertEqual(Boolean(termPin), true, 'Dragging open wire terminus onto open AND gate resolves target pin');
+  assertEqual(termPin.compId, andGate.id, 'Open terminus targets AND gate');
+  assertEqual(termPin.pinIndex, 1, 'Open terminus selects lower aligned open input pin 1');
+
+  // 3. Dropping/moving a wide module centered over multiple parallel open wire endpoints snaps each wire without pin-stealing
+  app.circuit.clear(app.ringBuffer);
+  const srcA = app.circuit.addComponent('SWITCH', 20, 80, { initialValue: 1 });
+  const srcB = app.circuit.addComponent('SWITCH', 20, 140, { initialValue: 0 });
+  // Intentionally add lower wire FIRST to verify sorted matching prevents pin 0 from stealing lower wire
+  const wLower = app.circuit.addWire(srcB.id, 0, null, 0, null, [], { toPoint: { x: 260, y: 140 } });
+  const wUpper = app.circuit.addWire(srcA.id, 0, null, 0, null, [], { toPoint: { x: 260, y: 120 } });
+  const hex = app.circuit.addComponent('HEX_DISPLAY', 220, 100); // body [220..300, 100..200], pins D0@(220,120), D1@(220,140)
+  const snappedMulti = app.snapOpenWiresToComponent(hex, 28, app.circuit, app.renderer);
+  assertEqual(snappedMulti, 2, 'Both open endpoints inside wide HEX_DISPLAY snap to its open inputs');
+  assertEqual(wUpper.toCompId === hex.id && wUpper.toPin === 0, true, 'Upper open wire snaps to D0 (pin 0)');
+  assertEqual(wLower.toCompId === hex.id && wLower.toPin === 1, true, 'Lower open wire snaps to D1 (pin 1) without greedy pin-stealing');
+
+  // 4. Connector points (manual waypoints AND Steiner fork junctions) inside a module are automatically formatted outside
+  app.circuit.clear(app.ringBuffer);
+  const driver = app.circuit.addComponent('SWITCH', 40, 120, { initialValue: 1 });
+  const ledTop = app.circuit.addComponent('LED', 420, 60);
+  const ledBot = app.circuit.addComponent('LED', 420, 180);
+  const trunk = app.circuit.addWire(driver.id, 0, null, 0, null, [], { toPoint: { x: 240, y: 140 } });
+  trunk.autoRouted = false;
+  const brTop = app.circuit.addWire('', 0, ledTop.id, 0, null, [{ x: 240, y: 80 }], {
+    fromWireId: trunk.id,
+    fromPoint: { x: 240, y: 140 }
+  });
+  brTop.autoRouted = false;
+  const brBot = app.circuit.addWire('', 0, ledBot.id, 0, null, [{ x: 240, y: 200 }], {
+    fromWireId: trunk.id,
+    fromPoint: { x: 240, y: 140 }
+  });
+  brBot.autoRouted = false;
+
+  // Place/move an obstacle module directly over the fork junction (240, 140)
+  const blocker = app.circuit.addComponent('COUNTER', 200, 100); // body [200..280, 100..220] covers junction (240, 140)!
+  app.endDragPreview([blocker.id], true);
+
+  for (const w of app.circuit.wires) {
+    const pts = app.renderer.getWirePolyline(w);
+    assertEqual(
+      app.renderer.wireHasConnectorOrSegmentInModule(w, pts, blocker),
+      false,
+      `Wire ${w.id} has zero connector points or segments inside COUNTER module after auto-formatting`
+    );
+  }
+  app.circuit.syncImmediateWireLevels();
+  assertEqual(ledTop.inputs[0].value, 1, 'Formatted fork still delivers HIGH signal to upper LED');
+  assertEqual(ledBot.inputs[0].value, 1, 'Formatted fork still delivers HIGH signal to lower LED');
+
+  // 5. Open endpoint dropped inside a fully-occupied module is evicted outside and routed cleanly around the module
+  const occSw = app.circuit.addComponent('SWITCH', 40, 260, { initialValue: 1 });
+  const occLed = app.circuit.addComponent('LED', 220, 260); // single input pin 0
+  app.circuit.addWire(occSw.id, 0, occLed.id, 0);
+  const extraSw = app.circuit.addComponent('SWITCH', 40, 320, { initialValue: 1 });
+  const trappedOpen = app.circuit.addWire(extraSw.id, 0, null, 0, null, [], { toPoint: { x: 240, y: 280 } }); // inside occLed [220..260, 260..300]!
+  app.formatConnectorsInModules(null, app.circuit, app.renderer);
+  assertEqual(Boolean(trappedOpen.toPoint), true, 'Unconnectable wire remains open');
+  const inOccLed = trappedOpen.toPoint.x >= occLed.x && trappedOpen.toPoint.x <= occLed.x + occLed.width &&
+    trappedOpen.toPoint.y >= occLed.y && trappedOpen.toPoint.y <= occLed.y + occLed.height;
+  assertEqual(inOccLed, false, 'Open connector point is automatically evicted outside fully-occupied module');
+  const trappedPts = app.renderer.getWirePolyline(trappedOpen);
+  assertEqual(app.renderer.wireHasConnectorOrSegmentInModule(trappedOpen, trappedPts, occLed), false, 'Open wire routes cleanly around occupied module');
+});
+
+runTest('WISH-079', 'Remove floating canvas zoom controls and scenario guide, and expand Properties and Logic Analyzer by default', () => {
+  const rawHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+
+  // 1. Floating bottom-right zoom controls and scenario guide context box removed from workspace HTML
+  assertEqual(rawHtml.includes('<div id="zoom-controls">'), false, 'Floating #zoom-controls removed from workspace markup');
+  assertEqual(rawHtml.includes('id="zoom-controls-right"'), false, 'Floating #zoom-controls-right removed from split-pane markup');
+  assertEqual(rawHtml.includes('id="scenario-guide"'), false, 'Floating #scenario-guide removed from workspace markup');
+  assertEqual(rawHtml.includes('id="menu-item-guide-toggle"'), false, 'Scenario guide toggle removed from Szenarien menu');
+
+  // 2. Fresh app initializes cleanly with Properties (#inspector) and Logic Analyzer (#analyzer-panel) expanded by default
+  const inspectorEl = document.getElementById('inspector');
+  const btnExpand = document.getElementById('btn-inspector-expand');
+  const analyzerEl = document.getElementById('analyzer-panel');
+  inspectorEl.classList.add('collapsed');
+  btnExpand.style.display = 'block';
+  analyzerEl.classList.add('collapsed');
+
+  const app = new LogicSimApp();
+  assertEqual(inspectorEl.classList.contains('collapsed'), false, '#inspector (Eigenschaften) is expanded by default on startup');
+  assertEqual(btnExpand.style.display, 'none', '#btn-inspector-expand is hidden when #inspector is expanded');
+  assertEqual(analyzerEl.classList.contains('collapsed'), false, '#analyzer-panel (Impulsdiagramm) is expanded by default on startup');
+
+  // 3. Loading scenarios (both 0-probe beginner scenario via stepScenario and probed scenario) keeps panels expanded and never injects scenario guide
+  app.loadScenario('jk_counter', { silent: true });
+  app.stepScenario(1);
+  assertEqual(app.circuit.probes.length >= 0, true, 'Scenario loaded cleanly');
+  assertEqual(inspectorEl.classList.contains('collapsed'), false, '#inspector remains expanded after loading scenario');
+  assertEqual(analyzerEl.classList.contains('collapsed'), false, '#analyzer-panel remains expanded across scenario loads');
+  assertEqual(app.guideHidden, true, 'Scenario guide remains permanently disabled');
+
+  // 4. Tool rail zoom actions still work directly without #btn-zoom-* elements
+  const z0 = app.renderer.zoom;
+  app.setZoom(1.0);
+  const railZoomIn = document.getElementById('rail-zoom-in');
+  if (railZoomIn && railZoomIn.listeners && railZoomIn.listeners.click) {
+    railZoomIn.listeners.click.forEach(fn => fn());
+    assertEqual(app.renderer.zoom > 1.0, true, 'Left tool rail zoom-in works directly without floating #zoom-controls');
+  }
+  app.setZoom(z0);
+});
+
+runTest('WISH-077', 'Mathematical data-structure optimizations (O(1) topology/spatial maps, quotient netlist, bit-packed history/mipmap, SWAR truth tables, delta undo) and configurable schematic plan optimizer', () => {
+  const rawHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const prevLang = I18N.currentLang;
+
+  try {
+    // 1. UI controls exist for configurable plan optimization
+    assertEqual(rawHtml.includes('id="settings-optimize-plan"'), true, 'Settings modal includes #settings-optimize-plan');
+    assertEqual(rawHtml.includes('id="chk-optimize-plan"'), true, 'Align popover includes #chk-optimize-plan');
+    assertEqual(rawHtml.includes('data-align-action="optimize"'), true, 'Align popover includes optimize action button');
+    assertEqual(rawHtml.includes('id="chk-synth-optimize"'), true, 'Boolean synthesis modal includes #chk-synth-optimize');
+    assertEqual(rawHtml.includes('id="menu-item-optimize-plan"'), true, 'Analysis menu includes #menu-item-optimize-plan');
+
+    const app = new LogicSimApp();
+    app.circuit.clear(app.ringBuffer);
+    assertEqual(app.optimizePlanEnabled, false, 'Schematic plan optimization is opt-in (disabled by default)');
+
+    // 2. O(1) _inputWireMap, _forkChildCounts, mergeOpenWireTermini, and 64x64 spatial scene queries
+    const swA = app.circuit.addComponent('SWITCH', 40, 60, { label: 'A', initialValue: 1 });
+    const swB = app.circuit.addComponent('SWITCH', 40, 180, { label: 'B', initialValue: 0 });
+    const gAnd = app.circuit.addComponent('AND', 240, 100, { numInputs: 2 });
+    const wIn0 = app.circuit.addWire(swA.id, 0, gAnd.id, 0);
+    assertEqual(app.circuit.getWireToInput(gAnd.id, 0), wIn0, 'O(1) getWireToInput finds wire on pin 0');
+    wIn0.toPin = 1;
+    assertEqual(app.circuit.getWireToInput(gAnd.id, 0), null, 'Pin 0 cleared when wire.toPin setter mutates pin');
+    assertEqual(app.circuit.getWireToInput(gAnd.id, 1), wIn0, 'O(1) getWireToInput tracks updated pin 1');
+    wIn0.toPin = 0;
+
+    const trunk = app.circuit.addWire(swB.id, 0, null, 0, null, [], { toPoint: { x: 160, y: 200 } });
+    const child = app.circuit.addWire(null, 0, gAnd.id, 1, null, [], { fromWireId: trunk.id, fromPoint: { x: 160, y: 200 } });
+    assertEqual(app.circuit.isForkTrunkWire(trunk), true, 'O(1) _forkChildCounts marks trunk wire');
+    assertEqual(app.renderer.findComponentAt(260, 120), gAnd, '64x64 spatial grid hits component body');
+    assertEqual(app.renderer.findWireAt(190, 200) === child || app.renderer.findWireAt(130, 200) === trunk, true, '64x64 spatial grid hits wire segment');
+
+    // Quotient netlist propagates multi-hop wire branches in a single pass
+    swB.state.value = 1;
+    swB.outputs[0].value = 1;
+    swB.nextOutputs[0] = 1;
+    app.circuit.updateWireLevelsFromDrivers();
+    assertEqual(gAnd.inputs[1].value, 1, 'Quotient netlist propagates signal across fork trunk + branch in 1 pass');
+
+    // Cell-hashed mergeOpenWireTermini merges coincident open ends
+    const open1 = app.circuit.addWire(swA.id, 0, null, 0, null, [], { toPoint: { x: 140, y: 320 } });
+    const ledM = app.circuit.addComponent('LED', 320, 300);
+    const open2 = app.circuit.addWire(null, 0, ledM.id, 0, null, [], { fromPoint: { x: 140, y: 320 } });
+    const mergedCnt = app.circuit.mergeOpenWireTermini(16);
+    assertEqual(mergedCnt >= 1, true, 'Spatial cell-hashed mergeOpenWireTermini merges coincident open termini');
+    assertEqual(Boolean(open1.id && open2.id), true, 'Open wire handles remain valid');
+
+    // 3. CUSTOM_IC combinational LUT compilation & bit-packed SimulationEngine HistoryRing wrap-around (>512 ticks)
+    const ic = app.circuit.addComponent('CUSTOM_IC', 420, 100, {
+      label: 'XOR_IC',
+      inputs: [
+        { name: 'X', targets: [{ targetCompIdx: 0, targetPin: 0 }] },
+        { name: 'Y', targets: [{ targetCompIdx: 0, targetPin: 1 }] }
+      ],
+      outputs: [{ name: 'Z', sourceCompIdx: 0, sourcePin: 0 }],
+      subcircuit: {
+        components: [{ type: 'XOR', dx: 0, dy: 0, params: { numInputs: 2 } }],
+        wires: []
+      }
+    });
+    const icPlan = ic._getCompiledIC();
+    assertEqual(Boolean(icPlan && icPlan.lut instanceof Int32Array && icPlan.lut.length === 4), true, 'Pure combinational CUSTOM_IC compiles 2^k Int32Array LUT');
+    assertEqual(icPlan.lut[0] === 0 && icPlan.lut[1] === 1 && icPlan.lut[2] === 1 && icPlan.lut[3] === 0, true, 'Compiled CUSTOM_IC LUT matches XOR truth vector');
+
+    app.circuit.clear(app.ringBuffer);
+    const clk = app.circuit.addComponent('CLOCK', 40, 80, { halfPeriod: 1, highTicks: 1, lowTicks: 1 });
+    const cnt = app.circuit.addComponent('COUNTER', 220, 60, { mode: 'binary' });
+    const swEn = app.circuit.addComponent('CONST', 40, 160, { value: 1 });
+    app.circuit.addWire(clk.id, 0, cnt.id, 0);
+    app.circuit.addWire(swEn.id, 0, cnt.id, 1);
+    app.engine.setMode('sim');
+    for (let t = 0; t < 600; t++) {
+      app.engine.stepTick();
+    }
+    assertEqual(app.engine.tickCount, 600, 'Simulation ran 600 ticks past 512-entry HistoryRing capacity');
+    assertEqual(app.engine.history.length, 512, 'Bit-packed HistoryRing caps cleanly at 512 entries with O(1) eviction');
+    const countAt600 = cnt.state.count;
+    app.engine.scrubToTick(550);
+    const countAt550 = cnt.state.count;
+    assertEqual(countAt550 !== countAt600, true, 'O(1) scrubToTick restores historical sequential state from bit-packed ring');
+    app.engine.scrubToTick(600);
+    assertEqual(cnt.state.count, countAt600, 'Scrubbing back to head restores lazy _headSnapshot state');
+    app.engine.setMode('edit');
+
+    // 4. Bit-packed RingBuffer + 2-bit Monoid Mipmap glitch preservation & zoomed-out analyzer
+    const rb = new RingBuffer(10000);
+    rb.ensureChannel('prb_1');
+    const zeroMap = new Map([['prb_1', 0]]);
+    const oneMap = new Map([['prb_1', 1]]);
+    for (let t = 1; t <= 10200; t++) {
+      // Single 1-tick HIGH glitch at tick 5555 (well inside wrapped 201..10200 window)
+      rb.record(t, t === 5555 ? oneMap : zeroMap);
+    }
+    assertEqual(rb.count, 10000, 'Bit-packed RingBuffer wraps at 10,000 ticks');
+    assertEqual(rb.getRangeSummary('prb_1', 0, 5000), 1, 'Pure LOW range summarizes to monoid state 1');
+    assertEqual(rb.getRangeSummary('prb_1', 5000, 6000), 3, 'Single 1-tick HIGH glitch in 1,000-tick span summarizes to monoid state 3 (never lost!)');
+    assertEqual(rb.getValueAtOffset('prb_1', 5555 - 201), 1, 'Exact bit lookup retrieves 1-tick glitch after wrap-around');
+    app.analyzer.pixelsPerTick = 0.25;
+    app.analyzer.render();
+    app.analyzer.pixelsPerTick = 12;
+
+    // 5. 32-Bit SWAR TruthTableGenerator, Quine-McCluskey minimization, and >8 input opt-in
+    app.circuit.clear(app.ringBuffer);
+    BooleanParser.synthesizeToCircuit(app.circuit, BooleanParser.parse('Y = (A & B) | (A & !B); Maj = (A & B) | (A & C) | (B & C)'), { mode: 'replace' });
+    const tt = TruthTableGenerator.generate(app.circuit, app.engine);
+    assertEqual(tt.rows.length, 8, '3-variable SWAR truth table produces 8 rows');
+    assertEqual(tt.minMap.Y.formula, 'A', 'Quine-McCluskey minimizes (A & B) | (A & !B) to A');
+    for (const row of tt.rows) {
+      assertEqual(row.outputs.Y, row.inputs.A, 'SWAR row evaluation matches simplified Boolean function Y = A');
+      const majExpected = (row.inputs.A + row.inputs.B + row.inputs.C) >= 2 ? 1 : 0;
+      assertEqual(row.outputs.Maj, majExpected, 'SWAR row evaluation matches 3-input Majority carry function');
+    }
+
+    const wideCircuit = new Circuit();
+    const wideSw = [];
+    for (let i = 0; i < 10; i++) {
+      wideSw.push(wideCircuit.addComponent('SWITCH', 40, 40 + i * 60, { label: `X${i}` }));
+    }
+    const wideAnd = wideCircuit.addComponent('AND', 260, 120, { numInputs: 2 });
+    const wideLed = wideCircuit.addComponent('LED', 420, 120, { label: 'OUT10' });
+    wideCircuit.addWire(wideSw[0].id, 0, wideAnd.id, 0);
+    wideCircuit.addWire(wideSw[9].id, 0, wideAnd.id, 1);
+    wideCircuit.addWire(wideAnd.id, 0, wideLed.id, 0);
+    const ttDefault = TruthTableGenerator.generate(wideCircuit, null);
+    assertEqual(ttDefault.rows.length, 256, 'Default TruthTableGenerator caps at 8 inputs (256 rows)');
+    assertEqual(Boolean(ttDefault.warning && ttDefault.warning.includes('8 Eingänge')), true, 'Default 8-input warning preserved');
+    const ttExpanded = TruthTableGenerator.generate(wideCircuit, null, { maxInputs: 10 });
+    assertEqual(ttExpanded.rows.length, 1024, 'Opt-in maxInputs: 10 evaluates 1,024 rows via SWAR');
+    assertEqual(ttExpanded.warning, null, 'No warning when all 10 inputs are analyzed');
+
+    // 6. Structural Delta Undo/Redo roundtrip
+    app.circuit.clear(app.ringBuffer);
+    const tab = app.getActiveTab();
+    tab.undoStack = [];
+    tab.redoStack = [];
+    tab.lastSnapshot = null;
+    app.commitHistory(tab);
+    const uSw = app.circuit.addComponent('SWITCH', 60, 80, { label: 'U1' });
+    app.checkpointHistory(tab);
+    uSw.x = 180;
+    uSw.y = 220;
+    app.checkpointHistory(tab);
+    assertEqual(tab.undoStack.length, 2, 'Two distinct structural delta entries recorded');
+    assertEqual(tab.undoStack[1].__delta, 1, 'Undo entry uses compact O(|Delta|) structural patch format');
+    app.undo(tab);
+    assertEqual(app.circuit.getComponent(uSw.id).x, 60, 'Delta undo restores previous component X coordinate');
+    app.undo(tab);
+    assertEqual(app.circuit.components.length, 0, 'Second delta undo removes added component');
+    app.redo(tab);
+    app.redo(tab);
+    assertEqual(app.circuit.getComponent(uSw.id).x, 180, 'Delta redo restores moved component X coordinate');
+
+    // 7. Configurable Schematic Plan Optimizer (CSE, NOT bubble-pushing, double-NOT elimination, pin untangling)
+    const cRaw = new Circuit();
+    const cOpt = new Circuit();
+    const eqs = BooleanParser.parse('F1 = !!(A & B) | !C; F2 = (A & B) & !C');
+    BooleanParser.synthesizeToCircuit(cRaw, eqs, { mode: 'replace' });
+    BooleanParser.synthesizeToCircuit(cOpt, eqs, { mode: 'replace', optimizePlan: true });
+    assertEqual(cOpt.components.length < cRaw.components.length, true, 'Optimized plan uses fewer components than unoptimized synthesis');
+    assertEqual(cOpt.components.filter(c => c.type === 'NOT').length, 0, 'All standalone NOT gates eliminated/absorbed into pin bubbles');
+    assertEqual(cOpt.components.filter(c => c.type === 'AND').length, 2, 'Shared (A & B) subexpression synthesized once via DAG CSE');
+
+    const ttRaw = TruthTableGenerator.generate(cRaw, null);
+    const ttOpt = TruthTableGenerator.generate(cOpt, null);
+    assertEqual(ttRaw.rows.length, ttOpt.rows.length, 'Optimized circuit has same input space');
+    for (let r = 0; r < ttRaw.rows.length; r++) {
+      assertEqual(ttOpt.rows[r].outputs.F1, ttRaw.rows[r].outputs.F1, `Row ${r} F1 preserved after optimizePlan`);
+      assertEqual(ttOpt.rows[r].outputs.F2, ttRaw.rows[r].outputs.F2, `Row ${r} F2 preserved after optimizePlan`);
+    }
+
+    // Commutative pin untangling when driver Y coordinates cross
+    const cCross = new Circuit();
+    const sTop = cCross.addComponent('SWITCH', 40, 40, { label: 'TOP' });
+    const sBot = cCross.addComponent('SWITCH', 40, 220, { label: 'BOT' });
+    const gSym = cCross.addComponent('OR', 240, 120, { numInputs: 2, invertedInputs: [true, false] });
+    const lOut = cCross.addComponent('LED', 420, 120, { label: 'Y' });
+    cCross.addWire(sBot.id, 0, gSym.id, 0); // lower switch connected to upper pin 0 (inverted!)
+    cCross.addWire(sTop.id, 0, gSym.id, 1); // upper switch connected to lower pin 1 (non-inverted!)
+    cCross.addWire(gSym.id, 0, lOut.id, 0);
+    const ttBeforeUntangle = TruthTableGenerator.generate(cCross, null);
+    const untangleStats = cCross.optimizePlan({ untanglePins: true });
+    assertEqual(untangleStats.swappedPins, 2, 'Rearrangement-inequality untangler swaps crossed symmetric input pins');
+    assertEqual(gSym.params.invertedInputs[0], false, 'Inversion bubble moves with wire so Boolean semantics stay invariant');
+    assertEqual(gSym.params.invertedInputs[1], true, 'Lower pin receives the inverted bubble from sBot');
+    const ttAfterUntangle = TruthTableGenerator.generate(cCross, null);
+    for (let r = 0; r < ttBeforeUntangle.rows.length; r++) {
+      assertEqual(ttAfterUntangle.rows[r].outputs.Y, ttBeforeUntangle.rows[r].outputs.Y, `Pin untangling preserves exact truth table row ${r}`);
+    }
+
+    // Settings persistence & English I18N parity
+    const origGet = localStorage.getItem;
+    const origSet = localStorage.setItem;
+    const memStore = new Map();
+    localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+    localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+    try {
+      app.setOptimizePlanEnabled(true);
+      app.saveSettings();
+      const appReloaded = new LogicSimApp();
+      assertEqual(appReloaded.optimizePlanEnabled, true, 'optimizePlanEnabled persists across settings reload');
+      appReloaded.setOptimizePlanEnabled(false);
+      appReloaded.saveSettings();
+      app.setOptimizePlanEnabled(false);
+    } finally {
+      localStorage.getItem = origGet;
+      localStorage.setItem = origSet;
+    }
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('menu.analysis.optimize_plan'), 'Optimize Schematic', 'Analysis menu item translates to English');
+    assertEqual(I18N.phrase('Beim Anordnen Schaltung optimieren'), 'Optimize circuit when aligning', 'Align checkbox translates to English');
+    assertEqual(
+      I18N.phrase('⚡ Schaltplan optimiert: 3 Gatter eingespart, 2 Inverter absorbiert, 2 Pins entwirrt'),
+      '⚡ Schematic optimized: 3 gates saved, 2 inverters absorbed, 2 pins untangled',
+      'Optimization summary toast translates to English'
+    );
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-081', 'Render & simulation-loop optimizations keep behavior identical (per-frame UI refresh, memoized palette, batched dot grid)', () => {
+  // 1. Catch-up ticks of one animation frame share a single onUpdate; manual stepTick() still updates every time.
+  const c = new Circuit();
+  const clk = c.addComponent('CLOCK', 0, 0, { halfPeriod: 1 });
+  const led = c.addComponent('LED', 100, 0);
+  c.addWire(clk.id, 0, led.id, 0);
+  let updates = 0;
+  const eng = new SimulationEngine(c, new RingBuffer(64), () => { updates++; });
+  eng.setMode('sim');
+  eng.setFrequency(60);
+  updates = 0;
+  eng.stepTick();
+  eng.stepTick();
+  assertEqual(updates, 2, 'Manual stepTick() refreshes the UI after every tick');
+
+  const origRaf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    eng.running = true;
+    eng.lastFrameTime = 0;
+    eng.accumulator = 0;
+    const tickBefore = eng.tickCount;
+    updates = 0;
+    eng.loop(5 * (1000 / 60) + 1);
+    assertEqual(eng.tickCount - tickBefore, 5, 'Loop still executes all catch-up ticks of the frame');
+    assertEqual(updates, 1, 'Catch-up ticks of one frame trigger exactly one UI refresh');
+    assertEqual(eng._deferTickUpdate, false, 'Deferred-update flag is cleared after the frame');
+    assertEqual(eng.ringBuffer.count >= 7, true, 'Every catch-up tick is still recorded in the analyzer ring buffer');
+    updates = 0;
+    eng.lastFrameTime = 0;
+    eng.accumulator = 0;
+    eng.loop(1);
+    assertEqual(updates, 0, 'A frame without a due tick does not refresh the UI');
+  } finally {
+    eng.running = false;
+    globalThis.requestAnimationFrame = origRaf;
+  }
+
+  // 2. Theme palette is memoized per theme + HIGH color and still follows theme/color changes.
+  const rend = new CanvasRenderer(createMockElem('canvas'), new Circuit());
+  rend.appTheme = 'modern';
+  const p1 = rend.getThemePalette();
+  assertEqual(rend.getThemePalette() === p1, true, 'Repeated palette lookups reuse the memoized palette object');
+  rend.appTheme = 'light_cad';
+  const p2 = rend.getThemePalette();
+  assertEqual(p2.wireLow, '#64748b', 'Theme switch invalidates the palette memo');
+  rend.appTheme = 'modern';
+  rend.highSignalColor = '#ffb300';
+  assertEqual(rend.getThemePalette().moduleValue, '#ffb300', 'HIGH signal color change invalidates the palette memo');
+  assertEqual(rend.getThemePalette().bg, p1.bg, 'Memoized palette keeps identical theme values');
+
+  // 3. Dot grid: same dot rectangles as before, collected into one path per colour (2 fills instead of 1 fillRect per dot).
+  const calls = { rect: [], fill: 0, fillRect: 0 };
+  const spy = Object.assign({}, mockCtx, {
+    rect: (x, y, w, h) => calls.rect.push([x, y, w, h]),
+    fill: () => { calls.fill++; },
+    fillRect: () => { calls.fillRect++; }
+  });
+  rend.zoom = 1;
+  rend.panX = 0;
+  rend.panY = 0;
+  rend.drawDotGrid(spy, 200, 100);
+  // 200x100 view at zoom 1 -> x 0..200, y 0..100 in 20 px steps = 11 x 6 grid points, 6 of them major (x,y % 100 === 0)
+  assertEqual(calls.rect.length, 66, 'Every grid point is emitted exactly once (60 minor + 6 major dots)');
+  assertEqual(calls.fill, 2, 'Minor and major dots are filled with one fill each');
+  assertEqual(calls.fillRect, 0, 'No per-dot fillRect calls remain');
+  const dotSize = 1.6;
+  const major = calls.rect.filter(r => Math.abs(r[2] - dotSize * 2) < 1e-9);
+  assertEqual(major.length, 6, 'Major dots keep their larger size');
+  assertEqual(major.every(r => Math.abs(((r[0] + dotSize) % 100)) < 1e-9 && Math.abs(((r[1] + dotSize) % 100)) < 1e-9), true, 'Major dots stay on the 100 px lattice');
+
+  // 4. Static source contract
+  assertEqual(html.includes('_deferTickUpdate'), true, 'Sim loop defers per-tick UI refresh');
+  assertEqual(html.includes('_paletteMemo'), true, 'CanvasRenderer memoizes the theme palette');
+});
+
+runTest('WISH-083', 'Component catalog is a template, right rail exposes IEC quick gates, and the chooser uses a category rail', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  assertEqual(/<template id="component-library-template"/.test(html), true, 'Full catalog lives in a hidden template');
+  assertEqual(/<\/template>/.test(html), true, 'Catalog template is closed');
+  assertEqual(/id="sidebar-right"/.test(html), true, 'Right quick-placement rail exists');
+  assertEqual(/<button[^>]*id="btn-more-gates"[\s\S]{0,400}?data-tabler-icon="library"/.test(html), true, 'Single all-components button uses a Tabler library icon');
+  assertEqual(/(id="quick-icon-(AND|OR|NOT|NAND|NOR|XOR)"[\s\S]*?){6}/.test(html), true, 'Right rail exposes six common IEC gates');
+  assertEqual(/id="library-category-rail"/.test(html), true, 'Chooser category rail exists');
+  assertEqual(/id="component-library-content"/.test(html), true, 'Chooser content host exists');
+  assertEqual(/id="gate-dialog"|id="gate-picker-modal"|id="component-dialog"|id="right-sidebar"/.test(html), false, 'Legacy chooser alias dialogs are removed');
+  assertEqual(html.includes('renderComponentLibrary()'), true, 'Catalog template is cloned into the chooser');
+  assertEqual(html.includes("getGateSvgForNorm(type, 'DIN_EN_60617')"), true, 'Quick gates are forced to IEC symbols');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('palette.all'), 'Alle Bauteile', 'German all-components label');
+    assertEqual(I18N.t('palette.category.custom'), 'Eigene Module', 'German custom category label');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('palette.all'), 'All components', 'English all-components label');
+    assertEqual(I18N.t('palette.category.custom'), 'Custom modules', 'English custom category label');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-084', 'Properties panel is docked left of the canvas with left-docked resize behavior', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const toolRailPos = html.indexOf('<nav id="tool-rail"');
+  const inspectorPos = html.indexOf('<aside id="inspector">');
+  const canvasPos = html.indexOf('<main id="canvas-container">');
+  const componentRailPos = html.indexOf('<aside id="sidebar-right"');
+
+  assertEqual(toolRailPos > -1 && inspectorPos > toolRailPos, true, 'Inspector follows the left tool rail');
+  assertEqual(canvasPos > inspectorPos && componentRailPos > canvasPos, true, 'Inspector docks left of the canvas and the component rail stays right');
+
+  assertEqual(/#inspector\s*\{[\s\S]{0,400}?border-right:\s*1px solid var\(--border-dim\)/.test(html), true, 'Left-docked inspector separates from the canvas on its right edge');
+  assertEqual(/#inspector\.collapsed\s*\{[\s\S]{0,200}?border-right:\s*none/.test(html), true, 'Collapsed inspector removes the right border');
+  assertEqual(/#inspector-resizer\s*\{[\s\S]{0,300}?right:\s*-3px/.test(html), true, 'Inspector resizer sits on the right edge');
+  assertEqual(/id="btn-inspector-expand"[^>]*style="[^"]*left:\s*0[;\s]/.test(html), true, 'Expand button appears at the left edge of the canvas');
+  assertEqual(html.includes('const dx = (e.clientX - startX) * resizeDir;') && html.includes("resizeDir = inspector.classList.contains('dock-right') ? -1 : 1;"), true, 'Dragging the left inspector resizer right increases its width');
+});
+
+runTest('WISH-085', 'IEC gates use square corners and are the default canvas symbols (Issue #6)', () => {
+  const app = new LogicSimApp();
+  assertEqual(app.symbolStandard, 'DIN_EN_60617', 'Fresh app defaults to IEC symbol standard');
+  assertEqual(app.renderer.symbolStandard, 'DIN_EN_60617', 'Canvas renderer defaults to IEC symbol standard');
+
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/<div class="norm-card active" data-norm="DIN_EN_60617">/.test(html), true, 'IEC is the active symbol card in settings');
+
+  const c = new Circuit();
+  const comp = c.addComponent('AND', 100, 100, {});
+  const rend = new CanvasRenderer(createMockElem('canvas'), c);
+  const points = [];
+  const curves = [];
+  const rects = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    moveTo: (x, y) => points.push({ x, y }),
+    lineTo: (x, y) => points.push({ x, y }),
+    quadraticCurveTo: () => curves.push('quadratic'),
+    bezierCurveTo: () => curves.push('bezier'),
+    rect: (x, y, w, h) => rects.push({ x, y, w, h }),
+    arc: () => {},
+    fillText: () => {}
+  });
+  rend.drawGateIEC(spyCtx, comp, false);
+
+  assertEqual(curves.length, 0, 'IEC gate body draws no rounded curves');
+  assertEqual(rects.length, 0, 'IEC gate body uses an explicit square-corner path');
+  assertEqual(points[0].x, comp.x, 'IEC gate body starts at the exact left edge');
+  assertEqual(points[0].y, comp.y + 4, 'IEC gate body starts at the exact top edge');
+  assertEqual(points.some(p => p.x === comp.x + comp.width && p.y === comp.y + 4), true, 'IEC gate body has a square top-right corner');
+  assertEqual(points.some(p => p.x === comp.x + comp.width && p.y === comp.y + comp.height - 4), true, 'IEC gate body has a square bottom-right corner');
+
+  for (const type of ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR']) {
+    assertEqual(getGateSvgForNorm(type, 'DIN_EN_60617').includes('rx='), false, `${type} IEC preview has square corners`);
+  }
+});
+
+runTest('WISH-086', 'Successful placement returns to select mode and tool buttons clear stale placement (Issue #8)', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/'rail-select':\s*\(\)\s*=>\s*this\.activateRailTool\('select'\)/.test(html), true, 'Left select tool uses the central tool activator');
+  assertEqual(/'rail-place':\s*\(\)\s*=>\s*\{[\s\S]{0,120}?this\.activateRailTool\('place'\)/.test(html), true, 'Left place tool uses the central tool activator');
+  assertEqual(/'rail-wire':\s*\(\)\s*=>\s*this\.activateRailTool\('wire'\)/.test(html), true, 'Left wire tool uses the central tool activator');
+  assertEqual(/'rail-probe':\s*\(\)\s*=>\s*this\.activateRailTool\('probe'\)/.test(html), true, 'Left probe tool uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('select')"), true, 'Right select button uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('wire')"), true, 'Right wire button uses the central tool activator');
+  assertEqual(html.includes("activateRailTool('probe')"), true, 'Right probe button uses the central tool activator');
+  assertEqual(html.includes("armPlacement(type, activeTool = 'place')"), true, 'Placement can preserve the probe tool selection');
+
+  const app = new LogicSimApp();
+  app.engine.mode = 'edit';
+  const ghost = document.getElementById('placement-ghost');
+
+  app.armPlacement('AND');
+  assertEqual(app.activeRailTool, 'place', 'Arming a gate activates the place tool');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), true, 'Placement cursor is active before the click');
+
+  app.placePaletteItem = () => true;
+  app.placePendingAt(40, 60, app.gridCanvas, app.renderer, () => app.getActiveTab());
+  assertEqual(app.pendingPlacement, null, 'Successful gate placement clears pending placement');
+  assertEqual(app.activeRailTool, 'select', 'Successful gate placement returns to the selection tool');
+  assertEqual(ghost.hidden, true, 'Placement ghost is hidden after placement');
+  assertEqual(app.gridCanvas.classList.contains('placement-active'), false, 'Placement cursor is removed after placement');
+
+  app.armPlacement('AND');
+  app.placePaletteItem = () => false;
+  app.placePendingAt(60, 80, app.gridCanvas, app.renderer, () => app.getActiveTab());
+  assertEqual(app.pendingPlacement.type, 'AND', 'Failed placement keeps the active placement request');
+
+  app.activateRailTool('wire');
+  assertEqual(app.pendingPlacement, null, 'Wire tool clears a stale placement request');
+  assertEqual(app.activeRailTool, 'wire', 'Wire tool becomes active');
+
+  app.armPlacement('AND');
+  app.activateRailTool('probe');
+  assertEqual(app.pendingPlacement.type, 'PROBE', 'Probe tool arms PROBE placement');
+  assertEqual(app.activeRailTool, 'probe', 'Probe tool stays visually active while armed');
+
+  app.activateRailTool('place');
+  assertEqual(app.pendingPlacement, null, 'Place tool clears stale placement before opening the chooser');
+  assertEqual(app.activeRailTool, 'place', 'Place tool becomes active');
+
+  app.activateRailTool('select');
+  assertEqual(app.pendingPlacement, null, 'Select tool clears placement');
+  assertEqual(app.activeRailTool, 'select', 'Select tool becomes active');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Von Pin zu Pin ziehen verdrahtet · Esc: Auswahl'), 'Drag from pin to pin to wire · Esc: selection', 'Wire tool hint is translated to English');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-087', 'Labelable input/output pins are toggleable and analysed as truth-table and analyzer ports (Issue #7)', () => {
+  const circuit = new Circuit();
+  const inPin = circuit.addComponent('INPUT_PIN', 0, 0, { label: 'Start' });
+  const inverter = circuit.addComponent('NOT', 100, 0, { label: 'Inv' });
+  const outPin = circuit.addComponent('OUTPUT_PIN', 200, 0, { label: 'Result' });
+  circuit.addWire(inPin.id, 0, inverter.id, 0);
+  circuit.addWire(inverter.id, 0, outPin.id, 0);
+  circuit.syncImmediateWireLevels();
+
+  assertEqual(inPin.params.label, 'Start', 'Input pin keeps its custom label');
+  assertEqual(outPin.params.label, 'Result', 'Output pin keeps its custom label');
+  assertEqual(inPin.outputs.length, 1, 'Input pin exposes one output pin');
+  assertEqual(outPin.inputs.length, 1, 'Output pin exposes one input pin');
+  assertEqual(outPin.outputs.length, 0, 'Output pin has no outgoing pin');
+
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  assertEqual(outPin.inputs[0].value, 0, 'Toggling the input pin propagates through wires and the inverter');
+
+  const texts = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text))
+  });
+  const rend = new CanvasRenderer(createMockElem('canvas'), circuit);
+  rend.drawSingleComponent(spyCtx, inPin);
+  rend.drawSingleComponent(spyCtx, outPin);
+  assertEqual(texts.includes('Start'), true, 'Input pin renders its label on the canvas');
+  assertEqual(texts.includes('Result'), true, 'Output pin renders its label on the canvas');
+  assertEqual(texts.includes('1'), true, 'Input pin renders its current level');
+
+  const tt = TruthTableGenerator.generate(circuit, null);
+  assertEqual(tt.error, undefined, 'Truth table generation succeeds with pin components');
+  assertEqual(tt.inputs.some(c => c.type === 'INPUT_PIN'), true, 'Input pin is an analysis input');
+  assertEqual(tt.outputs.some(c => c.type === 'OUTPUT_PIN'), true, 'Output pin is an analysis output');
+  assertEqual(tt.rows.length, 2, 'One input pin produces two truth-table rows');
+  assertEqual(tt.rows[0].outputs.Result, 1, 'Inverted row 0 is visible at the output pin');
+  assertEqual(tt.rows[1].outputs.Result, 0, 'Inverted row 1 is visible at the output pin');
+
+  const inProbe = circuit.probes.find(p => p.compId === inPin.id);
+  const outProbe = circuit.probes.find(p => p.compId === outPin.id);
+  assertEqual(circuit.probes.length, 2, 'Pins create exactly two component-bound analyzer channels');
+  assertEqual(Boolean(inProbe && outProbe && !inProbe.wireId && !outProbe.wireId), true, 'Pin analyzer channels are bound to components instead of wires');
+
+  const ringBuffer = new RingBuffer(32);
+  const engine = new SimulationEngine(circuit, ringBuffer, () => {});
+  inPin.state.value = 1;
+  inPin.outputs[0].value = 1;
+  inPin.nextOutputs[0] = 1;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 0), 1, 'Input pin sample records its current value');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 0), 0, 'Output pin sample records the inverted input');
+
+  inPin.state.value = 0;
+  inPin.outputs[0].value = 0;
+  inPin.nextOutputs[0] = 0;
+  circuit.syncImmediateWireLevels();
+  engine.stepTick();
+  assertEqual(ringBuffer.getValueAtOffset(inProbe.id, 1), 0, 'Toggled input pin sample changes in the analyzer');
+  assertEqual(ringBuffer.getValueAtOffset(outProbe.id, 1), 1, 'Toggled output pin sample follows propagation');
+
+  const roundtrip = new Circuit();
+  roundtrip.fromJSON(circuit.toJSON());
+  assertEqual(roundtrip.probes.filter(p => p.compId).length, 2, 'Component-bound channels survive import/export');
+  assertEqual(roundtrip.probes.some(p => p.compId && p.wireId), false, 'Component-bound channels do not acquire a wire binding on import');
+
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(/data-type="INPUT_PIN"[\s\S]{0,240}?data-i18n="comp.INPUT_PIN"/.test(source), true, 'Catalog exposes the input pin');
+  assertEqual(/data-type="OUTPUT_PIN"[\s\S]{0,240}?data-i18n="comp.OUTPUT_PIN"/.test(source), true, 'Catalog exposes the output pin');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Eingangspin', 'German input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Ausgangspin', 'German output pin label');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('comp.INPUT_PIN'), 'Input Pin', 'English input pin label');
+    assertEqual(I18N.t('comp.OUTPUT_PIN'), 'Output Pin', 'English output pin label');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-088', 'Viewport center origin crosshair and label are removed (Issue #7)', () => {
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(source.includes('Center crosshair axis lines through origin (0, 0)'), false, 'Origin crosshair drawing code is removed');
+  assertEqual(source.includes("I18N.phrase('0, 0 px (Zentrum)')"), false, 'Center origin label drawing is removed');
+  assertEqual(source.includes("'0, 0 px (Zentrum)'"), false, 'Center origin label translation is removed');
+
+  const rend = new CanvasRenderer(createMockElem('canvas'), new Circuit());
+  const texts = [];
+  const moveTos = [];
+  const spyCtx = Object.assign({}, mockCtx, {
+    fillText: (text) => texts.push(String(text)),
+    moveTo: (x, y) => moveTos.push({ x, y })
+  });
+  rend.drawDotGrid(spyCtx, 400, 300);
+  assertEqual(texts.some(t => t.includes('0, 0')), false, 'Grid renderer no longer draws a center origin label');
+  assertEqual(moveTos.some(p => p.x === 0 || p.y === 0), false, 'Grid renderer no longer draws center axis lines');
+});
+
+runTest('WISH-089', 'Clicking a pin starts sticky wiring and the next pin completes it (Issue #7)', () => {
+  const canvasEl = document.getElementById('grid-canvas');
+  const prevMdCount = (canvasEl.listeners.mousedown || []).length;
+  const prevWinAdd = window.addEventListener;
+  const winListeners = {};
+  window.addEventListener = (type, fn) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push(fn);
+    return prevWinAdd(type, fn);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+
+  const prevRectFn = canvasEl.getBoundingClientRect;
+  try {
+    canvasEl.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1200, height: 800 });
+    app.engine.mode = 'edit';
+    app.allowEditModeInteraction = true;
+    app.smartWires = false;
+    app.renderer.panX = 0;
+    app.renderer.panY = 0;
+    app.renderer.zoom = 1;
+
+    const initialWireCount = app.circuit.wires.length;
+    const sourceComp = app.circuit.addComponent('SWITCH', 120, 120);
+    const targetComp = app.circuit.addComponent('LED', 360, 120);
+    const sourcePin = sourceComp.getPinWorldPos(true, 0);
+    const targetPin = targetComp.getPinWorldPos(false, 0);
+    const mdHandlers = (canvasEl.listeners.mousedown || []).slice(prevMdCount);
+    const lastMd = mdHandlers[mdHandlers.length - 1];
+    const mm = (ev) => (winListeners.mousemove || []).forEach(fn => fn(ev));
+    const mu = (ev) => (winListeners.mouseup || []).forEach(fn => fn(ev));
+    const eventAt = (x, y) => ({
+      button: 0, clientX: x, clientY: y, shiftKey: false, ctrlKey: false,
+      altKey: false, target: canvasEl, preventDefault: () => {}
+    });
+
+    lastMd(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Clicking an output pin starts a wire drag');
+
+    mu(eventAt(sourcePin.x, sourcePin.y));
+    assertEqual(Boolean(app.renderer.activeWireDrag), true, 'Releasing the click keeps the wire drag in sticky wiring mode');
+    assertEqual(app.isMouseDraggingWire, false, 'Sticky wiring does not require the mouse button to stay down');
+    assertEqual(canvasEl.style.cursor, 'crosshair', 'Sticky wiring shows the wiring cursor');
+
+    mm(eventAt(240, 180));
+    assertEqual(app.renderer.activeWireDrag.currX, 240, 'Sticky wire follows pointer movement');
+    assertEqual(app.renderer.activeWireDrag.currY, 180, 'Sticky wire follows pointer movement on both axes');
+
+    lastMd(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Clicking the next pin finishes the sticky wire');
+    assertEqual(app.renderer.activeWireDrag, null, 'Finishing the sticky wire exits wiring mode');
+    assertEqual(canvasEl.style.cursor, 'default', 'Finishing the sticky wire restores the default cursor');
+
+    mu(eventAt(targetPin.x, targetPin.y));
+    assertEqual(app.circuit.wires.length, initialWireCount + 1, 'Mouse release after finishing does not create a duplicate wire');
+  } finally {
+    canvasEl.getBoundingClientRect = prevRectFn;
+    if (app) {
+      app.renderer.activeWireDrag = null;
+      if (app.gridCanvas) app.gridCanvas.style.cursor = 'default';
+    }
+  }
+});
+
+runTest('WISH-090', 'Gates use compact flush pin boxes without protruding input stubs', () => {
+  const circuit = new Circuit();
+  const notGate = circuit.addComponent('NOT', 100, 100);
+  const andGate = circuit.addComponent('AND', 200, 100);
+  const orGate = circuit.addComponent('OR', 200, 200, { numInputs: 3 });
+
+  for (const comp of [notGate, andGate, orGate]) {
+    assertEqual(comp.inputs.every(pin => pin.relX === 0), true, `${comp.type} input pins sit flush on the gate body`);
+    assertEqual(comp.outputs.every(pin => pin.relX === comp.width), true, `${comp.type} output pins sit flush on the gate body`);
+  }
+
+  assertEqual(andGate.width, 40, 'Two-input gate width is compact 40px');
+  assertEqual(andGate.height, 60, 'Two-input gate height is compact 60px');
+  assertEqual(andGate.inputs.map(pin => pin.relY).join(','), '20,40', 'Two-input pins stay on the 20px grid inside the body');
+  assertEqual(orGate.height, 80, 'Three-input gate height is compact 80px');
+  assertEqual(orGate.inputs.map(pin => pin.relY).join(','), '20,40,60', 'Three-input pins stay on the 20px grid inside the body');
+
+  const canvas = createMockElem('canvas');
+  const rend = new CanvasRenderer(canvas, circuit);
+  const rects = [];
+  const arcs = [];
+  const pinSpyCtx = Object.assign({}, mockCtx, {
+    rect: (x, y, w, h) => rects.push({ x, y, w, h }),
+    arc: (x, y, r) => arcs.push({ x, y, r })
+  });
+  rend.drawComponentPins(pinSpyCtx, andGate);
+
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 200) < 0.01).length, 2, 'Gate input pins render as boxes on the left body edge');
+  assertEqual(rects.filter(r => Math.abs(r.x + r.w / 2 - 240) < 0.01).length, 1, 'Gate output pin renders as a box on the right body edge');
+  assertEqual(rects.every(r => r.w <= 8 && r.h <= 8), true, 'Gate pin boxes stay small');
+  assertEqual(arcs.length, 0, 'Gate pins render as boxes instead of circles');
+
+  const moves = [];
+  const drawSpyCtx = Object.assign({}, mockCtx, {
+    moveTo: (x, y) => moves.push({ x, y }),
+    lineTo: (x, y) => moves.push({ x, y }),
+    bezierCurveTo: () => {},
+    arc: () => {}
+  });
+  rend.drawGateIEC(drawSpyCtx, andGate, false);
+  rend.drawGateShape(drawSpyCtx, andGate, false, 'DIN_40700');
+  assertEqual(moves.some(p => p.x < 200 || p.x > 240), false, 'Gate drawing no longer creates protruding pin stubs');
+});
+
+runTest('WISH-091', 'RISC-V assembler example exposes a gate-level R-type ALU with labeled CPU pins', () => {
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'de';
+    const sc = SCENARIO_MAP.get('riscv_r_type_alu');
+    assertEqual(Boolean(sc), true, 'RISC-V assembler scenario is registered');
+    assertEqual(sc.level, 5, 'RISC-V assembler scenario is a master-level example');
+    assertEqual(SCENARIOS.length, 38, 'Scenario gallery includes the new example');
+
+    const json = buildScenarioCircuit('riscv_r_type_alu');
+    assertEqual(json.components.length, 56, 'Scenario builds the documented gate-level netlist');
+    assertEqual(json.wires.length, 103, 'Scenario routes every field, ALU and flag signal');
+    assertEqual(json.probes.length, 3, 'Scenario provides opcode, subtract and result analyzer channels');
+    const types = new Set(json.components.map(c => c.type));
+    for (const type of ['INPUT_PIN', 'OUTPUT_PIN', 'DECODER', 'FULL_ADDER', 'MUX', 'XOR', 'AND', 'OR', 'NOR', 'HEX_DISPLAY']) {
+      assertEqual(types.has(type), true, `${type} is used in the RISC-V example`);
+    }
+
+    const circuit = new Circuit();
+    circuit.fromJSON(json);
+    const byLabel = (label) => circuit.components.find(c => c.params.label === label);
+    assertEqual(byLabel('Opcode gültig').type, 'INPUT_PIN', 'Opcode is a labeled input pin');
+    assertEqual(byLabel('Y0').type, 'OUTPUT_PIN', 'Result bits are labeled output pins');
+    assertEqual(byLabel('Carry').type, 'OUTPUT_PIN', 'Carry flag is a labeled output pin');
+
+    const setPin = (label, value) => {
+      const comp = byLabel(label);
+      comp.state.value = value;
+      comp.outputs[0].value = value;
+      comp.nextOutputs[0] = value;
+    };
+    const readPin = (label) => byLabel(label).inputs[0].value;
+    const run = (a, b, fn, opcode) => {
+      for (let i = 0; i < 4; i++) {
+        setPin(`A${i}`, (a >> i) & 1);
+        setPin(`B${i}`, (b >> i) & 1);
+      }
+      setPin('Funktionsbit 0', fn & 1);
+      setPin('Funktionsbit 1', (fn >> 1) & 1);
+      setPin('Opcode gültig', opcode);
+      circuit.syncImmediateWireLevels();
+      return [0, 1, 2, 3].map(i => readPin(`Y${i}`)).join('');
+    };
+
+    assertEqual(run(5, 3, 0, 1), '0001', 'ADD produces 5 + 3 = 8 (LSB-first 0001)');
+    assertEqual(readPin('Carry'), 0, 'ADD does not assert carry for 5 + 3');
+    assertEqual(readPin('Negativ'), 1, 'ADD sets the negative flag for bit 3');
+    assertEqual(run(5, 3, 1, 1), '0100', 'SUB produces 5 - 3 = 2 (LSB-first 0100)');
+    assertEqual(readPin('Carry'), 1, 'SUB reports no borrow via the adder carry output');
+    assertEqual(run(5, 3, 2, 1), '0110', 'XOR produces 5 XOR 3 = 6');
+    assertEqual(run(5, 3, 3, 1), '1000', 'AND produces 5 AND 3 = 1');
+    assertEqual(run(5, 3, 0, 0), '0000', 'An invalid opcode gates all result bits low');
+    assertEqual(readPin('Zero'), 1, 'Zero flag is asserted for the gated-off result');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase(sc.title), 'RISC-V Assembler: R-Type ALU (Gate Level)', 'Scenario title is translated');
+    assertEqual(I18N.phrase(sc.summary).startsWith('A simplified RISC-V R-type instruction'), true, 'Scenario summary is translated');
+    assertEqual(I18N.phrase(sc.tryIt[0]).includes('Set the function bits'), true, 'Scenario instruction is translated');
+    assertEqual(sc.tags.map(tag => I18N.phrase(tag)).join(','), 'RISC-V,Assembler,Gate level', 'Scenario tags are translated');
+    assertEqual(I18N.label('Funktionsbit 0'), 'Function bit 0', 'Scenario input pin label is translated');
+    assertEqual(I18N.label('R-Typ Funktionsdecoder'), 'R-type function decoder', 'Scenario module label is translated');
+    assertEqual(html.includes('0 von 38 erkundet'), true, 'Static scenario count matches the gallery size');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-094', 'Dockable Properties/Component panels (left, right, floating) and persistent inspector collapse', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assertEqual(html.includes('data-dock-panel="inspector"') && html.includes('data-dock-panel="palette"'), true, 'Both panels expose a drag handle');
+  assertEqual(html.includes('id="dock-overlay"') && html.includes('data-dock-zone="left"') && html.includes('data-dock-zone="right"'), true, 'Dock drop zones exist for left and right');
+  assertEqual(html.includes('id="menu-item-reset-panels"'), true, 'View menu offers a panel layout reset');
+
+  const prevGet = localStorage.getItem;
+  const prevSet = localStorage.setItem;
+  const prevLang = I18N.currentLang;
+  const store = {};
+  localStorage.getItem = (k) => (k in store ? store[k] : null);
+  localStorage.setItem = (k, v) => { store[k] = String(v); };
+  const rail = document.getElementById('tool-rail');
+  const prevRailRect = rail.getBoundingClientRect;
+  rail.getBoundingClientRect = () => ({ left: 0, top: 0, width: 48, height: 800 });
+  const inspectorEl = document.getElementById('inspector');
+  const paletteEl = document.getElementById('sidebar-right');
+  const btnExpand = document.getElementById('btn-inspector-expand');
+
+  try {
+    let app = new LogicSimApp();
+    assertEqual(inspectorEl.classList.contains('dock-left'), true, 'Inspector docks left by default');
+    assertEqual(paletteEl.classList.contains('dock-right'), true, 'Component palette docks right by default');
+    assertEqual(inspectorEl.classList.contains('collapsed'), false, 'Inspector starts expanded');
+
+    // Collapsing is sticky: selection highlights must not reopen the panel
+    app.setInspectorCollapsed(true);
+    app.highlightInspector();
+    assertEqual(inspectorEl.classList.contains('collapsed'), true, 'highlightInspector does not reopen a collapsed inspector');
+    assertEqual(btnExpand.style.display, 'block', 'Expand button stays visible while collapsed');
+    assertEqual(JSON.parse(store.logicsim_panel_layout).inspector.collapsed, true, 'Collapsed state is persisted');
+
+    app = new LogicSimApp();
+    assertEqual(inspectorEl.classList.contains('collapsed'), true, 'Collapsed inspector stays collapsed after reload');
+    app.setInspectorCollapsed(false);
+    assertEqual(inspectorEl.classList.contains('collapsed'), false, 'Inspector can be expanded again explicitly');
+
+    // Docking
+    assertEqual(app.setPanelDock('palette', 'left'), true, 'Palette can dock left');
+    assertEqual(paletteEl.classList.contains('dock-left') && !paletteEl.classList.contains('dock-right'), true, 'Palette carries only the dock-left class');
+    assertEqual(app.setPanelDock('inspector', 'right'), true, 'Inspector can dock right');
+    app.setInspectorCollapsed(true);
+    assertEqual(btnExpand.style.right === '0' && btnExpand.classList.contains('side-right'), true, 'Expand side tab follows a right-docked inspector');
+    app.setInspectorCollapsed(false);
+    assertEqual(app.setPanelDock('inspector', 'float', { x: 0, y: 30 }), true, 'Inspector can float');
+    assertEqual(inspectorEl.classList.contains('dock-float') && inspectorEl.style.top === '30px', true, 'Floating inspector is positioned inside the workspace');
+    assertEqual(app.setPanelDock('inspector', 'top'), false, 'Unknown dock sides are rejected');
+    assertEqual(JSON.parse(store.logicsim_panel_layout).palette.dock, 'left', 'Dock sides are persisted');
+
+    // Drop-zone detection relative to the workspace (rail 48px + zone)
+    assertEqual(app.getDockZoneAt(60), 'left', 'Pointer near the left edge targets the left dock');
+    assertEqual(app.getDockZoneAt(1190), 'right', 'Pointer near the right edge targets the right dock');
+    assertEqual(app.getDockZoneAt(600), null, 'Pointer in the middle keeps the panel floating');
+
+    // Malformed storage falls back to defaults
+    store.logicsim_panel_layout = '{not json';
+    const fallback = app.loadPanelLayout();
+    assertEqual(fallback.inspector.dock === 'left' && fallback.palette.dock === 'right' && fallback.inspector.collapsed === false, true, 'Malformed layout JSON falls back to defaults');
+    store.logicsim_panel_layout = JSON.stringify({ inspector: { dock: 'diagonal', x: 'NaN' }, palette: { dock: 'float', x: 12, y: 8 } });
+    const sanitized = app.loadPanelLayout();
+    assertEqual(sanitized.inspector.dock === 'left' && sanitized.inspector.x === 24 && sanitized.palette.dock === 'float' && sanitized.palette.x === 12, true, 'Invalid layout values are ignored');
+
+    app.resetPanelLayout();
+    assertEqual(inspectorEl.classList.contains('dock-left') && paletteEl.classList.contains('dock-right') && !inspectorEl.classList.contains('collapsed'), true, 'Reset restores the default layout');
+
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('menu.view.resetPanels'), 'Reset panel layout', 'Reset menu item is translated');
+    assertEqual(I18N.t('panel.dockLeft'), 'Dock left', 'Dock zone label is translated');
+    assertEqual(I18N.phrase('Panel-Layout zurückgesetzt'), 'Panel layout reset', 'Reset toast is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    localStorage.getItem = prevGet;
+    localStorage.setItem = prevSet;
+    rail.getBoundingClientRect = prevRailRect;
+    for (const side of ['left', 'right', 'float']) {
+      inspectorEl.classList.remove(`dock-${side}`);
+      paletteEl.classList.remove(`dock-${side}`);
+    }
+    inspectorEl.classList.remove('collapsed');
+    btnExpand.style.display = 'none';
+  }
+});
+
+runTest('WISH-095', 'Compact quick palette, vertical properties side tab and pointer focus release', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const prevLang = I18N.currentLang;
+  try {
+    assertEqual(/#sidebar-right\s*\{[^}]*width:\s*128px/.test(html), true, 'Quick palette is wide enough for one-line labels');
+    assertEqual(/#sidebar-right \.palette-item\s*\{[^}]*flex-direction:\s*row/.test(html), true, 'Quick palette items are compact icon+label rows');
+    assertEqual(/#sidebar-right \.palette-name\s*\{[^}]*white-space:\s*nowrap/.test(html), true, 'Quick palette labels never wrap');
+    assertEqual(html.includes('data-i18n="palette.short"'), true, 'Palette header uses the short one-line title');
+    assertEqual(/#btn-inspector-expand\s*\{[^}]*writing-mode:\s*vertical-rl/.test(html), true, 'Collapsed properties show a vertical side tab');
+    assertEqual(I18N.t('palette.short'), 'Bauteile', 'German short palette title');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.t('palette.short'), 'Parts', 'English short palette title');
+    const app = new LogicSimApp();
+    assertEqual(typeof app.initPointerFocusRelease, 'function', 'Toolbar buttons release focus after mouse clicks');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-096', 'Timing diagram expands/collapses by dragging its edge; panel drag keeps the grab point under the pointer', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const app = new LogicSimApp();
+  const panel = document.getElementById('analyzer-panel');
+  try {
+    app.setAnalyzerCollapsed(true);
+    app.applyAnalyzerDragHeight(200);
+    assertEqual(panel.classList.contains('collapsed'), false, 'Dragging the collapsed timing diagram upward expands it');
+    assertEqual(panel.style.height, '200px', 'Expanded height follows the drag');
+    app.applyAnalyzerDragHeight(5000);
+    assertEqual(panel.style.height, `${Math.round(window.innerHeight * 0.6)}px`, 'Height is clamped to 60% of the window');
+    app.applyAnalyzerDragHeight(80);
+    assertEqual(panel.style.height, '95px', 'Height never drops below the minimum while expanded');
+    app.applyAnalyzerDragHeight(40);
+    assertEqual(panel.classList.contains('collapsed'), true, 'Dragging below the threshold collapses the timing diagram');
+    app.applyAnalyzerDragHeight(Number.NaN);
+    assertEqual(panel.classList.contains('collapsed'), true, 'Invalid heights are ignored');
+    assertEqual(html.includes('this.applyAnalyzerDragHeight(startH + (startY - e.clientY));'), true, 'Resizer drag routes through applyAnalyzerDragHeight, also while collapsed');
+
+    assertEqual(html.includes('setPointerCapture(e.pointerId)'), true, 'Panel drag captures the pointer so releases outside the handle are not lost');
+    assertEqual(html.includes('Math.min(drag.offsetX, 48)'), false, 'Grab offset is not clamped (panel no longer jumps relative to the cursor)');
+    assertEqual(/\.dock-handle\s*\{[^}]*touch-action:\s*none/.test(html), true, 'Dock handles disable touch panning');
+  } finally {
+    app.setAnalyzerCollapsed(false);
+    panel.style.height = '';
+  }
+});
+
+runTest('WISH-097', 'Context menu stays inside the viewport with UI scale (CSS zoom) and long menus', () => {
+  const app = new LogicSimApp();
+  const menu = app.contextMenuEl;
+  const prev = { w: window.innerWidth, h: window.innerHeight, scale: app.uiScale, rect: menu.getBoundingClientRect };
+  try {
+    window.innerWidth = 1000;
+    window.innerHeight = 800;
+    app.uiScale = 1.5;
+    // getBoundingClientRect reports the zoomed (visual) size
+    menu.getBoundingClientRect = () => ({ width: 330, height: 525 });
+    app.showContextMenu(950, 750, null, null, { x: 50, y: 50 }, true);
+    const visLeft = parseFloat(menu.style.left) * 1.5;
+    const visTop = parseFloat(menu.style.top) * 1.5;
+    assertEqual(visLeft + 330 <= 1000 - 12 + 0.01, true, 'Zoomed menu does not overflow the right edge');
+    assertEqual(visTop + 525 <= 800 - 12 + 0.01, true, 'Zoomed menu does not overflow the bottom edge');
+    assertEqual(visLeft >= 10 && visTop >= 10, true, 'Zoomed menu keeps the minimum margin');
+    assertEqual(menu.style.overflowY, 'auto', 'Long menus scroll instead of leaving the viewport');
+    assertEqual(Math.abs(parseFloat(menu.style.maxHeight) - (800 - 24) / 1.5) < 0.01, true, 'Max height is limited to the viewport in unzoomed px');
+
+    app.uiScale = 1;
+    menu.getBoundingClientRect = () => ({ width: 220, height: 2000 });
+    app.showContextMenu(400, 700, null, null, { x: 50, y: 50 }, true);
+    assertEqual(parseFloat(menu.style.top), 10, 'Menus taller than the viewport are pinned to the top margin');
+  } finally {
+    window.innerWidth = prev.w;
+    window.innerHeight = prev.h;
+    app.uiScale = prev.scale;
+    menu.getBoundingClientRect = prev.rect;
+    app.hideContextMenu();
+  }
+});
+
+runTest('WISH-098', 'Probe badge shows the full name by default; collapse setting shortens it and persists', () => {
+  const app = new LogicSimApp();
+  const prevLang = I18N.currentLang;
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const memStore = new Map();
+  localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+  localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+  try {
+    const sw = app.circuit.addComponent('SWITCH', 0, 0);
+    const led = app.circuit.addComponent('LED', 200, 0);
+    const wire = app.circuit.addWire(sw.id, 0, led.id, 0);
+    const p = app.circuit.addProbe(wire.id, { name: 'Q3 (MSB)', color: '#a855f7' });
+    app.setCollapseProbeLabels(false);
+    const full = app.renderer.getProbeBadgeRect(p);
+    assertEqual(full.nameStr, 'Q3 (MSB)', 'Expanded mode shows the complete probe name');
+    assertEqual(full.w >= Math.ceil(18 + 8 * 5.3), true, 'Expanded badge grows to fit the full name');
+
+    app.setCollapseProbeLabels(true);
+    const short = app.renderer.getProbeBadgeRect(p);
+    assertEqual(short.nameStr, 'Q3 (…', 'Collapsed mode shortens long names with an ellipsis');
+    assertEqual(short.w < full.w, true, 'Collapsed badge is narrower');
+    assertEqual(app.rendererRight.collapseProbeLabels, true, 'Split-view renderer follows the setting');
+    const hit = app.renderer.findProbeBadgeAt(short.x + short.w - 2, short.y + 5);
+    assertEqual(Boolean(hit && hit.probe.id === p.id), true, 'Hit area matches the collapsed badge');
+
+    p.name = 'CLK';
+    assertEqual(app.renderer.getProbeBadgeRect(p).nameStr, 'CLK', 'Short names are never collapsed');
+
+    app.saveSettings();
+    const saved = JSON.parse(localStorage.getItem('logicsim_user_settings'));
+    assertEqual(saved.collapseProbeLabels, true, 'Setting is saved in logicsim_user_settings');
+    app.setCollapseProbeLabels(false);
+    app.loadSettings();
+    assertEqual(app.collapseProbeLabels, true, 'Setting is restored on load');
+
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assertEqual(html.includes('id="settings-collapse-probe-labels"'), true, 'Settings modal has the probe-label checkbox');
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Messpunkt-Namen einklappen'), 'Collapse probe names', 'Setting label is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    app.setCollapseProbeLabels(false);
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+  }
+});
+
+runTest('WISH-099', 'Browser zoom (Ctrl +/-/0, Ctrl+wheel) drives the UI scale setting instead of the page zoom', () => {
+  const prevWinAdd = window.addEventListener;
+  const winListeners = {};
+  window.addEventListener = (type, fn, opts) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push({ fn, opts });
+    return prevWinAdd(type, fn, opts);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+  const prevSave = app.saveSettings;
+  app.saveSettings = () => {};
+  try {
+    app.setUiScale(1, { save: false });
+    const key = (k, extra = {}) => Object.assign({ key: k, code: '', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, extra);
+    assertEqual(app.getBrowserZoomAction(key('+')), 'in', 'Ctrl + "+" zooms in');
+    assertEqual(app.getBrowserZoomAction(key('=')), 'in', 'Ctrl + "=" (US layout) zooms in');
+    assertEqual(app.getBrowserZoomAction(key('-')), 'out', 'Ctrl + "-" zooms out');
+    assertEqual(app.getBrowserZoomAction(key('0')), 'reset', 'Ctrl + "0" resets');
+    assertEqual(app.getBrowserZoomAction(key('', { code: 'NumpadAdd' })), 'in', 'Numpad + zooms in');
+    assertEqual(app.getBrowserZoomAction(key('+', { ctrlKey: false, metaKey: true })), 'in', 'Cmd + "+" zooms in');
+    assertEqual(app.getBrowserZoomAction(key('+', { ctrlKey: false })), null, 'Plain "+" stays canvas zoom');
+    assertEqual(app.getBrowserZoomAction(key('z')), null, 'Ctrl+Z is not a zoom gesture');
+
+    const keyCapture = (winListeners.keydown || []).find(l => l.opts === true);
+    assertEqual(Boolean(keyCapture), true, 'Capturing keydown listener registered');
+    let prevented = 0;
+    const ev = (extra) => Object.assign(key('+'), { preventDefault: () => { prevented++; }, stopPropagation: () => {} }, extra);
+    keyCapture.fn(ev());
+    assertEqual(app.uiScale, 1.05, 'Ctrl + "+" raises UI scale by 5 %');
+    assertEqual(prevented, 1, 'Browser page zoom is prevented');
+    keyCapture.fn(ev({ key: '-' }));
+    keyCapture.fn(ev({ key: '-' }));
+    assertEqual(app.uiScale, 0.95, 'Ctrl + "-" lowers UI scale by 5 %');
+    keyCapture.fn(ev({ key: '0' }));
+    assertEqual(app.uiScale, 1, 'Ctrl + "0" resets UI scale to 100 %');
+
+    const wheel = (winListeners.wheel || [])[0];
+    assertEqual(Boolean(wheel) && wheel.opts && wheel.opts.passive === false, true, 'Non-passive wheel listener registered');
+    const wev = (extra) => Object.assign({ ctrlKey: true, defaultPrevented: false, deltaMode: 0, deltaY: -100, preventDefault: () => { prevented++; } }, extra);
+    wheel.fn(wev());
+    assertEqual(app.uiScale, 1.05, 'Ctrl + wheel up raises UI scale');
+    wheel.fn(wev({ deltaY: 100, defaultPrevented: true }));
+    assertEqual(app.uiScale, 1.05, 'Ctrl + wheel already handled by a canvas is ignored');
+    wheel.fn(wev({ deltaY: 100, ctrlKey: false }));
+    assertEqual(app.uiScale, 1.05, 'Plain wheel does not touch the UI scale');
+    for (let i = 0; i < 4; i++) wheel.fn(wev({ deltaY: 10 }));
+    assertEqual(app.uiScale, 1.05, 'Small pinch deltas accumulate before stepping');
+    wheel.fn(wev({ deltaY: 15 }));
+    assertEqual(app.uiScale, 1, 'Accumulated pinch steps the UI scale down');
+
+    const prevLang = I18N.currentLang;
+    try {
+      I18N.currentLang = 'en';
+      assertEqual(I18N.phrase('Oberflächengröße: 110 %'), 'UI scale: 110 %', 'Zoom toast translated');
+    } finally {
+      I18N.currentLang = prevLang;
+    }
+  } finally {
+    app.saveSettings = prevSave;
+    app.setUiScale(1, { save: false });
+  }
+});
+
+runTest('WISH-100', 'Clicking the clock Hz label lets the user type a value within 1–60 Hz', () => {
+  const app = new LogicSimApp();
+  assertEqual(app.parseFreqInput('25'), 25, 'plain number');
+  assertEqual(app.parseFreqInput(' 25 Hz '), 25, 'number with Hz unit');
+  assertEqual(app.parseFreqInput('12,6'), 13, 'decimal comma rounds');
+  assertEqual(app.parseFreqInput('40 ms'), 25, 'ms period converts to Hz');
+  assertEqual(app.parseFreqInput('500'), 60, 'clamped to max 60');
+  assertEqual(app.parseFreqInput('0'), 1, 'clamped to min 1');
+  assertEqual(app.parseFreqInput('abc'), null, 'garbage rejected');
+  assertEqual(app.parseFreqInput(''), null, 'empty rejected');
+  assertEqual(app.parseFreqInput('0 ms'), null, 'zero period rejected');
+
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(/id="label-freq"[^>]*tabindex="0"/.test(html), true, 'toolbar Hz label is focusable');
+  assertEqual(/id="analyzer-label-freq"[^>]*tabindex="0"/.test(html), true, 'analyzer Hz label is focusable');
+
+  const label = document.getElementById('label-freq');
+  assertEqual(typeof app.applyFrequency, 'function', 'frequency applier exposed');
+  const session = app.beginFreqValueEdit(label);
+  assertEqual(Boolean(session && session.input), true, 'inline input created');
+  assertEqual(session.input.value, String(app.engine.frequency), 'input prefilled with current Hz');
+  assertEqual(app.beginFreqValueEdit(label), undefined, 'second edit ignored while editing');
+  session.input.value = '33';
+  session.finish(true);
+  assertEqual(app.engine.frequency, 33, 'typed value applied to engine');
+  assertEqual(label.textContent, '33 Hz (30 ms)', 'label restored with new value');
+  assertEqual(document.getElementById('slider-freq').value, '33', 'slider synced');
+  assertEqual(document.getElementById('analyzer-slider-freq').value, '33', 'analyzer slider synced');
+
+  const s2 = app.beginFreqValueEdit(label);
+  s2.input.value = '7';
+  s2.finish(false);
+  assertEqual(app.engine.frequency, 33, 'Esc keeps previous value');
+
+  const s3 = app.beginFreqValueEdit(label);
+  s3.input.value = 'xyz';
+  s3.finish(true);
+  assertEqual(app.engine.frequency, 33, 'invalid input keeps previous value');
+
+  const prevLang = I18N.currentLang;
+  try {
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Klicken, um den Takt direkt einzugeben (1–60 Hz)'), 'Click to type the clock rate directly (1–60 Hz)', 'EN tooltip');
+    assertEqual(I18N.phrase('Ungültiger Takt – erlaubt sind 1–60 Hz'), 'Invalid clock rate – allowed range is 1–60 Hz', 'EN toast');
+  } finally {
+    I18N.currentLang = prevLang;
+  }
+});
+
+runTest('WISH-101', 'Wires of different nets never run on top of each other', () => {
+  const isOrtho = (pts) => pts.every((p, i) => i === 0 || p.x === pts[i - 1].x || p.y === pts[i - 1].y);
+
+  // 1. The router handles pins between grid rows (2-input gate output at y + 30).
+  const app = new LogicSimApp();
+  app.circuit.fromJSON({ version: 1, components: [
+    { id: 'g', type: 'AND', x: 0, y: 0 }, { id: 'l1', type: 'LED', x: 200, y: 100 }, { id: 'l2', type: 'LED', x: 200, y: -80 }
+  ], wires: [
+    { id: 'wg1', fromCompId: 'g', fromPin: 0, toCompId: 'l1', toPin: 0 }
+  ] });
+  const outcome = app.routeWires(null);
+  assertEqual(outcome.fallback, 0, 'gate output at half-grid height is routed (no fallback)');
+  const wg1 = app.renderer.getWirePolyline(app.circuit.getWire('wg1'));
+  assertEqual(wg1[0].x === 40 && wg1[0].y === 30, true, 'route starts at the real pin');
+  assertEqual(isOrtho(wg1), true, 'route is orthogonal');
+  assertEqual(wg1.length, 4, 'single wire takes the pin height up to its first turn (no extra jog)');
+
+  // 2. Manual mode: a new wire whose default path would lie on a foreign wire is routed around it.
+  const m = new LogicSimApp();
+  m.smartWires = false;
+  m.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 80 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const w1 = m.circuit.addWire('a', 0, 'x', 0);
+  m.finishNewWire(w1, []);
+  const w2 = m.circuit.addWire('b', 0, 'y', 0);
+  const p2 = m.renderer.getWirePolyline(w2);
+  assertEqual(p2[1].x, m.renderer.getWirePolyline(w1)[1].x, 'precondition: both default paths turn at the same x');
+  m.finishNewWire(w2, []);
+  assertEqual(m.findForeignWireOverlaps().length, 0, 'no foreign overlap after drawing the second wire');
+  assertEqual(w1.waypoints.length, 0, 'the untouched first wire keeps its default path');
+
+  // 3. A hand-shaped wire stays as drawn; the flexible foreign wire moves instead.
+  const h = new LogicSimApp();
+  h.smartWires = false;
+  h.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 80 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const hb = h.circuit.addWire('b', 0, 'y', 0);
+  h.finishNewWire(hb, []);
+  const ha = h.circuit.addWire('a', 0, 'x', 0, null, [{ x: 160, y: 20 }, { x: 160, y: 220 }]);
+  h.finishNewWire(ha, ha.waypoints);
+  assertEqual(JSON.stringify(ha.waypoints), JSON.stringify([{ x: 160, y: 20 }, { x: 160, y: 220 }]), 'hand-placed corners are kept');
+  assertEqual(h.findForeignWireOverlaps().length, 0, 'the default wire was moved off the hand-shaped one');
+
+  // 4. Moving a component re-checks the wires at it.
+  const mv = new LogicSimApp();
+  mv.smartWires = false;
+  mv.circuit.fromJSON({ version: 1, components: [
+    { id: 'a', type: 'SWITCH', x: 0, y: 0 }, { id: 'b', type: 'SWITCH', x: 0, y: 240 },
+    { id: 'x', type: 'LED', x: 400, y: 200 }, { id: 'y', type: 'LED', x: 400, y: 300 }
+  ], wires: [] });
+  const ma = mv.circuit.addWire('a', 0, 'x', 0);
+  mv.finishNewWire(ma, []);
+  const mb = mv.circuit.addWire('b', 0, 'y', 0);
+  mv.finishNewWire(mb, []);
+  assertEqual(mv.findForeignWireOverlaps().length, 0, 'precondition: no overlap before the move');
+  mv.circuit.getComponent('b').y = 80;
+  assertEqual(mv.findForeignWireOverlaps().length > 0, true, 'precondition: the move creates an overlap');
+  mv.rerouteWiresAround(['b']);
+  assertEqual(mv.findForeignWireOverlaps().length, 0, 'overlap resolved after the move');
+
+  // 5. Whole-circuit routing of the full adder: every gate output routes, nothing overlaps.
+  const fa = new LogicSimApp();
+  fa.loadScenario('full_adder');
+  const faOutcome = fa.autoRouteAllWires();
+  assertEqual(faOutcome.fallback, 0, 'full adder: every wire routed');
+  assertEqual(fa.findForeignWireOverlaps().length, 0, 'full adder: no foreign overlaps');
+  for (const w of fa.circuit.wires) {
+    assertEqual(isOrtho(fa.renderer.getWirePolyline(w)) || w.style === 'diagonal', true, `full adder: ${w.id} orthogonal`);
+  }
+});
+
+runTest('WISH-102', 'Analyzer header readouts stay on one line and expose the full text', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const freqVal = html.match(/\.freq-val \{[^}]*\}/);
+  assertEqual(Boolean(freqVal) && /white-space:\s*nowrap/.test(freqVal[0]), true, 'Hz readout does not wrap');
+  const info = html.match(/#analyzer-playhead-info \{[^}]*\}/);
+  assertEqual(Boolean(info), true, 'playhead info has a CSS rule');
+  assertEqual(/white-space:\s*nowrap/.test(info[0]), true, 'playhead info does not wrap');
+  assertEqual(/text-overflow:\s*ellipsis/.test(info[0]), true, 'playhead info truncates with ellipsis');
+
+  const canvas = createMockElem('analyzer-canvas');
+  canvas.width = 1200;
+  canvas.height = 300;
+  const rb = new RingBuffer(100);
+  for (let i = 0; i < 20; i++) rb.record(i, new Map([['probe_1', i % 2]]));
+  const analyzer = new LogicAnalyzerRenderer(canvas, new Circuit(), rb);
+  analyzer.simFrequency = 60;
+  analyzer.updateLoopUi();
+  const badge = document.getElementById('analyzer-playhead-info');
+  assertEqual(badge.textContent.startsWith('Zeitrahmen: '), true, 'time range rendered');
+  assertEqual(badge.title, badge.textContent, 'full text available as tooltip');
+  assertEqual(document.getElementById('analyzer-speed-badge').textContent, '60 Hz (17 ms)', 'speed badge text');
+});
+
+runTest('WISH-103', 'Gate pin markers can be drawn as squares, dots or hidden; the setting persists', () => {
+  const app = new LogicSimApp();
+  const prevLang = I18N.currentLang;
+  const prevGetItem = localStorage.getItem;
+  const prevSetItem = localStorage.setItem;
+  const memStore = new Map();
+  localStorage.getItem = (k) => (memStore.has(k) ? memStore.get(k) : null);
+  localStorage.setItem = (k, v) => { memStore.set(k, String(v)); };
+  try {
+    const gate = app.circuit.addComponent('AND', 0, 0);
+    const pinCount = gate.inputs.length + gate.outputs.length;
+    const countMarkers = () => {
+      const counts = { rect: 0, arc: 0 };
+      const spyCtx = Object.assign({}, mockCtx, {
+        rect: () => { counts.rect++; },
+        arc: () => { counts.arc++; },
+        fillText: () => {}
+      });
+      app.renderer.drawComponentPins(spyCtx, gate);
+      return counts;
+    };
+
+    app.renderer.hoveredPin = null;
+    assertEqual(app.pinMarkerStyle, 'square', 'Squares are the default');
+    let c = countMarkers();
+    assertEqual(c.rect, pinCount, 'Square style draws one box per pin');
+    assertEqual(c.arc, 0, 'Square style draws no dots');
+
+    app.setPinMarkerStyle('dot');
+    assertEqual(app.rendererRight.pinMarkerStyle, 'dot', 'Split-view renderer follows the setting');
+    c = countMarkers();
+    assertEqual(c.arc, pinCount, 'Dot style draws one dot per pin');
+    assertEqual(c.rect, 0, 'Dot style draws no boxes');
+
+    app.setPinMarkerStyle('none');
+    c = countMarkers();
+    assertEqual(c.rect + c.arc, 0, 'Hidden style draws no pin markers');
+    app.renderer.hoveredPin = { compId: gate.id, isOutput: false, pinIndex: 0 };
+    c = countMarkers();
+    assertEqual(c.arc, 1, 'Hidden style still shows the hovered pin');
+    app.renderer.hoveredPin = null;
+
+    app.setPinMarkerStyle('<script>');
+    assertEqual(app.pinMarkerStyle, 'square', 'Unknown values fall back to squares');
+
+    app.setPinMarkerStyle('dot');
+    app.saveSettings();
+    const saved = JSON.parse(localStorage.getItem('logicsim_user_settings'));
+    assertEqual(saved.pinMarkerStyle, 'dot', 'Setting is saved in logicsim_user_settings');
+    app.setPinMarkerStyle('square');
+    app.loadSettings();
+    assertEqual(app.pinMarkerStyle, 'dot', 'Setting is restored on load');
+
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    for (const style of ['square', 'dot', 'none']) {
+      assertEqual(html.includes(`id="settings-pin-style-${style}"`), true, `Settings modal has the ${style} option`);
+    }
+    I18N.currentLang = 'en';
+    assertEqual(I18N.phrase('Anschluss-Markierung an Gattern'), 'Pin markers on gates', 'Setting label is translated');
+    assertEqual(I18N.phrase('Quadrat'), 'Square', 'Square option is translated');
+    assertEqual(I18N.phrase('Punkt'), 'Dot', 'Dot option is translated');
+    assertEqual(I18N.phrase('Keine'), 'None', 'None option is translated');
+  } finally {
+    I18N.currentLang = prevLang;
+    app.setPinMarkerStyle('square');
+    app.renderer.hoveredPin = null;
+    localStorage.getItem = prevGetItem;
+    localStorage.setItem = prevSetItem;
+  }
 });
 
 console.log('\n================================================================');

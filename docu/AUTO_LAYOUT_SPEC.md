@@ -262,6 +262,28 @@ Nach Implementierung der Spezifikation muss die Test-Suite `layout_eval.js` folg
 
 ---
 
-## 7. Zusammenfassung
+## 7. Mathematische Engine-Erweiterungen (WISH-077)
 
-Dieses Spezifikationsdokument bildet das vollständige Fundament für die anstehende Implementierung. Es kombiniert anerkannte Algorithmen aus modernen EDA-Systemen (ELK Layered, Brandes & Köpf, Steiner-Tree-Trunks) mit den spezifischen Wünschen des Benutzers nach flexibler Konfigurierbarkeit, intuitiven Reglern und einem aufgeräumten CAD-Schaltplan-Look.
+Im Rahmen von **WISH-077** wurden die Layout-, Routing- und Schaltplan-Optimierungsstufen mathematisch erweitert:
+
+1. **Linearzeit-Zyklusauflösung (Weighted Eades–Lin–Smyth FAS, $\mathcal{O}(|V| + |E|)$)**:
+   - Anstelle wiederholter Tarjan-Durchläufe zerlegt `AutoLayoutEngine.layoutSubCircuit` den Graphen einmalig in starke Zusammenhangskomponenten (SCCs) und löst nichttriviale SCCs in $\mathcal{O}(|V_C| + |E_C|)$ über eine vorwärtsgewichtete Quellen-/Senken-Eliminierung mit Maximierung von $\delta(u) = w^+(u) - w^-(u)$ auf (Logik $\to$ Sequenzbaustein bevorzugt vorwärts, Registerausgang $\to$ Logik als natürliche Rückkopplungskante).
+2. **Mehrstufige Cut-Value-Rangstraffung**:
+   - Interne DAG-Ketten werden über vorwärts-/rückwärtsgerichtete Relaxations-Sweeps innerhalb ihrer zulässigen Rangintervalle $[L_{\min}(g), L_{\max}(g)]$ gestrafft, um unnötige Dummy-Knoten und mehrspaltige Leitungsspannen zu minimieren.
+3. **Allokationsfreier `WireRouter`-Pool & PathFinder Negotiated Congestion**:
+   - `WireRouter._acquirePool(N)` hält sämtliche Gitter- und A*-Zustands-`TypedArrays` (`blocked`, `cost`, `hist`, `hNet`, `vNet`, `inTree`, `dist`, `seen`, `closed`, `prevState`, `heapState`, `heapKey`) persistent im Speicher (`0` GC-Allokationen bei wiederholtem Routing) und belegt überkreuzte Gitterknoten über die Rip-Up-Pässe mit historischen Überlastungskosten (`hist`), wobei stets die global beste Routing-Lösung übernommen wird.
+4. **Optionale Schaltplan-Optimierung (`Circuit.optimizePlan`)**:
+   - Als explizit zuschaltbare Einstellung (`#settings-optimize-plan`, `#chk-optimize-plan`, `#chk-synth-optimize`) sowie Direktaktion (`#menu-item-optimize-plan`, Auto-Anordnen-Popover) vereinfacht `Circuit.optimizePlan()` redundante Puffer/Doppelnegationen, verschmilzt `AND/OR/XOR + NOT` zu `NAND/NOR/XNOR`, absorbiert Einzel-`NOT`-Gatter in Eingangs-Negationsblasen (`○`), teilt identische Teilausdrücke per DAG-Hash-Consing (CSE) und entwirrt kommutative Gatter-Eingangspins monoton nach der Treiber-$Y$-Koordinate (Umordnungsungleichung).
+
+### 7.1 Netztrennung & Pins zwischen Rasterzeilen (WISH-101)
+
+1. **Pins auf halber Rasterhöhe** (z. B. Ausgang eines 2-Eingangs-Gatters bei `y + 30`): `WireRouter.route` setzt den Netzanfang bzw. das Ziel auf die benachbarte Rasterzeile in Richtung der Gegenseite und reserviert dafür den Stich (eine Rasterkante) **und** die halbe vertikale Kante des Versatzes. Gezeichnet wird: Pin → $20\text{ px}$ waagerecht → $10\text{ px}$ Versatz → Rastertrasse. Netze mit nur einer Leitung laufen stattdessen auf Pin-Höhe bis zum ersten Knick, sofern beide Rasterzeilen um diese Höhe und die halbe Kante am Knick frei sind (sie werden dann für das Netz belegt, damit keine fremde Leitung auf derselben Höhe liegen kann). Vorher scheiterte das Routing für solche Pins und fiel auf den Standardpfad bzw. eine schräge Leitung zurück.
+2. **Feste Leitungen mit Punkten zwischen Rasterlinien** werden nicht mehr ignoriert, sondern belegen alle berührten Kanten beider benachbarter Rasterlinien als Hindernis.
+3. **Überlappungsschutz** (`LogicSimApp.findForeignWireOverlaps`, `resolveForeignWireOverlaps`, `isWireReroutable`): Nach dem Zeichnen einer Leitung, dem Umhängen eines Leitungsendes und dem Verschieben von Bauteilen werden Leitungen fremder Netze gesucht, die kollinear aufeinander liegen oder sich in einem Eck-/Endpunkt berühren (eine saubere senkrechte Kreuzung ist erlaubt). Betroffene Leitungen ohne handgesetzte Eckpunkte werden – auch im manuellen Modus – einzeln (`routeWires(..., { expandNet: false })`) neu verlegt; die gerade gezeichnete/verschobene Leitung hat Vorrang, von Hand geformte Leitungen bleiben unverändert.
+4. Der Versatz an solchen Pins (je 2 Ecken) zählt nicht als Umweg für die Regel „schräge Leitung ab `>= 3` Knicken“ in `routeWires`.
+
+---
+
+## 8. Zusammenfassung
+
+Dieses Spezifikationsdokument bildet das vollständige Fundament für die Layout- und Routing-Architektur. Es kombiniert anerkannte Algorithmen aus modernen EDA-Systemen (ELK Layered, Eades–Lin–Smyth FAS, Brandes & Köpf, PathFinder Maze Routing, Steiner-Tree-Trunks, DAG-CSE) mit flexibler Konfigurierbarkeit und einem aufgeräumten CAD-Schaltplan-Look.
