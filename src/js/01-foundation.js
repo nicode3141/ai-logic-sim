@@ -989,6 +989,9 @@
     const GRID_SIZE = 20;
     const PANEL_DOCK_SIDES = ['left', 'right', 'float'];
     const PANEL_DOCK_ZONE_PX = 110;
+    const PANEL_DRAG_THRESHOLD_PX = 4;
+    const ANALYZER_MIN_HEIGHT_PX = 95;
+    const ANALYZER_COLLAPSE_DRAG_PX = 70;
 
     const SYMBOL_STANDARDS = {
       DIN_40700: 'DIN 40700 (Deutsch)',
