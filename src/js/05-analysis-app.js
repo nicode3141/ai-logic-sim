@@ -1760,6 +1760,7 @@
         this.initCoordsEditor();
         this.initInspectorResizerEvents();
         this.initPanelDocking();
+        this.initPointerFocusRelease();
         this.initModalEvents();
         this.initSettingsModalEvents();
         this.initShortcutSettingsEvents();
@@ -8161,6 +8162,16 @@
         }
       }
 
+      initPointerFocusRelease() {
+        // Mouse clicks on toolbar/palette buttons hand focus back so shortcuts and focus rings behave like a CAD tool
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+        document.addEventListener('click', (e) => {
+          if (!e || !e.detail || !e.target || typeof e.target.closest !== 'function') return;
+          const btn = e.target.closest('#toolbar button, #tool-rail button, #sidebar-right button, #analyzer-header button');
+          if (btn && typeof btn.blur === 'function') btn.blur();
+        });
+      }
+
       getDefaultPanelLayout() {
         return {
           inspector: { dock: 'left', x: 24, y: 24, collapsed: false },
@@ -8276,8 +8287,9 @@
         if (btnExpand && btnExpand.style) {
           const dockedRight = Boolean(this.panelLayout && this.panelLayout.inspector && this.panelLayout.inspector.dock === 'right');
           btnExpand.style.display = on ? 'block' : 'none';
-          btnExpand.style.left = dockedRight ? 'auto' : '12px';
-          btnExpand.style.right = dockedRight ? '12px' : 'auto';
+          btnExpand.style.left = dockedRight ? 'auto' : '0';
+          btnExpand.style.right = dockedRight ? '0' : 'auto';
+          if (btnExpand.classList) btnExpand.classList.toggle('side-right', dockedRight);
         }
         if (persist) this.savePanelLayout();
         if (silent) return;

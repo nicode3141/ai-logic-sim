@@ -4429,8 +4429,8 @@
 
     /* Right placement sidebar: compact, KiCad-like quick access */
     #sidebar-right {
-      width: 96px;
-      min-width: 96px;
+      width: 128px;
+      min-width: 128px;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-dim);
       display: flex;
@@ -4451,6 +4451,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
       font-size: 10px;
       font-weight: 700;
       color: var(--text-muted);
@@ -4530,31 +4532,41 @@
     #sidebar-right .palette-item {
       width: 100%;
       height: auto;
-      min-height: 48px;
-      padding: 5px 3px;
-      gap: 3px;
-      flex-direction: column;
-      justify-content: center;
-      text-align: center;
+      min-height: 30px;
+      padding: 3px 5px;
+      gap: 6px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      box-sizing: border-box;
     }
     #sidebar-right .palette-icon {
-      width: 36px;
-      height: 27px;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
     }
     #sidebar-right .palette-name {
+      min-width: 0;
       max-width: 100%;
-      font-size: 10px;
-      line-height: 1.1;
+      font-size: 11px;
+      line-height: 1.15;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+    .right-gate-list { gap: 3px !important; }
     .right-more-btn {
       width: 100%;
-      min-height: 54px;
+      min-height: 30px;
       margin-top: auto;
+      padding: 4px 6px;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
+      justify-content: flex-start;
+      gap: 6px;
+      white-space: nowrap;
       border: 1px solid var(--border-bright);
       background: var(--bg-panel-alt);
       color: var(--text-main);
@@ -4570,6 +4582,7 @@
       color: var(--accent-blue);
     }
     .right-more-btn kbd {
+      margin-left: auto;
       font-family: var(--font-mono);
       font-size: 9px;
       color: var(--text-dim);
@@ -4737,6 +4750,32 @@
     .dock-zone-left { left: calc(var(--rail-width) + 8px); }
     .dock-zone-right { right: 8px; }
     .dock-zone.active { opacity: 1; border-style: solid; }
+
+    /* Collapsed properties: slim vertical side tab instead of a floating button */
+    #btn-inspector-expand {
+      left: 0;
+      top: 44px;
+      height: auto;
+      padding: 10px 5px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      border-radius: 6px 0 0 6px;
+      border-right: none !important;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    #btn-inspector-expand:hover { color: var(--accent-blue); }
+    #btn-inspector-expand .btn-icon { display: inline-flex; transform: rotate(180deg); }
+    #btn-inspector-expand.side-right .btn-icon { transform: none; }
+    #btn-inspector-expand.side-right {
+      transform: none;
+      border-radius: 6px 0 0 6px;
+      border-right: 1px solid var(--border-bright) !important;
+      border-left: none !important;
+    }
   </style>
 </head>
 <body>
@@ -5397,7 +5436,7 @@
           </div>
         </div>
 
-        <button id="btn-inspector-expand" class="btn" style="position: absolute; left: 12px; top: 44px; z-index: 15; display: none; background: var(--bg-panel); border: 1px solid var(--border-bright);" title="Inspector wieder einblenden">
+        <button id="btn-inspector-expand" class="btn inspector-side-tab" style="position: absolute; left: 0; top: 44px; z-index: 15; display: none; background: var(--bg-panel); border: 1px solid var(--border-bright);" title="Inspector wieder einblenden">
           <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
           <span>Eigenschaften</span>
         </button>
@@ -5405,7 +5444,7 @@
 
       <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Bauteile">
         <div class="right-sidebar-header dock-handle" data-dock-panel="palette" data-i18n-title="panel.dragHint" title="Ziehen zum Verschieben · Doppelklick: andocken">
-          <span class="dock-title"><span class="dock-grip" data-tabler-icon="grip" data-tabler-size="12"></span><span data-i18n="palette.title">Bauteile</span></span>
+          <span class="dock-title"><span class="dock-grip" data-tabler-icon="grip" data-tabler-size="12"></span><span data-i18n="palette.short">Bauteile</span></span>
           <span class="right-sidebar-hint">/</span>
         </div>
         <div class="right-sidebar-label" data-i18n="palette.tools">Werkzeuge</div>
@@ -6143,6 +6182,7 @@
           'placement.cancel': 'Esc: abbrechen',
           'placement.placed': 'platziert',
           'palette.title': 'Bauteil-Palette',
+          'palette.short': 'Bauteile',
           'palette.library': 'Bauteilbibliothek',
           'palette.placeHint': 'Klick = platzieren',
           'panel.properties': 'Eigenschaften',
@@ -6317,6 +6357,7 @@
           'placement.cancel': 'Esc: cancel',
           'placement.placed': 'placed',
           'palette.title': 'Component Palette',
+          'palette.short': 'Parts',
           'palette.library': 'Component Library',
           'palette.placeHint': 'Click = place',
           'panel.properties': 'Properties',
@@ -23231,6 +23272,7 @@
         this.initCoordsEditor();
         this.initInspectorResizerEvents();
         this.initPanelDocking();
+        this.initPointerFocusRelease();
         this.initModalEvents();
         this.initSettingsModalEvents();
         this.initShortcutSettingsEvents();
@@ -29632,6 +29674,16 @@
         }
       }
 
+      initPointerFocusRelease() {
+        // Mouse clicks on toolbar/palette buttons hand focus back so shortcuts and focus rings behave like a CAD tool
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+        document.addEventListener('click', (e) => {
+          if (!e || !e.detail || !e.target || typeof e.target.closest !== 'function') return;
+          const btn = e.target.closest('#toolbar button, #tool-rail button, #sidebar-right button, #analyzer-header button');
+          if (btn && typeof btn.blur === 'function') btn.blur();
+        });
+      }
+
       getDefaultPanelLayout() {
         return {
           inspector: { dock: 'left', x: 24, y: 24, collapsed: false },
@@ -29747,8 +29799,9 @@
         if (btnExpand && btnExpand.style) {
           const dockedRight = Boolean(this.panelLayout && this.panelLayout.inspector && this.panelLayout.inspector.dock === 'right');
           btnExpand.style.display = on ? 'block' : 'none';
-          btnExpand.style.left = dockedRight ? 'auto' : '12px';
-          btnExpand.style.right = dockedRight ? '12px' : 'auto';
+          btnExpand.style.left = dockedRight ? 'auto' : '0';
+          btnExpand.style.right = dockedRight ? '0' : 'auto';
+          if (btnExpand.classList) btnExpand.classList.toggle('side-right', dockedRight);
         }
         if (persist) this.savePanelLayout();
         if (silent) return;
