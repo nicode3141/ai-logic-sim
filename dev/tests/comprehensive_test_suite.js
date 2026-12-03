@@ -5913,6 +5913,74 @@ runTest('WISH-098', 'Probe badge shows the full name by default; collapse settin
   }
 });
 
+runTest('WISH-099', 'Browser zoom (Ctrl +/-/0, Ctrl+wheel) drives the UI scale setting instead of the page zoom', () => {
+  const prevWinAdd = window.addEventListener;
+  const winListeners = {};
+  window.addEventListener = (type, fn, opts) => {
+    if (!winListeners[type]) winListeners[type] = [];
+    winListeners[type].push({ fn, opts });
+    return prevWinAdd(type, fn, opts);
+  };
+  let app;
+  try {
+    app = new LogicSimApp();
+  } finally {
+    window.addEventListener = prevWinAdd;
+  }
+  const prevSave = app.saveSettings;
+  app.saveSettings = () => {};
+  try {
+    app.setUiScale(1, { save: false });
+    const key = (k, extra = {}) => Object.assign({ key: k, code: '', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, extra);
+    assertEqual(app.getBrowserZoomAction(key('+')), 'in', 'Ctrl + "+" zooms in');
+    assertEqual(app.getBrowserZoomAction(key('=')), 'in', 'Ctrl + "=" (US layout) zooms in');
+    assertEqual(app.getBrowserZoomAction(key('-')), 'out', 'Ctrl + "-" zooms out');
+    assertEqual(app.getBrowserZoomAction(key('0')), 'reset', 'Ctrl + "0" resets');
+    assertEqual(app.getBrowserZoomAction(key('', { code: 'NumpadAdd' })), 'in', 'Numpad + zooms in');
+    assertEqual(app.getBrowserZoomAction(key('+', { ctrlKey: false, metaKey: true })), 'in', 'Cmd + "+" zooms in');
+    assertEqual(app.getBrowserZoomAction(key('+', { ctrlKey: false })), null, 'Plain "+" stays canvas zoom');
+    assertEqual(app.getBrowserZoomAction(key('z')), null, 'Ctrl+Z is not a zoom gesture');
+
+    const keyCapture = (winListeners.keydown || []).find(l => l.opts === true);
+    assertEqual(Boolean(keyCapture), true, 'Capturing keydown listener registered');
+    let prevented = 0;
+    const ev = (extra) => Object.assign(key('+'), { preventDefault: () => { prevented++; }, stopPropagation: () => {} }, extra);
+    keyCapture.fn(ev());
+    assertEqual(app.uiScale, 1.05, 'Ctrl + "+" raises UI scale by 5 %');
+    assertEqual(prevented, 1, 'Browser page zoom is prevented');
+    keyCapture.fn(ev({ key: '-' }));
+    keyCapture.fn(ev({ key: '-' }));
+    assertEqual(app.uiScale, 0.95, 'Ctrl + "-" lowers UI scale by 5 %');
+    keyCapture.fn(ev({ key: '0' }));
+    assertEqual(app.uiScale, 1, 'Ctrl + "0" resets UI scale to 100 %');
+
+    const wheel = (winListeners.wheel || [])[0];
+    assertEqual(Boolean(wheel) && wheel.opts && wheel.opts.passive === false, true, 'Non-passive wheel listener registered');
+    const wev = (extra) => Object.assign({ ctrlKey: true, defaultPrevented: false, deltaMode: 0, deltaY: -100, preventDefault: () => { prevented++; } }, extra);
+    wheel.fn(wev());
+    assertEqual(app.uiScale, 1.05, 'Ctrl + wheel up raises UI scale');
+    wheel.fn(wev({ deltaY: 100, defaultPrevented: true }));
+    assertEqual(app.uiScale, 1.05, 'Ctrl + wheel already handled by a canvas is ignored');
+    wheel.fn(wev({ deltaY: 100, ctrlKey: false }));
+    assertEqual(app.uiScale, 1.05, 'Plain wheel does not touch the UI scale');
+    for (let i = 0; i < 4; i++) wheel.fn(wev({ deltaY: 10 }));
+    assertEqual(app.uiScale, 1.05, 'Small pinch deltas accumulate before stepping');
+    wheel.fn(wev({ deltaY: 15 }));
+    assertEqual(app.uiScale, 1, 'Accumulated pinch steps the UI scale down');
+
+    const prevLang = I18N.currentLang;
+    try {
+      I18N.currentLang = 'en';
+      assertEqual(I18N.phrase('Oberflächengröße: 110 %'), 'UI scale: 110 %', 'Zoom toast translated');
+    } finally {
+      I18N.currentLang = prevLang;
+    }
+  } finally {
+    app.saveSettings = prevSave;
+    app.setUiScale(1, { save: false });
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');
