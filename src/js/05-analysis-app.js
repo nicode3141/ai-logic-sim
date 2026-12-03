@@ -8781,7 +8781,9 @@
             if (!p1 || !p2 || p1.y === p2.y) continue;
 
             const isBackward = p1.x >= p2.x;
-            const orthoCorners = (w.waypoints && w.waypoints.length) ? w.waypoints.length : 0;
+            // The half-step jogs at pins between grid rows (2 corners each) are not detours.
+            const stubCorners = (p1.y % GRID_SIZE !== 0 ? 2 : 0) + (p2.y % GRID_SIZE !== 0 ? 2 : 0);
+            const orthoCorners = Math.max(0, ((w.waypoints && w.waypoints.length) ? w.waypoints.length : 0) - stubCorners);
             const orthoFailed = routes && routes.get(w.id) === null;
 
             // Use diagonal only when optimal: feedback/cross-coupled wires (e.g. RS flip-flops)
