@@ -869,3 +869,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > [Screenshot: Impulsdiagramm-Kopfzeile, „60 Hz (17 ms)“ und „Zeitrahmen: 1942..2053 (112 Ticks)“ umgebrochen] beim impulsordner sind teilweise textanzeigen komisch
+
+---
+
+## 2026-12-03 — Foreign wires lie on top of each other
+
+- **Author:** nicode
+- **Branch:** `fix/wire-foreign-overlap`
+- **Related:** WISH-101
+- **Prompt:**
+
+> [Screenshot: zwei Leitungen verschiedener Netze laufen am MUX U34 (D0) übereinander] es kommt immer vor das leitung die komplett fremd sind übereinander liegen
