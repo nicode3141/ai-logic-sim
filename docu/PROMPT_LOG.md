@@ -803,3 +803,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > kannst du machen das das panel mit den bauteilen und den eigenschatft panel wie bei photoshop oder andren professionelen softwares verschiebbar ist und wenn ich eigeschaften ausklappe es nicht automatisch sich wieder öffnent
+
+---
+
+## 2026-12-03 — UI polish pass
+
+- **Author:** nicode
+- **Branch:** `feat/ui-polish`
+- **Related:** WISH-095
+- **Prompt:**
+
+> versuche noch ein bisschen das interface schöner zu machen und sachen zu fixen
