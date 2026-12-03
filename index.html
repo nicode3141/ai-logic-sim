@@ -746,6 +746,13 @@
       color: var(--accent-green);
       min-width: 42px;
       text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #label-freq,
+    #analyzer-label-freq {
+      min-width: 14ch;
     }
 
     #label-freq,
@@ -1579,6 +1586,24 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 14px;
+    }
+
+    #analyzer-header > .toolbar-group {
+      min-width: 0;
+    }
+
+    #analyzer-header .freq-label,
+    #analyzer-header .btn {
+      white-space: nowrap;
+    }
+
+    #analyzer-playhead-info {
+      flex: 0 1 auto;
+      min-width: 60px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
 
     .analyzer-title-group {
@@ -19958,6 +19983,7 @@
           parts.push(`Klammern: t = ${tIn}..${tOut} (${span} T | ${ms} ms)`);
         }
         badge.textContent = parts.join(' | ');
+        badge.title = badge.textContent;
       }
 
       getHoveredOffset() {

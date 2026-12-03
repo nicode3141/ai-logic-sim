@@ -4602,6 +4602,7 @@
           parts.push(`Klammern: t = ${tIn}..${tOut} (${span} T | ${ms} ms)`);
         }
         badge.textContent = parts.join(' | ');
+        badge.title = badge.textContent;
       }
 
       getHoveredOffset() {
