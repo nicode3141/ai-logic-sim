@@ -5805,6 +5805,34 @@ runTest('WISH-095', 'Compact quick palette, vertical properties side tab and poi
   }
 });
 
+runTest('WISH-096', 'Timing diagram expands/collapses by dragging its edge; panel drag keeps the grab point under the pointer', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const app = new LogicSimApp();
+  const panel = document.getElementById('analyzer-panel');
+  try {
+    app.setAnalyzerCollapsed(true);
+    app.applyAnalyzerDragHeight(200);
+    assertEqual(panel.classList.contains('collapsed'), false, 'Dragging the collapsed timing diagram upward expands it');
+    assertEqual(panel.style.height, '200px', 'Expanded height follows the drag');
+    app.applyAnalyzerDragHeight(5000);
+    assertEqual(panel.style.height, `${Math.round(window.innerHeight * 0.6)}px`, 'Height is clamped to 60% of the window');
+    app.applyAnalyzerDragHeight(80);
+    assertEqual(panel.style.height, '95px', 'Height never drops below the minimum while expanded');
+    app.applyAnalyzerDragHeight(40);
+    assertEqual(panel.classList.contains('collapsed'), true, 'Dragging below the threshold collapses the timing diagram');
+    app.applyAnalyzerDragHeight(Number.NaN);
+    assertEqual(panel.classList.contains('collapsed'), true, 'Invalid heights are ignored');
+    assertEqual(html.includes('this.applyAnalyzerDragHeight(startH + (startY - e.clientY));'), true, 'Resizer drag routes through applyAnalyzerDragHeight, also while collapsed');
+
+    assertEqual(html.includes('setPointerCapture(e.pointerId)'), true, 'Panel drag captures the pointer so releases outside the handle are not lost');
+    assertEqual(html.includes('Math.min(drag.offsetX, 48)'), false, 'Grab offset is not clamped (panel no longer jumps relative to the cursor)');
+    assertEqual(/\.dock-handle\s*\{[^}]*touch-action:\s*none/.test(html), true, 'Dock handles disable touch panning');
+  } finally {
+    app.setAnalyzerCollapsed(false);
+    panel.style.height = '';
+  }
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

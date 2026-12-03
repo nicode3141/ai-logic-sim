@@ -7701,27 +7701,24 @@
         let startH = 215;
 
         resizer.addEventListener('mousedown', (e) => {
-          if (panel.classList.contains('collapsed')) return;
           isResizing = true;
           startY = e.clientY;
           startH = panel.getBoundingClientRect().height;
           document.body.style.cursor = 'ns-resize';
+          document.body.style.userSelect = 'none';
           e.preventDefault();
         });
 
         window.addEventListener('mousemove', (e) => {
           if (!isResizing) return;
-          const dy = startY - e.clientY;
-          const newH = Math.max(95, Math.min(window.innerHeight * 0.6, startH + dy));
-          panel.style.height = `${newH}px`;
-          this.renderer.resize();
-          this.analyzer.resize();
+          this.applyAnalyzerDragHeight(startH + (startY - e.clientY));
         });
 
         window.addEventListener('mouseup', () => {
           if (isResizing) {
             isResizing = false;
             document.body.style.cursor = 'default';
+            document.body.style.userSelect = '';
           }
         });
 
@@ -8340,6 +8337,10 @@
         };
 
         const endDrag = () => {
+          if (drag && drag.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(drag.raf);
+          if (drag && drag.handle && typeof drag.handle.releasePointerCapture === 'function' && drag.pointerId !== undefined) {
+            try { drag.handle.releasePointerCapture(drag.pointerId); } catch (err) { /* capture already released */ }
+          }
           document.body.classList.remove('panel-dragging');
           if (overlay && overlay.classList) overlay.classList.remove('visible');
           highlightZone(null);
@@ -8347,15 +8348,85 @@
           drag = null;
         };
 
+        // Moves the floating panel so the exact point that was grabbed stays under the pointer
+        const flushDrag = () => {
+          if (!drag || !drag.active || !area) return;
+          drag.raf = 0;
+          const st = this.panelLayout[drag.key];
+          const a = area.getBoundingClientRect();
+          st.x = drag.lastX - a.left - drag.offsetX;
+          st.y = drag.lastY - a.top - drag.offsetY;
+          this.positionFloatingPanel(drag.key);
+          highlightZone(this.getDockZoneAt(drag.lastX));
+        };
+
+        const activateDrag = () => {
+          const st = this.panelLayout[drag.key];
+          drag.active = true;
+          if (st.dock !== 'float') {
+            this.panelLastDock[drag.key] = st.dock;
+            st.dock = 'float';
+            this.applyPanelLayout();
+          }
+          drag.el.classList.add('dragging');
+          document.body.classList.add('panel-dragging');
+          if (overlay && overlay.classList) overlay.classList.add('visible');
+        };
+
+        const finishDrag = (clientX) => {
+          if (!drag) return;
+          const { key, active } = drag;
+          endDrag();
+          if (!active) return;
+          const zone = this.getDockZoneAt(clientX);
+          if (zone) {
+            this.setPanelDock(key, zone);
+          } else {
+            this.applyPanelLayout();
+            this.savePanelLayout();
+          }
+        };
+
         document.querySelectorAll('.dock-handle[data-dock-panel]').forEach(handle => {
           const key = handle.dataset ? handle.dataset.dockPanel : null;
           if (!key || !this.panelLayout[key]) return;
-          handle.addEventListener('mousedown', (e) => {
-            if (e.button !== 0 || isControl(e.target)) return;
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || isControl(e.target) || drag) return;
             const el = this.getDockPanelElement(key);
             if (!el) return;
-            drag = { key, el, startX: e.clientX, startY: e.clientY, active: false, offsetX: 0, offsetY: 0 };
+            const r = el.getBoundingClientRect();
+            drag = {
+              key, el, handle, pointerId: e.pointerId, active: false, raf: 0,
+              startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+              offsetX: e.clientX - r.left, offsetY: e.clientY - r.top
+            };
+            if (typeof handle.setPointerCapture === 'function' && e.pointerId !== undefined) {
+              try { handle.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+            }
             e.preventDefault();
+          });
+          handle.addEventListener('pointermove', (e) => {
+            if (!drag || drag.handle !== handle) return;
+            drag.lastX = e.clientX;
+            drag.lastY = e.clientY;
+            if (!drag.active) {
+              if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < PANEL_DRAG_THRESHOLD_PX) return;
+              activateDrag();
+              flushDrag();
+              return;
+            }
+            if (!drag.raf) drag.raf = requestAnimationFrame(flushDrag);
+          });
+          handle.addEventListener('pointerup', (e) => {
+            if (!drag || drag.handle !== handle) return;
+            drag.lastX = e.clientX;
+            drag.lastY = e.clientY;
+            if (drag.active) flushDrag();
+            finishDrag(e.clientX);
+          });
+          handle.addEventListener('pointercancel', () => {
+            if (!drag || drag.handle !== handle) return;
+            finishDrag(drag.lastX);
           });
           handle.addEventListener('dblclick', (e) => {
             if (isControl(e.target)) return;
@@ -8366,49 +8437,6 @@
               this.setPanelDock(key, 'float', { x: 80, y: 40 });
             }
           });
-        });
-
-        window.addEventListener('mousemove', (e) => {
-          if (!drag || !area) return;
-          const st = this.panelLayout[drag.key];
-          const a = area.getBoundingClientRect();
-          if (!drag.active) {
-            if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5) return;
-            drag.active = true;
-            const r = drag.el.getBoundingClientRect();
-            drag.offsetX = drag.startX - r.left;
-            drag.offsetY = drag.startY - r.top;
-            if (st.dock !== 'float') {
-              this.panelLastDock[drag.key] = st.dock;
-              drag.offsetX = Math.min(drag.offsetX, 48);
-              drag.offsetY = Math.min(drag.offsetY, 16);
-              st.dock = 'float';
-              st.x = e.clientX - a.left - drag.offsetX;
-              st.y = e.clientY - a.top - drag.offsetY;
-              this.applyPanelLayout();
-            }
-            drag.el.classList.add('dragging');
-            document.body.classList.add('panel-dragging');
-            if (overlay && overlay.classList) overlay.classList.add('visible');
-          }
-          st.x = e.clientX - a.left - drag.offsetX;
-          st.y = e.clientY - a.top - drag.offsetY;
-          this.positionFloatingPanel(drag.key);
-          highlightZone(this.getDockZoneAt(e.clientX));
-        });
-
-        window.addEventListener('mouseup', (e) => {
-          if (!drag) return;
-          const { key, active } = drag;
-          endDrag();
-          if (!active) return;
-          const zone = this.getDockZoneAt(e.clientX);
-          if (zone) {
-            this.setPanelDock(key, zone);
-          } else {
-            this.applyPanelLayout();
-            this.savePanelLayout();
-          }
         });
 
         window.addEventListener('keydown', (e) => {
@@ -9690,6 +9718,24 @@
         this.saveTabsToStorage();
         if (!options.silent) this.showToast(`Szenario geladen: ${sc.title}`);
         return true;
+      }
+
+      /** Drag-resize of the timing diagram: dragging up from collapsed expands it, dragging below the threshold collapses it. */
+      applyAnalyzerDragHeight(targetHeight) {
+        const panel = document.getElementById('analyzer-panel');
+        if (!panel || !panel.style || !Number.isFinite(targetHeight)) return;
+        if (targetHeight < ANALYZER_COLLAPSE_DRAG_PX) {
+          this.setAnalyzerCollapsed(true);
+          return;
+        }
+        const maxH = Math.max(ANALYZER_MIN_HEIGHT_PX, window.innerHeight * 0.6);
+        panel.style.height = `${Math.round(Math.max(ANALYZER_MIN_HEIGHT_PX, Math.min(maxH, targetHeight)))}px`;
+        if (panel.classList.contains('collapsed')) {
+          this.setAnalyzerCollapsed(false);
+        } else {
+          this.renderer.resize();
+          this.analyzer.resize();
+        }
       }
 
       setAnalyzerCollapsed(collapsed) {
