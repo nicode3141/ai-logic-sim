@@ -814,3 +814,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > versuche noch ein bisschen das interface schöner zu machen und sachen zu fixen
+
+---
+
+## 2026-12-03 — Analyzer drag-expand & precise panel dragging
+
+- **Author:** nicode
+- **Branch:** `fix/analyzer-drag-and-panel-drag`
+- **Related:** WISH-096
+- **Prompt:**
+
+> wenn ich das impulsdiagramm eingeklappt habe und dann mit der maus wieder hochziehe dann soll ese sich sich wieder entklappen und das verschieben der panels ist immernoch offset zur maus und buggt manchmal ein bisschen rum
