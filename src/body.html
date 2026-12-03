@@ -1096,6 +1096,17 @@
                   <div style="font-size: 11px; color: var(--text-dim);">Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.</div>
                 </div>
               </label>
+              <div class="settings-checkbox-label" style="cursor: default;">
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Anschluss-Markierung an Gattern</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Darstellung der Ein-/Ausgänge: Quadrat, Punkt oder ausgeblendet (beim Überfahren sichtbar).</div>
+                  <div class="seg-control" id="settings-pin-style-seg" style="display: inline-flex; margin-top: 6px;">
+                    <button type="button" id="settings-pin-style-square" data-pin-style="square" class="active" aria-pressed="true">Quadrat</button>
+                    <button type="button" id="settings-pin-style-dot" data-pin-style="dot" aria-pressed="false">Punkt</button>
+                    <button type="button" id="settings-pin-style-none" data-pin-style="none" aria-pressed="false">Keine</button>
+                  </div>
+                </div>
+              </div>
               <label class="settings-checkbox-label">
                 <input type="checkbox" id="settings-allow-diagonal-wires" checked />
                 <div>

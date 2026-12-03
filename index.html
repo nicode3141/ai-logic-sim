@@ -5939,6 +5939,17 @@
                   <div style="font-size: 11px; color: var(--text-dim);">Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.</div>
                 </div>
               </label>
+              <div class="settings-checkbox-label" style="cursor: default;">
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Anschluss-Markierung an Gattern</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Darstellung der Ein-/Ausgänge: Quadrat, Punkt oder ausgeblendet (beim Überfahren sichtbar).</div>
+                  <div class="seg-control" id="settings-pin-style-seg" style="display: inline-flex; margin-top: 6px;">
+                    <button type="button" id="settings-pin-style-square" data-pin-style="square" class="active" aria-pressed="true">Quadrat</button>
+                    <button type="button" id="settings-pin-style-dot" data-pin-style="dot" aria-pressed="false">Punkt</button>
+                    <button type="button" id="settings-pin-style-none" data-pin-style="none" aria-pressed="false">Keine</button>
+                  </div>
+                </div>
+              </div>
               <label class="settings-checkbox-label">
                 <input type="checkbox" id="settings-allow-diagonal-wires" checked />
                 <div>
@@ -6641,7 +6652,7 @@
       'US Standard': 'US standard', 'Geschwungene US-Symbole.': 'Curved US shapes.', 'Bedienung:': 'Controls:',
       'Schalter im Edit-Modus klickbar': 'Switches clickable in edit mode', 'Ein Klick schaltet um – ohne Wechsel in den Sim-Modus.': 'One click toggles – no need to enter sim mode.',
       'Schaltung automatisch im Browser sichern': 'Auto-save the circuit in the browser', 'Die Schaltung bleibt nach dem Neuladen erhalten.': 'The circuit survives a reload.',
-      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Messpunkt-Namen einklappen': 'Collapse probe names', 'Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.': 'Shorten long probe names on the canvas (…). Off: full name.', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
+      'Leitungsbrücken an Kreuzungen': 'Wire bridges at crossings', 'Messpunkt-Namen einklappen': 'Collapse probe names', 'Anschluss-Markierung an Gattern': 'Pin markers on gates', 'Darstellung der Ein-/Ausgänge: Quadrat, Punkt oder ausgeblendet (beim Überfahren sichtbar).': 'How inputs/outputs are drawn: square, dot or hidden (shown on hover).', 'Quadrat': 'Square', 'Punkt': 'Dot', 'Keine': 'None', 'Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.': 'Shorten long probe names on the canvas (…). Off: full name.', 'Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.': 'Draw crossing wires as arcs. Off: plain crossings.',
       'Design:': 'Theme:', 'Aussehen der Oberfläche:': 'Look of the interface:', 'Dunkles Schiefergrau, dezenter Kontrast.': 'Dark slate, subtle contrast.',
       'Reines Schwarz, ohne Glow.': 'Pure black, no glow.', 'Retro-Look der 90er, weißes Papier.': '90s retro look, white paper.',
       'Marineblau mit Reißbrett-Raster.': 'Navy blue with a drafting grid.', 'Hell, klare Konturen.': 'Light, crisp outlines.',
@@ -7157,6 +7168,8 @@
       bubbleDiameter: 7.2,
       pinBoxSize: 6
     };
+
+    const PIN_MARKER_STYLES = ['square', 'dot', 'none'];
 
     const GATE_PIN_STUB = 0;
 
@@ -15549,6 +15562,7 @@
         this.selectionBox = null;
         this.showWireBridges = true;
         this.collapseProbeLabels = false;
+        this.pinMarkerStyle = 'square';
         this.allowDiagonalWires = true;
         this.showGateDelay = false;
         this.highSignalColor = '#00ff66';
@@ -18973,7 +18987,7 @@
           const isInv = Boolean(comp.params.invertedInputs && comp.params.invertedInputs[i]);
 
           if (isGateComp) {
-            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+            this.drawGatePinMarker(ctx, px, py, pin.value === 1, isHovered);
           } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
@@ -19030,7 +19044,7 @@
           const isInv = isFF ? (isNegatedQ || (i === 0 && Boolean(comp.params.invertedOutput))) : Boolean(comp.params.invertedOutput);
 
           if (isGateComp) {
-            this.drawPinBox(ctx, px, py, pin.value === 1, isHovered);
+            this.drawGatePinMarker(ctx, px, py, pin.value === 1, isHovered);
           } else if (isHovered) {
             this.drawPinCircle(ctx, px, py, pin.value === 1, isHovered);
           }
@@ -19062,6 +19076,49 @@
             }
           }
         }
+      }
+
+      drawGatePinMarker(ctx, x, y, isHigh, isHovered) {
+        const style = this.pinMarkerStyle;
+        if (style === 'dot') {
+          this.drawPinDot(ctx, x, y, isHigh, isHovered);
+        } else if (style === 'none') {
+          if (isHovered) this.drawPinDot(ctx, x, y, isHigh, isHovered);
+        } else {
+          this.drawPinBox(ctx, x, y, isHigh, isHovered);
+        }
+      }
+
+      drawPinDot(ctx, x, y, isHigh, isHovered) {
+        ctx.save();
+        const r = GATE_RENDER_METRICS.pinBoxSize / 2 + 0.6 + (isHovered ? 1 : 0);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+
+        const highColor = this.highSignalColor || '#00ff66';
+        const highGlow = this.highSignalGlow || 'rgba(0, 255, 102, 0.7)';
+        const pal = this.getThemePalette();
+        const lowColor = this.lowSignalColor || pal.pinFill;
+
+        if (isHovered) {
+          ctx.fillStyle = '#00b0ff';
+          ctx.shadowColor = '#00b0ff';
+          ctx.shadowBlur = 8;
+        } else if (isHigh) {
+          ctx.fillStyle = highColor;
+          ctx.shadowColor = highGlow;
+          ctx.shadowBlur = (this.appTheme === 'java_swing' || this.appTheme === 'pitch_black') ? 0 : 4;
+        } else {
+          ctx.fillStyle = lowColor;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isHovered ? '#ffffff' : (isHigh ? highColor : (this.lowSignalColor ? this.lowSignalColor : pal.pinStroke));
+        ctx.stroke();
+        ctx.restore();
       }
 
       drawPinCircle(ctx, x, y, isHigh, isHovered) {
@@ -23266,6 +23323,9 @@
         this.collapseProbeLabels = false;
         this.renderer.collapseProbeLabels = false;
         this.rendererRight.collapseProbeLabels = false;
+        this.pinMarkerStyle = 'square';
+        this.renderer.pinMarkerStyle = 'square';
+        this.rendererRight.pinMarkerStyle = 'square';
         this.allowDiagonalWires = true;
         this.renderer.allowDiagonalWires = this.allowDiagonalWires;
         this.rendererRight.allowDiagonalWires = this.allowDiagonalWires;
@@ -33178,6 +33238,7 @@
         if (chkWireBridges) chkWireBridges.checked = Boolean(this.showWireBridges);
         const chkCollapseProbes = document.getElementById('settings-collapse-probe-labels');
         if (chkCollapseProbes) chkCollapseProbes.checked = Boolean(this.collapseProbeLabels);
+        this.syncPinMarkerStyleControls();
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) chkAllowDiagonal.checked = Boolean(this.allowDiagonalWires !== false);
         const chkOptimizePlan = document.getElementById('settings-optimize-plan');
@@ -33600,6 +33661,16 @@
           });
         }
 
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn) return;
+          btn.addEventListener('click', () => {
+            this.setPinMarkerStyle(style);
+            this.saveSettings();
+          });
+        });
+        this.syncPinMarkerStyleControls();
+
         const chkAllowDiagonal = document.getElementById('settings-allow-diagonal-wires');
         if (chkAllowDiagonal) {
           chkAllowDiagonal.checked = this.allowDiagonalWires !== false;
@@ -33728,6 +33799,7 @@
             this.setAppTheme('modern', false);
             this.setShowWireBridges(true);
             this.setCollapseProbeLabels(false);
+            this.setPinMarkerStyle('square');
             this.setAllowDiagonalWires(true);
             this.setOptimizePlanEnabled(false);
             this.setShowGateDelay(false);
@@ -34020,6 +34092,26 @@
         if (this.rendererRight) this.rendererRight.render();
       }
 
+      setPinMarkerStyle(style) {
+        this.pinMarkerStyle = PIN_MARKER_STYLES.includes(style) ? style : 'square';
+        if (this.renderer) this.renderer.pinMarkerStyle = this.pinMarkerStyle;
+        if (this.rendererRight) this.rendererRight.pinMarkerStyle = this.pinMarkerStyle;
+        this.syncPinMarkerStyleControls();
+        if (this.renderer) this.renderer.render();
+        if (this.rendererRight) this.rendererRight.render();
+      }
+
+      syncPinMarkerStyleControls() {
+        if (typeof document === 'undefined') return;
+        PIN_MARKER_STYLES.forEach(style => {
+          const btn = document.getElementById(`settings-pin-style-${style}`);
+          if (!btn || !btn.classList) return;
+          const active = style === (this.pinMarkerStyle || 'square');
+          btn.classList.toggle('active', active);
+          if (btn.setAttribute) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
       setShowWireBridges(enabled) {
         this.showWireBridges = Boolean(enabled);
         if (this.renderer) this.renderer.showWireBridges = this.showWireBridges;
@@ -34255,6 +34347,7 @@
             if (s.smartWires !== undefined) this.smartWires = Boolean(s.smartWires);
             if (s.showWireBridges !== undefined) this.setShowWireBridges(Boolean(s.showWireBridges));
             if (s.collapseProbeLabels !== undefined) this.setCollapseProbeLabels(Boolean(s.collapseProbeLabels));
+            if (s.pinMarkerStyle !== undefined) this.setPinMarkerStyle(s.pinMarkerStyle);
             if (s.allowDiagonalWires !== undefined) this.setAllowDiagonalWires(Boolean(s.allowDiagonalWires));
             if (s.optimizePlanEnabled !== undefined) this.setOptimizePlanEnabled(Boolean(s.optimizePlanEnabled));
             if (s.globalGateDelay !== undefined) this.setGlobalGateDelay(s.globalGateDelay, false);
@@ -34327,6 +34420,7 @@
             smartWires: this.smartWires,
             showWireBridges: this.showWireBridges,
             collapseProbeLabels: Boolean(this.collapseProbeLabels),
+            pinMarkerStyle: PIN_MARKER_STYLES.includes(this.pinMarkerStyle) ? this.pinMarkerStyle : 'square',
             allowDiagonalWires: this.allowDiagonalWires !== false,
             optimizePlanEnabled: Boolean(this.optimizePlanEnabled),
             globalGateDelay: this.globalGateDelay,
