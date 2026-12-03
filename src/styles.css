@@ -4611,6 +4611,138 @@
       white-space: nowrap;
     }
     .right-gate-list { gap: 3px !important; }
+    /* Schnellzugriff: user-defined, reorderable quick palette */
+    .right-quick-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .right-quick-actions {
+      display: flex;
+      gap: 2px;
+    }
+    .right-quick-action {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: var(--control-radius);
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .right-quick-action > [data-tabler-icon] {
+      display: flex;
+      line-height: 0;
+    }
+    .right-quick-action:hover, .right-quick-action.active {
+      background: var(--accent-blue-dim);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+    .right-quick-list {
+      position: relative;
+      min-height: 30px;
+    }
+    #sidebar-right .quick-item {
+      padding-right: 18px;
+    }
+    .quick-item-remove {
+      position: absolute;
+      top: 50%;
+      right: 2px;
+      width: 15px;
+      height: 15px;
+      margin-top: -7.5px;
+      padding: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .quick-item:hover .quick-item-remove {
+      display: flex;
+    }
+    .quick-item-remove:hover {
+      color: var(--accent-red);
+      background: var(--bg-hover);
+    }
+    .quick-item.quick-drop-before::before,
+    .right-quick-list.quick-drop-end::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--accent-blue);
+      pointer-events: none;
+    }
+    .quick-item.quick-drop-before::before {
+      top: -1px;
+    }
+    .right-quick-list.quick-drop-end::after {
+      bottom: -3px;
+    }
+    #sidebar-right .quick-item.quick-drop-before {
+      overflow: visible;
+    }
+    .right-quick-list.quick-drop-active {
+      outline: 1px dashed var(--accent-blue);
+      outline-offset: 2px;
+      border-radius: var(--control-radius);
+    }
+    .library-quick-toggle {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      opacity: 0;
+      z-index: 2;
+    }
+    #palette-modules-grid .library-quick-toggle {
+      right: 22px;
+    }
+    .palette-item:hover .library-quick-toggle,
+    .palette-item.is-quick .library-quick-toggle,
+    #more-gates-modal.quick-add-mode .library-quick-toggle {
+      opacity: 1;
+    }
+    .library-quick-toggle:hover {
+      color: var(--accent-blue);
+      background: var(--bg-hover);
+    }
+    .palette-item.is-quick .library-quick-toggle {
+      color: var(--accent-blue);
+    }
+    .library-quick-add-hint {
+      display: none;
+      color: var(--accent-blue);
+    }
+    #more-gates-modal.quick-add-mode .library-quick-add-hint {
+      display: block;
+    }
+    #more-gates-modal.quick-add-mode [data-i18n="palette.hint"] {
+      display: none;
+    }
     .right-more-btn {
       width: 100%;
       min-height: 30px;

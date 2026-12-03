@@ -4618,6 +4618,138 @@
       white-space: nowrap;
     }
     .right-gate-list { gap: 3px !important; }
+    /* Schnellzugriff: user-defined, reorderable quick palette */
+    .right-quick-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .right-quick-actions {
+      display: flex;
+      gap: 2px;
+    }
+    .right-quick-action {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: var(--control-radius);
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .right-quick-action > [data-tabler-icon] {
+      display: flex;
+      line-height: 0;
+    }
+    .right-quick-action:hover, .right-quick-action.active {
+      background: var(--accent-blue-dim);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+    .right-quick-list {
+      position: relative;
+      min-height: 30px;
+    }
+    #sidebar-right .quick-item {
+      padding-right: 18px;
+    }
+    .quick-item-remove {
+      position: absolute;
+      top: 50%;
+      right: 2px;
+      width: 15px;
+      height: 15px;
+      margin-top: -7.5px;
+      padding: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .quick-item:hover .quick-item-remove {
+      display: flex;
+    }
+    .quick-item-remove:hover {
+      color: var(--accent-red);
+      background: var(--bg-hover);
+    }
+    .quick-item.quick-drop-before::before,
+    .right-quick-list.quick-drop-end::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--accent-blue);
+      pointer-events: none;
+    }
+    .quick-item.quick-drop-before::before {
+      top: -1px;
+    }
+    .right-quick-list.quick-drop-end::after {
+      bottom: -3px;
+    }
+    #sidebar-right .quick-item.quick-drop-before {
+      overflow: visible;
+    }
+    .right-quick-list.quick-drop-active {
+      outline: 1px dashed var(--accent-blue);
+      outline-offset: 2px;
+      border-radius: var(--control-radius);
+    }
+    .library-quick-toggle {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      opacity: 0;
+      z-index: 2;
+    }
+    #palette-modules-grid .library-quick-toggle {
+      right: 22px;
+    }
+    .palette-item:hover .library-quick-toggle,
+    .palette-item.is-quick .library-quick-toggle,
+    #more-gates-modal.quick-add-mode .library-quick-toggle {
+      opacity: 1;
+    }
+    .library-quick-toggle:hover {
+      color: var(--accent-blue);
+      background: var(--bg-hover);
+    }
+    .palette-item.is-quick .library-quick-toggle {
+      color: var(--accent-blue);
+    }
+    .library-quick-add-hint {
+      display: none;
+      color: var(--accent-blue);
+    }
+    #more-gates-modal.quick-add-mode .library-quick-add-hint {
+      display: block;
+    }
+    #more-gates-modal.quick-add-mode [data-i18n="palette.hint"] {
+      display: none;
+    }
     .right-more-btn {
       width: 100%;
       min-height: 30px;
@@ -5516,20 +5648,22 @@
           <button type="button" id="right-tool-probe" class="right-tool-btn" data-action="probe" data-i18n-title="rail.probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.activateRailTool('probe')"><span data-tabler-icon="probe" data-tabler-size="17"></span></button>
         </div>
         <div class="right-sidebar-divider"></div>
-        <div class="right-sidebar-label" data-i18n="palette.cat.gates">Gatter (IEC)</div>
-        <div class="right-gate-list">
-          <div class="palette-item right-gate" draggable="true" data-type="AND" data-i18n-title="comp.AND" title="AND: 1, wenn alle Eingänge 1 sind"><div class="palette-icon" id="quick-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="11" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text></svg></div><div class="palette-name" data-i18n="comp.AND">AND</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="OR" data-i18n-title="comp.OR" title="OR: 1, wenn mindestens ein Eingang 1 ist"><div class="palette-icon" id="quick-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text></svg></div><div class="palette-name" data-i18n="comp.OR">OR</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="NOT" data-i18n-title="comp.NOT" title="NOT: Invertierer"><div class="palette-icon" id="quick-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="18"/><text x="10" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOT">NOT</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+        <div class="right-sidebar-label right-quick-head">
+          <span data-i18n="palette.quick">Schnellzugriff</span>
+          <span class="right-quick-actions">
+            <button type="button" id="btn-quick-add" class="right-quick-action" data-i18n-title="palette.quickAdd" title="Bauteil zum Schnellzugriff hinzufügen"><span data-tabler-icon="plus" data-tabler-size="13"></span></button>
+            <button type="button" id="btn-quick-reset" class="right-quick-action" data-i18n-title="palette.quickReset" title="Schnellzugriff auf Standard zurücksetzen"><span data-tabler-icon="reset" data-tabler-size="13"></span></button>
+          </span>
         </div>
-        <div class="right-sidebar-divider"></div>
-        <div class="right-sidebar-label" data-i18n="palette.pins">Pins</div>
-        <div class="right-gate-list">
-          <div class="palette-item right-gate" draggable="true" data-type="INPUT_PIN" data-i18n-title="comp.INPUT_PIN" title="Eingangspin: umschaltbar"><div class="palette-icon" id="quick-icon-INPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div></div>
-          <div class="palette-item right-gate" draggable="true" data-type="OUTPUT_PIN" data-i18n-title="comp.OUTPUT_PIN" title="Ausgangspin: Signalabgriff"><div class="palette-icon" id="quick-icon-OUTPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div></div>
+        <div id="right-quick-list" class="right-gate-list right-quick-list" data-i18n-title="palette.quickHint" title="Ziehen zum Umsortieren · × entfernt · + fügt hinzu">
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="AND" data-i18n-title="comp.AND" title="AND: 1, wenn alle Eingänge 1 sind"><div class="palette-icon" id="quick-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="11" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text></svg></div><div class="palette-name" data-i18n="comp.AND">AND</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="OR" data-i18n-title="comp.OR" title="OR: 1, wenn mindestens ein Eingang 1 ist"><div class="palette-icon" id="quick-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text></svg></div><div class="palette-name" data-i18n="comp.OR">OR</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="NOT" data-i18n-title="comp.NOT" title="NOT: Invertierer"><div class="palette-icon" id="quick-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="18"/><text x="10" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOT">NOT</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="INPUT_PIN" data-i18n-title="comp.INPUT_PIN" title="Eingangspin: umschaltbar"><div class="palette-icon" id="quick-icon-INPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div></div>
+          <div class="palette-item right-gate quick-item" draggable="true" data-type="OUTPUT_PIN" data-i18n-title="comp.OUTPUT_PIN" title="Ausgangspin: Signalabgriff"><div class="palette-icon" id="quick-icon-OUTPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div></div>
         </div>
         <button type="button" id="btn-more-gates" class="right-more-btn" data-open-more-gates="1" data-i18n-title="palette.all" title="Alle Bauteile">
           <span data-tabler-icon="library" data-tabler-size="18"></span>
@@ -6137,6 +6271,7 @@
             <div>
               <h3 id="more-gates-title" class="modal-title" data-i18n="palette.library">Bauteilbibliothek</h3>
               <div class="modal-subtitle" data-i18n="palette.hint">Kategorie wählen oder suchen · Klick platziert das Bauteil</div>
+              <div id="library-quick-add-hint" class="modal-subtitle library-quick-add-hint" data-i18n="palette.quickAddHint">Klick fügt das Bauteil zum Schnellzugriff hinzu · Stecknadel entfernt es wieder</div>
             </div>
           </div>
           <button class="modal-close-btn" data-close-more-gates="1" data-i18n-title="palette.close" title="Schließen"><span data-tabler-icon="close" data-tabler-size="17"></span></button>
@@ -6283,6 +6418,17 @@
           'palette.close': 'Schließen',
           'palette.category.all': 'Alle',
           'palette.category.custom': 'Eigene Module',
+          'palette.quick': 'Schnellzugriff',
+          'palette.quickAdd': 'Bauteil zum Schnellzugriff hinzufügen',
+          'palette.quickReset': 'Schnellzugriff auf Standard zurücksetzen',
+          'palette.quickHint': 'Ziehen zum Umsortieren · × entfernt · + fügt hinzu',
+          'palette.quickRemove': 'Aus Schnellzugriff entfernen',
+          'palette.quickToggle': 'Im Schnellzugriff anheften / lösen',
+          'palette.quickAddHint': 'Klick fügt das Bauteil zum Schnellzugriff hinzu · Stecknadel entfernt es wieder',
+          'palette.quickAdded': 'zum Schnellzugriff hinzugefügt',
+          'palette.quickRemoved': 'aus dem Schnellzugriff entfernt',
+          'palette.quickResetDone': 'Schnellzugriff auf Standard zurückgesetzt',
+          'palette.quickFull': 'Der Schnellzugriff ist voll (max. {n} Bauteile).',
 
           'comp.SWITCH': 'Schalter',
           'comp.BUTTON': 'Taster',
@@ -6458,6 +6604,17 @@
           'palette.close': 'Close',
           'palette.category.all': 'All',
           'palette.category.custom': 'Custom modules',
+          'palette.quick': 'Quick access',
+          'palette.quickAdd': 'Add component to quick access',
+          'palette.quickReset': 'Reset quick access to default',
+          'palette.quickHint': 'Drag to reorder · × removes · + adds',
+          'palette.quickRemove': 'Remove from quick access',
+          'palette.quickToggle': 'Pin to / unpin from quick access',
+          'palette.quickAddHint': 'Click adds the component to quick access · the pin removes it again',
+          'palette.quickAdded': 'added to quick access',
+          'palette.quickRemoved': 'removed from quick access',
+          'palette.quickResetDone': 'Quick access reset to default',
+          'palette.quickFull': 'Quick access is full (max. {n} components).',
 
           'comp.SWITCH': 'Switch',
           'comp.BUTTON': 'Button',
@@ -7177,6 +7334,27 @@
     const CUSTOM_MODULES_KEY = 'logicsim_custom_modules';
     const CUSTOM_MODULE_LIMIT = 60;
     const CUSTOM_MODULE_MAX_PARTS = 300;
+
+    // ---- Schnellzugriff: user-defined order of the right quick palette ----
+    const QUICK_PALETTE_KEY = 'logicsim_quick_palette';
+    const QUICK_PALETTE_LIMIT = 24;
+    const QUICK_PALETTE_DEFAULT = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'INPUT_PIN', 'OUTPUT_PIN'];
+    const PALETTE_ITEM_CONTROLS = '.palette-module-del, .quick-item-remove, .library-quick-toggle';
+    const QUICK_PALETTE_IEC_TYPES = new Set(['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', 'BUFFER', 'TRI_STATE', 'MAJORITY']);
+
+    /** Keeps only well-formed, unique palette type names (also for data read back from localStorage). */
+    function sanitizeQuickPaletteTypes(list) {
+      if (!Array.isArray(list)) return null;
+      const out = [];
+      for (const entry of list) {
+        if (typeof entry !== 'string') continue;
+        if (!/^[A-Z][A-Z0-9_]{0,39}$/.test(entry) && !/^MODULE:[A-Za-z0-9_-]{1,80}$/.test(entry)) continue;
+        if (out.includes(entry)) continue;
+        out.push(entry);
+        if (out.length >= QUICK_PALETTE_LIMIT) break;
+      }
+      return out;
+    }
     const CUSTOM_MODULE_TYPES = [
       'SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'NOT', 'AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR', 'BUFFER',
       'TRI_STATE', 'MAJORITY', 'LED', 'SEVEN_SEG', 'BCD_DEC', 'HEX_DISPLAY', 'FULL_ADDER', 'MUX', 'DECODER',
@@ -23540,6 +23718,7 @@
         this.initToolRailEvents();
         this.initPaletteEvents();
         this.initMoreGatesDialog();
+        this.initQuickPalette();
         this.initCanvasEvents();
         this.initRightCanvasEvents();
         this.initPlacementEvents();
@@ -26037,6 +26216,280 @@
         if (modal) modal.style.display = 'none';
         const backdrop = document.getElementById('modal-backdrop');
         if (backdrop) backdrop.style.display = 'none';
+        this.setQuickAddMode(false);
+      }
+
+      // ---------------- Schnellzugriff (anpassbare Bauteil-Seitenleiste) ----------------
+
+      initQuickPalette() {
+        this.quickPaletteTypes = this.loadQuickPalette();
+        const add = document.getElementById('btn-quick-add');
+        if (add) add.addEventListener('click', () => this.openQuickPaletteAdd());
+        const reset = document.getElementById('btn-quick-reset');
+        if (reset) reset.addEventListener('click', () => this.resetQuickPalette());
+        this.decorateLibraryQuickToggles();
+        this.renderQuickPalette();
+      }
+
+      loadQuickPalette() {
+        try {
+          const raw = localStorage.getItem(QUICK_PALETTE_KEY);
+          if (raw) {
+            const list = sanitizeQuickPaletteTypes(JSON.parse(raw));
+            if (list) return list;
+          }
+        } catch (_) { /* storage unavailable or malformed */ }
+        return QUICK_PALETTE_DEFAULT.slice();
+      }
+
+      saveQuickPalette() {
+        try {
+          localStorage.setItem(QUICK_PALETTE_KEY, JSON.stringify(this.quickPaletteTypes || []));
+        } catch (_) { /* storage unavailable */ }
+      }
+
+      getQuickPaletteTypes() {
+        if (!Array.isArray(this.quickPaletteTypes)) this.quickPaletteTypes = this.loadQuickPalette();
+        return this.quickPaletteTypes;
+      }
+
+      setQuickPaletteTypes(list, options = {}) {
+        this.quickPaletteTypes = sanitizeQuickPaletteTypes(list) || [];
+        if (options.save !== false) this.saveQuickPalette();
+        this.renderQuickPalette();
+        this.syncLibraryQuickToggles();
+        return this.quickPaletteTypes;
+      }
+
+      isQuickPaletteType(type) {
+        return this.getQuickPaletteTypes().includes(type);
+      }
+
+      addQuickPaletteType(type, index) {
+        const list = this.getQuickPaletteTypes().slice();
+        if (!type || list.includes(type) || !this.isQuickPaletteTypeAvailable(type)) {
+          if (Number.isInteger(index) && list.includes(type)) return this.moveQuickPaletteType(type, index);
+          return false;
+        }
+        if (list.length >= QUICK_PALETTE_LIMIT) {
+          this.showToast(I18N.t('palette.quickFull').replace('{n}', String(QUICK_PALETTE_LIMIT)));
+          return false;
+        }
+        const at = Number.isInteger(index) ? Math.max(0, Math.min(list.length, index)) : list.length;
+        list.splice(at, 0, type);
+        this.setQuickPaletteTypes(list);
+        this.showToast(`${this.getPlacementLabel(type)} ${I18N.t('palette.quickAdded')}`);
+        return true;
+      }
+
+      removeQuickPaletteType(type) {
+        const list = this.getQuickPaletteTypes();
+        if (!list.includes(type)) return false;
+        this.setQuickPaletteTypes(list.filter(t => t !== type));
+        this.showToast(`${this.getPlacementLabel(type)} ${I18N.t('palette.quickRemoved')}`);
+        return true;
+      }
+
+      toggleQuickPaletteType(type) {
+        if (!this.isQuickPaletteType(type)) return this.addQuickPaletteType(type);
+        this.removeQuickPaletteType(type);
+        return false;
+      }
+
+      /** Moves an entry to the insertion slot `index` (slot = position before the drop, as shown by the drop line). */
+      moveQuickPaletteType(type, index) {
+        const list = this.getQuickPaletteTypes().slice();
+        const from = list.indexOf(type);
+        if (from < 0 || !Number.isInteger(index)) return false;
+        let to = Math.max(0, Math.min(list.length, index));
+        if (to > from) to--;
+        if (to === from) return false;
+        list.splice(from, 1);
+        list.splice(to, 0, type);
+        this.setQuickPaletteTypes(list);
+        return true;
+      }
+
+      resetQuickPalette() {
+        this.setQuickPaletteTypes(QUICK_PALETTE_DEFAULT.slice());
+        this.showToast(I18N.t('palette.quickResetDone'));
+      }
+
+      openQuickPaletteAdd() {
+        this.openMoreGatesDialog();
+        this.setQuickAddMode(true);
+      }
+
+      setQuickAddMode(on) {
+        this._quickAddMode = Boolean(on);
+        const modal = document.getElementById('more-gates-modal');
+        if (modal && modal.classList) modal.classList.toggle('quick-add-mode', this._quickAddMode);
+        const btn = document.getElementById('btn-quick-add');
+        if (btn && btn.classList) btn.classList.toggle('active', this._quickAddMode);
+      }
+
+      findLibraryItem(type) {
+        if (typeof document.querySelectorAll !== 'function') return null;
+        const items = document.querySelectorAll('#component-library-content .palette-item[data-type]');
+        for (const item of items) {
+          if (item.getAttribute('data-type') === type) return item;
+        }
+        return null;
+      }
+
+      isQuickPaletteTypeAvailable(type) {
+        if (typeof type !== 'string' || !type) return false;
+        if (type.startsWith('MODULE:')) return Boolean(this.findCustomModule(type.slice(7)));
+        const mount = document.getElementById('component-library-content');
+        const libraryReady = Boolean(mount && mount.childElementCount > 0);
+        return libraryReady ? Boolean(this.findLibraryItem(type)) : /^[A-Z][A-Z0-9_]{0,39}$/.test(type);
+      }
+
+      getQuickPaletteIconHtml(type, libraryItem) {
+        if (QUICK_PALETTE_IEC_TYPES.has(type)) {
+          const svg = getGateSvgForNorm(type, 'DIN_EN_60617');
+          if (svg) return svg;
+        }
+        const icon = libraryItem && typeof libraryItem.querySelector === 'function' ? libraryItem.querySelector('.palette-icon') : null;
+        if (icon && icon.innerHTML) return icon.innerHTML;
+        return tablerIcon(this.getPlacementIcon(type), 17);
+      }
+
+      /** Rebuilds the right quick palette from `quickPaletteTypes` (order = user order). */
+      renderQuickPalette() {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof document.createElement !== 'function') return;
+        list.innerHTML = '';
+        for (const type of this.getQuickPaletteTypes()) {
+          if (!this.isQuickPaletteTypeAvailable(type)) continue;
+          const lib = type.startsWith('MODULE:') ? null : this.findLibraryItem(type);
+          const item = document.createElement('div');
+          item.className = 'palette-item right-gate quick-item';
+          item.draggable = true;
+          item.dataset.type = type;
+          const libName = lib && typeof lib.querySelector === 'function' ? lib.querySelector('.palette-name') : null;
+          const nameKey = libName && typeof libName.getAttribute === 'function' ? libName.getAttribute('data-i18n') : null;
+          const titleKey = lib ? lib.getAttribute('data-i18n-title') : null;
+          if (titleKey) item.setAttribute('data-i18n-title', titleKey);
+          item.title = (lib && lib.getAttribute('title')) || this.getPlacementLabel(type);
+
+          const icon = document.createElement('div');
+          icon.className = 'palette-icon';
+          icon.id = `quick-icon-${type.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+          icon.innerHTML = this.getQuickPaletteIconHtml(type, lib);
+
+          const name = document.createElement('div');
+          name.className = 'palette-name';
+          if (nameKey) name.setAttribute('data-i18n', nameKey);
+          name.textContent = nameKey ? I18N.t(nameKey) : ((libName && libName.textContent) || this.getPlacementLabel(type));
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'quick-item-remove';
+          remove.setAttribute('data-i18n-title', 'palette.quickRemove');
+          remove.title = I18N.t('palette.quickRemove');
+          remove.setAttribute('aria-label', I18N.t('palette.quickRemove'));
+          remove.innerHTML = tablerIcon('close', 11);
+          remove.addEventListener('click', (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            this.removeQuickPaletteType(type);
+          });
+
+          item.appendChild(icon);
+          item.appendChild(name);
+          item.appendChild(remove);
+          this.bindPaletteItemActions(item);
+          list.appendChild(item);
+        }
+        if (typeof this.refreshPlacementUi === 'function' && this.pendingPlacement) this.refreshPlacementUi();
+      }
+
+      /** Adds a pin button to every library entry that toggles it in the quick palette. */
+      decorateLibraryQuickToggles() {
+        if (typeof document.querySelectorAll !== 'function' || typeof document.createElement !== 'function') return;
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
+          if (typeof item.querySelector === 'function' && item.querySelector('.library-quick-toggle')) return;
+          const type = item.getAttribute('data-type');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'library-quick-toggle';
+          btn.setAttribute('data-i18n-title', 'palette.quickToggle');
+          btn.title = I18N.t('palette.quickToggle');
+          btn.setAttribute('aria-label', I18N.t('palette.quickToggle'));
+          btn.innerHTML = tablerIcon('pin', 13);
+          btn.addEventListener('mousedown', (e) => { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); });
+          btn.addEventListener('click', (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            this.toggleQuickPaletteType(type);
+          });
+          item.appendChild(btn);
+        });
+        this.syncLibraryQuickToggles();
+      }
+
+      syncLibraryQuickToggles() {
+        if (typeof document.querySelectorAll !== 'function') return;
+        const set = new Set(this.getQuickPaletteTypes());
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
+          const on = set.has(item.getAttribute('data-type'));
+          item.classList.toggle('is-quick', on);
+          const btn = typeof item.querySelector === 'function' ? item.querySelector('.library-quick-toggle') : null;
+          if (btn) btn.setAttribute('aria-pressed', String(on));
+        });
+      }
+
+      /** Insertion slot under the pointer in the quick list, or -1 when the pointer is outside it. */
+      getQuickPaletteDropIndex(clientX, clientY) {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof list.getBoundingClientRect !== 'function') return -1;
+        const sidebar = document.getElementById('sidebar-right');
+        if (!sidebar || (sidebar.style && sidebar.style.display === 'none')) return -1;
+        // the topmost element decides: a floating sidebar wins over the canvas, an open dialog wins over the sidebar
+        if (typeof document.elementFromPoint !== 'function' || typeof sidebar.contains !== 'function') return -1;
+        const top = document.elementFromPoint(clientX, clientY);
+        if (!top || !sidebar.contains(top)) return -1;
+        const r = list.getBoundingClientRect();
+        if (!(r.width > 0)) return -1;
+        const right = r.right !== undefined ? r.right : r.left + r.width;
+        const bottom = r.bottom !== undefined ? r.bottom : r.top + r.height;
+        if (clientX < r.left - 8 || clientX > right + 8 || clientY < r.top - 14 || clientY > bottom + 14) return -1;
+        const items = Array.from(list.querySelectorAll('.quick-item'));
+        for (let i = 0; i < items.length; i++) {
+          const ir = items[i].getBoundingClientRect();
+          if (clientY < ir.top + ir.height / 2) return i;
+        }
+        return items.length;
+      }
+
+      clearQuickPaletteDropHint() {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof list.querySelectorAll !== 'function') return;
+        list.classList.remove('quick-drop-active');
+        list.classList.remove('quick-drop-end');
+        list.querySelectorAll('.quick-drop-before').forEach(el => el.classList.remove('quick-drop-before'));
+      }
+
+      updateQuickPaletteDropHint(clientX, clientY) {
+        const idx = this.getQuickPaletteDropIndex(clientX, clientY);
+        this.clearQuickPaletteDropHint();
+        if (idx < 0) return -1;
+        const list = document.getElementById('right-quick-list');
+        const items = Array.from(list.querySelectorAll('.quick-item'));
+        list.classList.add('quick-drop-active');
+        if (idx < items.length) items[idx].classList.add('quick-drop-before');
+        else list.classList.add('quick-drop-end');
+        return idx;
+      }
+
+      /** Handles a palette mouse-drag released over the quick list: reorder (from the list) or add (from the library). */
+      dropOnQuickPalette(drag, clientX, clientY) {
+        if (!drag || !drag.type) return false;
+        const idx = this.getQuickPaletteDropIndex(clientX, clientY);
+        this.clearQuickPaletteDropHint();
+        if (idx < 0) return false;
+        if (drag.fromQuick || this.isQuickPaletteType(drag.type)) this.moveQuickPaletteType(drag.type, idx);
+        else this.addQuickPaletteType(drag.type, idx);
+        return true;
       }
 
       armMoreGatesMode() {
@@ -26691,7 +27144,11 @@
               this.rendererRight._lastPaletteGhostKey = null;
               this.rendererRight.render();
             }
-            this.positionPaletteOverlayGhost(coords.clientX, coords.clientY);
+            if (this.updateQuickPaletteDropHint(coords.clientX, coords.clientY) >= 0) {
+              if (this._paletteGhostOverlayEl) this._paletteGhostOverlayEl.style.display = 'none';
+            } else {
+              this.positionPaletteOverlayGhost(coords.clientX, coords.clientY);
+            }
           }
         };
         if (typeof requestAnimationFrame === 'function') {
@@ -26704,7 +27161,7 @@
       bindPaletteItemDrag(item) {
         if (!item) return;
         item.addEventListener('mousedown', (e) => {
-          if (e.target && typeof e.target.closest === 'function' && e.target.closest('.palette-module-del')) return;
+          if (e.target && typeof e.target.closest === 'function' && e.target.closest(PALETTE_ITEM_CONTROLS)) return;
           const type = item.dataset && item.dataset.type;
           if (type && GATE_DELAY_TYPES[type] && typeof document !== 'undefined') {
             const sel = document.getElementById('palette-delay-type');
@@ -26722,7 +27179,8 @@
               startY: e.clientY,
               clientX: e.clientX,
               clientY: e.clientY,
-              started: false
+              started: false,
+              fromQuick: Boolean(item.classList && item.classList.contains('quick-item'))
             };
           }
         });
@@ -26733,6 +27191,7 @@
       }
 
       clearPaletteDragGhost() {
+        this.clearQuickPaletteDropHint();
         this._paletteDragType = null;
         this._paletteGhostCache = null;
         this._mousePaletteDrag = null;
@@ -26879,6 +27338,10 @@
             if (!md) return;
             this._mousePaletteDrag = null;
             if (!md.started) return;
+            if (this.dropOnQuickPalette(md, e.clientX, e.clientY)) {
+              this.clearPaletteDragGhost();
+              return;
+            }
             const target = this._getPaletteCanvasTargetAt(e.clientX, e.clientY);
             const dragType = md.type;
             this.clearPaletteDragGhost();
@@ -26918,83 +27381,96 @@
           window.addEventListener('dragend', () => this.clearPaletteDragGhost());
         }
         const items = document.querySelectorAll('.palette-item');
-        items.forEach((item) => {
-          this.bindPaletteItemDrag(item);
+        items.forEach((item) => this.bindPaletteItemActions(item));
 
-          item.addEventListener('click', () => {
-            const type = item.dataset.type;
-            if (!type) return;
-            this.armPlacement(type);
-            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
-          });
+        this.attachPaletteDrop(this.gridCanvas, () => this.getActiveTab(), () => this.renderer);
+      }
 
-          item.addEventListener('dblclick', () => {
-            const type = item.dataset.type;
-            if (!type) return;
-            this.cancelPlacement();
-            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
-            if (type.startsWith('MODULE:')) {
-              const rect = this.gridCanvas.getBoundingClientRect();
-              const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
-              const tab = this.getActiveTab();
-              if (tab) this.pushHistory(tab);
-              if (this.placeCustomModule(this.circuit, this.renderer, type.slice(7), center.x, center.y)) {
-                this.renderer.render();
+      /** Click arms placement, double-click places at the view centre; bound once per palette entry. */
+      bindPaletteItemActions(item) {
+        if (!item || !item.dataset || item.dataset.paletteBound === '1') return;
+        item.dataset.paletteBound = '1';
+        this.bindPaletteItemDrag(item);
+        const isControl = (e) => Boolean(e && e.target && typeof e.target.closest === 'function' && e.target.closest(PALETTE_ITEM_CONTROLS));
+        item.addEventListener('click', (e) => {
+          if (isControl(e)) return;
+          const type = item.dataset.type;
+          if (!type) return;
+          const inLibrary = typeof item.closest === 'function' && Boolean(item.closest('#more-gates-modal'));
+          if (inLibrary && this._quickAddMode) {
+            this.addQuickPaletteType(type);
+            return;
+          }
+          this.armPlacement(type);
+          if (inLibrary) this.closeMoreGatesDialog();
+        });
+
+        item.addEventListener('dblclick', (e) => {
+          if (isControl(e)) return;
+          const type = item.dataset.type;
+          if (!type) return;
+          if (this._quickAddMode && typeof item.closest === 'function' && item.closest('#more-gates-modal')) return;
+          this.cancelPlacement();
+          if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
+          if (type.startsWith('MODULE:')) {
+            const rect = this.gridCanvas.getBoundingClientRect();
+            const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
+            const tab = this.getActiveTab();
+            if (tab) this.pushHistory(tab);
+            if (this.placeCustomModule(this.circuit, this.renderer, type.slice(7), center.x, center.y)) {
+              this.renderer.render();
+              this.refreshAll();
+            }
+            return;
+          }
+          if (type === 'PROBE') {
+            let targetWire = null;
+            if (this.renderer.selectedWireId) {
+              targetWire = this.circuit.wires.find(w => w.id === this.renderer.selectedWireId);
+            } else if (this.circuit.wires.length > 0) {
+              targetWire = this.circuit.wires[0];
+            }
+            if (targetWire) {
+              const probe = this.circuit.addProbe(targetWire.id, this.getDefaultParamsForNewComponent('PROBE'));
+              if (probe) {
+                this.selectItem(null, null, probe.id);
+                this.highlightInspector();
                 this.refreshAll();
               }
-              return;
+            } else {
+              this.showToast('📍 Erstelle zuerst eine Leitung oder ziehe den Messpunkt auf eine Leitung.');
             }
-            if (type === 'PROBE') {
-              let targetWire = null;
-              if (this.renderer.selectedWireId) {
-                targetWire = this.circuit.wires.find(w => w.id === this.renderer.selectedWireId);
-              } else if (this.circuit.wires.length > 0) {
-                targetWire = this.circuit.wires[0];
+            return;
+          }
+          if (type === 'NEGATOR') {
+            if (this.renderer.selectedCompId) {
+              const comp = this.circuit.getComponent(this.renderer.selectedCompId);
+              if (comp) {
+                comp.params.invertedOutput = !comp.params.invertedOutput;
+                this.circuit.syncImmediateWireLevels();
+                this.inspector.render(comp.id, null);
+                this.refreshAll();
+                this.showToast(`○ Ausgang von ${comp.params.label || comp.type} ${comp.params.invertedOutput ? 'negiert (○)' : 'normal'}`);
+                return;
               }
-              if (targetWire) {
-                const probe = this.circuit.addProbe(targetWire.id, this.getDefaultParamsForNewComponent('PROBE'));
-                if (probe) {
-                  this.selectItem(null, null, probe.id);
-                  this.highlightInspector();
-                  this.refreshAll();
-                }
-              } else {
-                this.showToast('📍 Erstelle zuerst eine Leitung oder ziehe den Messpunkt auf eine Leitung.');
-              }
-              return;
-            }
-            if (type === 'NEGATOR') {
-              if (this.renderer.selectedCompId) {
-                const comp = this.circuit.getComponent(this.renderer.selectedCompId);
-                if (comp) {
-                  comp.params.invertedOutput = !comp.params.invertedOutput;
-                  this.circuit.syncImmediateWireLevels();
-                  this.inspector.render(comp.id, null);
-                  this.refreshAll();
-                  this.showToast(`○ Ausgang von ${comp.params.label || comp.type} ${comp.params.invertedOutput ? 'negiert (○)' : 'normal'}`);
-                  return;
-                }
-              }
-              const rect = this.gridCanvas.getBoundingClientRect();
-              const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 20);
-              const comp = this.circuit.addComponent('NOT', centerWorld.x, centerWorld.y, this.getDefaultParamsForNewComponent('NOT'));
-              this.selectItem(comp.id, null);
-              this.highlightInspector();
-              this.refreshAll();
-              this.showToast('○ Invertierer platziert. Ziehe den Negator auf einen Pin zum Invertieren.');
-              return;
             }
             const rect = this.gridCanvas.getBoundingClientRect();
-            const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 30);
-            const customParams = this.getDefaultParamsForNewComponent(type);
-            const comp = this.circuit.addComponent(type, centerWorld.x, centerWorld.y, customParams);
+            const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 20);
+            const comp = this.circuit.addComponent('NOT', centerWorld.x, centerWorld.y, this.getDefaultParamsForNewComponent('NOT'));
             this.selectItem(comp.id, null);
             this.highlightInspector();
             this.refreshAll();
-          });
+            this.showToast('○ Invertierer platziert. Ziehe den Negator auf einen Pin zum Invertieren.');
+            return;
+          }
+          const rect = this.gridCanvas.getBoundingClientRect();
+          const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 30);
+          const customParams = this.getDefaultParamsForNewComponent(type);
+          const comp = this.circuit.addComponent(type, centerWorld.x, centerWorld.y, customParams);
+          this.selectItem(comp.id, null);
+          this.highlightInspector();
+          this.refreshAll();
         });
-
-        this.attachPaletteDrop(this.gridCanvas, () => this.getActiveTab(), () => this.renderer);
       }
 
       attachPaletteDrop(canvas, getTargetTab, getRenderer) {
@@ -32304,28 +32780,23 @@
           item.appendChild(nameDiv);
           item.appendChild(delBtn);
 
-          this.bindPaletteItemDrag(item);
-          item.addEventListener('dblclick', (e) => {
-            if (e.target.closest('.palette-module-del')) return;
-            const rect = this.gridCanvas.getBoundingClientRect();
-            const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
-            const tab = this.getActiveTab();
-            if (tab) this.pushHistory(tab);
-            if (this.placeCustomModule(this.circuit, this.renderer, mod.id, center.x, center.y)) {
-              this.renderer.render();
-              this.refreshAll();
-            }
-          });
+          this.bindPaletteItemActions(item);
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!window.confirm(`Modul „${mod.name}“ wirklich löschen?`)) return;
             this.storeCustomModules(this.getCustomModules().filter(m => m.id !== mod.id));
+            if (this.isQuickPaletteType(`MODULE:${mod.id}`)) {
+              this.quickPaletteTypes = this.getQuickPaletteTypes().filter(t => t !== `MODULE:${mod.id}`);
+              this.saveQuickPalette();
+            }
             this.renderCustomModulePalette();
             this.showToast(`Modul „${mod.name}“ gelöscht.`);
           });
           grid.appendChild(item);
         }
         this.refreshLibraryCategoryRail();
+        this.decorateLibraryQuickToggles();
+        this.renderQuickPalette();
         if (this.paletteView === 'preview') this.renderPalettePreviews();
         if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
       }

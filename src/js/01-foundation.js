@@ -124,6 +124,17 @@
           'palette.close': 'Schließen',
           'palette.category.all': 'Alle',
           'palette.category.custom': 'Eigene Module',
+          'palette.quick': 'Schnellzugriff',
+          'palette.quickAdd': 'Bauteil zum Schnellzugriff hinzufügen',
+          'palette.quickReset': 'Schnellzugriff auf Standard zurücksetzen',
+          'palette.quickHint': 'Ziehen zum Umsortieren · × entfernt · + fügt hinzu',
+          'palette.quickRemove': 'Aus Schnellzugriff entfernen',
+          'palette.quickToggle': 'Im Schnellzugriff anheften / lösen',
+          'palette.quickAddHint': 'Klick fügt das Bauteil zum Schnellzugriff hinzu · Stecknadel entfernt es wieder',
+          'palette.quickAdded': 'zum Schnellzugriff hinzugefügt',
+          'palette.quickRemoved': 'aus dem Schnellzugriff entfernt',
+          'palette.quickResetDone': 'Schnellzugriff auf Standard zurückgesetzt',
+          'palette.quickFull': 'Der Schnellzugriff ist voll (max. {n} Bauteile).',
 
           'comp.SWITCH': 'Schalter',
           'comp.BUTTON': 'Taster',
@@ -299,6 +310,17 @@
           'palette.close': 'Close',
           'palette.category.all': 'All',
           'palette.category.custom': 'Custom modules',
+          'palette.quick': 'Quick access',
+          'palette.quickAdd': 'Add component to quick access',
+          'palette.quickReset': 'Reset quick access to default',
+          'palette.quickHint': 'Drag to reorder · × removes · + adds',
+          'palette.quickRemove': 'Remove from quick access',
+          'palette.quickToggle': 'Pin to / unpin from quick access',
+          'palette.quickAddHint': 'Click adds the component to quick access · the pin removes it again',
+          'palette.quickAdded': 'added to quick access',
+          'palette.quickRemoved': 'removed from quick access',
+          'palette.quickResetDone': 'Quick access reset to default',
+          'palette.quickFull': 'Quick access is full (max. {n} components).',
 
           'comp.SWITCH': 'Switch',
           'comp.BUTTON': 'Button',
@@ -1018,6 +1040,27 @@
     const CUSTOM_MODULES_KEY = 'logicsim_custom_modules';
     const CUSTOM_MODULE_LIMIT = 60;
     const CUSTOM_MODULE_MAX_PARTS = 300;
+
+    // ---- Schnellzugriff: user-defined order of the right quick palette ----
+    const QUICK_PALETTE_KEY = 'logicsim_quick_palette';
+    const QUICK_PALETTE_LIMIT = 24;
+    const QUICK_PALETTE_DEFAULT = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'INPUT_PIN', 'OUTPUT_PIN'];
+    const PALETTE_ITEM_CONTROLS = '.palette-module-del, .quick-item-remove, .library-quick-toggle';
+    const QUICK_PALETTE_IEC_TYPES = new Set(['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', 'BUFFER', 'TRI_STATE', 'MAJORITY']);
+
+    /** Keeps only well-formed, unique palette type names (also for data read back from localStorage). */
+    function sanitizeQuickPaletteTypes(list) {
+      if (!Array.isArray(list)) return null;
+      const out = [];
+      for (const entry of list) {
+        if (typeof entry !== 'string') continue;
+        if (!/^[A-Z][A-Z0-9_]{0,39}$/.test(entry) && !/^MODULE:[A-Za-z0-9_-]{1,80}$/.test(entry)) continue;
+        if (out.includes(entry)) continue;
+        out.push(entry);
+        if (out.length >= QUICK_PALETTE_LIMIT) break;
+      }
+      return out;
+    }
     const CUSTOM_MODULE_TYPES = [
       'SWITCH', 'BUTTON', 'CLOCK', 'CONST', 'NOT', 'AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR', 'BUFFER',
       'TRI_STATE', 'MAJORITY', 'LED', 'SEVEN_SEG', 'BCD_DEC', 'HEX_DISPLAY', 'FULL_ADDER', 'MUX', 'DECODER',

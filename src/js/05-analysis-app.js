@@ -1757,6 +1757,7 @@
         this.initToolRailEvents();
         this.initPaletteEvents();
         this.initMoreGatesDialog();
+        this.initQuickPalette();
         this.initCanvasEvents();
         this.initRightCanvasEvents();
         this.initPlacementEvents();
@@ -4254,6 +4255,280 @@
         if (modal) modal.style.display = 'none';
         const backdrop = document.getElementById('modal-backdrop');
         if (backdrop) backdrop.style.display = 'none';
+        this.setQuickAddMode(false);
+      }
+
+      // ---------------- Schnellzugriff (anpassbare Bauteil-Seitenleiste) ----------------
+
+      initQuickPalette() {
+        this.quickPaletteTypes = this.loadQuickPalette();
+        const add = document.getElementById('btn-quick-add');
+        if (add) add.addEventListener('click', () => this.openQuickPaletteAdd());
+        const reset = document.getElementById('btn-quick-reset');
+        if (reset) reset.addEventListener('click', () => this.resetQuickPalette());
+        this.decorateLibraryQuickToggles();
+        this.renderQuickPalette();
+      }
+
+      loadQuickPalette() {
+        try {
+          const raw = localStorage.getItem(QUICK_PALETTE_KEY);
+          if (raw) {
+            const list = sanitizeQuickPaletteTypes(JSON.parse(raw));
+            if (list) return list;
+          }
+        } catch (_) { /* storage unavailable or malformed */ }
+        return QUICK_PALETTE_DEFAULT.slice();
+      }
+
+      saveQuickPalette() {
+        try {
+          localStorage.setItem(QUICK_PALETTE_KEY, JSON.stringify(this.quickPaletteTypes || []));
+        } catch (_) { /* storage unavailable */ }
+      }
+
+      getQuickPaletteTypes() {
+        if (!Array.isArray(this.quickPaletteTypes)) this.quickPaletteTypes = this.loadQuickPalette();
+        return this.quickPaletteTypes;
+      }
+
+      setQuickPaletteTypes(list, options = {}) {
+        this.quickPaletteTypes = sanitizeQuickPaletteTypes(list) || [];
+        if (options.save !== false) this.saveQuickPalette();
+        this.renderQuickPalette();
+        this.syncLibraryQuickToggles();
+        return this.quickPaletteTypes;
+      }
+
+      isQuickPaletteType(type) {
+        return this.getQuickPaletteTypes().includes(type);
+      }
+
+      addQuickPaletteType(type, index) {
+        const list = this.getQuickPaletteTypes().slice();
+        if (!type || list.includes(type) || !this.isQuickPaletteTypeAvailable(type)) {
+          if (Number.isInteger(index) && list.includes(type)) return this.moveQuickPaletteType(type, index);
+          return false;
+        }
+        if (list.length >= QUICK_PALETTE_LIMIT) {
+          this.showToast(I18N.t('palette.quickFull').replace('{n}', String(QUICK_PALETTE_LIMIT)));
+          return false;
+        }
+        const at = Number.isInteger(index) ? Math.max(0, Math.min(list.length, index)) : list.length;
+        list.splice(at, 0, type);
+        this.setQuickPaletteTypes(list);
+        this.showToast(`${this.getPlacementLabel(type)} ${I18N.t('palette.quickAdded')}`);
+        return true;
+      }
+
+      removeQuickPaletteType(type) {
+        const list = this.getQuickPaletteTypes();
+        if (!list.includes(type)) return false;
+        this.setQuickPaletteTypes(list.filter(t => t !== type));
+        this.showToast(`${this.getPlacementLabel(type)} ${I18N.t('palette.quickRemoved')}`);
+        return true;
+      }
+
+      toggleQuickPaletteType(type) {
+        if (!this.isQuickPaletteType(type)) return this.addQuickPaletteType(type);
+        this.removeQuickPaletteType(type);
+        return false;
+      }
+
+      /** Moves an entry to the insertion slot `index` (slot = position before the drop, as shown by the drop line). */
+      moveQuickPaletteType(type, index) {
+        const list = this.getQuickPaletteTypes().slice();
+        const from = list.indexOf(type);
+        if (from < 0 || !Number.isInteger(index)) return false;
+        let to = Math.max(0, Math.min(list.length, index));
+        if (to > from) to--;
+        if (to === from) return false;
+        list.splice(from, 1);
+        list.splice(to, 0, type);
+        this.setQuickPaletteTypes(list);
+        return true;
+      }
+
+      resetQuickPalette() {
+        this.setQuickPaletteTypes(QUICK_PALETTE_DEFAULT.slice());
+        this.showToast(I18N.t('palette.quickResetDone'));
+      }
+
+      openQuickPaletteAdd() {
+        this.openMoreGatesDialog();
+        this.setQuickAddMode(true);
+      }
+
+      setQuickAddMode(on) {
+        this._quickAddMode = Boolean(on);
+        const modal = document.getElementById('more-gates-modal');
+        if (modal && modal.classList) modal.classList.toggle('quick-add-mode', this._quickAddMode);
+        const btn = document.getElementById('btn-quick-add');
+        if (btn && btn.classList) btn.classList.toggle('active', this._quickAddMode);
+      }
+
+      findLibraryItem(type) {
+        if (typeof document.querySelectorAll !== 'function') return null;
+        const items = document.querySelectorAll('#component-library-content .palette-item[data-type]');
+        for (const item of items) {
+          if (item.getAttribute('data-type') === type) return item;
+        }
+        return null;
+      }
+
+      isQuickPaletteTypeAvailable(type) {
+        if (typeof type !== 'string' || !type) return false;
+        if (type.startsWith('MODULE:')) return Boolean(this.findCustomModule(type.slice(7)));
+        const mount = document.getElementById('component-library-content');
+        const libraryReady = Boolean(mount && mount.childElementCount > 0);
+        return libraryReady ? Boolean(this.findLibraryItem(type)) : /^[A-Z][A-Z0-9_]{0,39}$/.test(type);
+      }
+
+      getQuickPaletteIconHtml(type, libraryItem) {
+        if (QUICK_PALETTE_IEC_TYPES.has(type)) {
+          const svg = getGateSvgForNorm(type, 'DIN_EN_60617');
+          if (svg) return svg;
+        }
+        const icon = libraryItem && typeof libraryItem.querySelector === 'function' ? libraryItem.querySelector('.palette-icon') : null;
+        if (icon && icon.innerHTML) return icon.innerHTML;
+        return tablerIcon(this.getPlacementIcon(type), 17);
+      }
+
+      /** Rebuilds the right quick palette from `quickPaletteTypes` (order = user order). */
+      renderQuickPalette() {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof document.createElement !== 'function') return;
+        list.innerHTML = '';
+        for (const type of this.getQuickPaletteTypes()) {
+          if (!this.isQuickPaletteTypeAvailable(type)) continue;
+          const lib = type.startsWith('MODULE:') ? null : this.findLibraryItem(type);
+          const item = document.createElement('div');
+          item.className = 'palette-item right-gate quick-item';
+          item.draggable = true;
+          item.dataset.type = type;
+          const libName = lib && typeof lib.querySelector === 'function' ? lib.querySelector('.palette-name') : null;
+          const nameKey = libName && typeof libName.getAttribute === 'function' ? libName.getAttribute('data-i18n') : null;
+          const titleKey = lib ? lib.getAttribute('data-i18n-title') : null;
+          if (titleKey) item.setAttribute('data-i18n-title', titleKey);
+          item.title = (lib && lib.getAttribute('title')) || this.getPlacementLabel(type);
+
+          const icon = document.createElement('div');
+          icon.className = 'palette-icon';
+          icon.id = `quick-icon-${type.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+          icon.innerHTML = this.getQuickPaletteIconHtml(type, lib);
+
+          const name = document.createElement('div');
+          name.className = 'palette-name';
+          if (nameKey) name.setAttribute('data-i18n', nameKey);
+          name.textContent = nameKey ? I18N.t(nameKey) : ((libName && libName.textContent) || this.getPlacementLabel(type));
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'quick-item-remove';
+          remove.setAttribute('data-i18n-title', 'palette.quickRemove');
+          remove.title = I18N.t('palette.quickRemove');
+          remove.setAttribute('aria-label', I18N.t('palette.quickRemove'));
+          remove.innerHTML = tablerIcon('close', 11);
+          remove.addEventListener('click', (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            this.removeQuickPaletteType(type);
+          });
+
+          item.appendChild(icon);
+          item.appendChild(name);
+          item.appendChild(remove);
+          this.bindPaletteItemActions(item);
+          list.appendChild(item);
+        }
+        if (typeof this.refreshPlacementUi === 'function' && this.pendingPlacement) this.refreshPlacementUi();
+      }
+
+      /** Adds a pin button to every library entry that toggles it in the quick palette. */
+      decorateLibraryQuickToggles() {
+        if (typeof document.querySelectorAll !== 'function' || typeof document.createElement !== 'function') return;
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
+          if (typeof item.querySelector === 'function' && item.querySelector('.library-quick-toggle')) return;
+          const type = item.getAttribute('data-type');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'library-quick-toggle';
+          btn.setAttribute('data-i18n-title', 'palette.quickToggle');
+          btn.title = I18N.t('palette.quickToggle');
+          btn.setAttribute('aria-label', I18N.t('palette.quickToggle'));
+          btn.innerHTML = tablerIcon('pin', 13);
+          btn.addEventListener('mousedown', (e) => { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); });
+          btn.addEventListener('click', (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            this.toggleQuickPaletteType(type);
+          });
+          item.appendChild(btn);
+        });
+        this.syncLibraryQuickToggles();
+      }
+
+      syncLibraryQuickToggles() {
+        if (typeof document.querySelectorAll !== 'function') return;
+        const set = new Set(this.getQuickPaletteTypes());
+        document.querySelectorAll('#component-library-content .palette-item[data-type]').forEach(item => {
+          const on = set.has(item.getAttribute('data-type'));
+          item.classList.toggle('is-quick', on);
+          const btn = typeof item.querySelector === 'function' ? item.querySelector('.library-quick-toggle') : null;
+          if (btn) btn.setAttribute('aria-pressed', String(on));
+        });
+      }
+
+      /** Insertion slot under the pointer in the quick list, or -1 when the pointer is outside it. */
+      getQuickPaletteDropIndex(clientX, clientY) {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof list.getBoundingClientRect !== 'function') return -1;
+        const sidebar = document.getElementById('sidebar-right');
+        if (!sidebar || (sidebar.style && sidebar.style.display === 'none')) return -1;
+        // the topmost element decides: a floating sidebar wins over the canvas, an open dialog wins over the sidebar
+        if (typeof document.elementFromPoint !== 'function' || typeof sidebar.contains !== 'function') return -1;
+        const top = document.elementFromPoint(clientX, clientY);
+        if (!top || !sidebar.contains(top)) return -1;
+        const r = list.getBoundingClientRect();
+        if (!(r.width > 0)) return -1;
+        const right = r.right !== undefined ? r.right : r.left + r.width;
+        const bottom = r.bottom !== undefined ? r.bottom : r.top + r.height;
+        if (clientX < r.left - 8 || clientX > right + 8 || clientY < r.top - 14 || clientY > bottom + 14) return -1;
+        const items = Array.from(list.querySelectorAll('.quick-item'));
+        for (let i = 0; i < items.length; i++) {
+          const ir = items[i].getBoundingClientRect();
+          if (clientY < ir.top + ir.height / 2) return i;
+        }
+        return items.length;
+      }
+
+      clearQuickPaletteDropHint() {
+        const list = document.getElementById('right-quick-list');
+        if (!list || typeof list.querySelectorAll !== 'function') return;
+        list.classList.remove('quick-drop-active');
+        list.classList.remove('quick-drop-end');
+        list.querySelectorAll('.quick-drop-before').forEach(el => el.classList.remove('quick-drop-before'));
+      }
+
+      updateQuickPaletteDropHint(clientX, clientY) {
+        const idx = this.getQuickPaletteDropIndex(clientX, clientY);
+        this.clearQuickPaletteDropHint();
+        if (idx < 0) return -1;
+        const list = document.getElementById('right-quick-list');
+        const items = Array.from(list.querySelectorAll('.quick-item'));
+        list.classList.add('quick-drop-active');
+        if (idx < items.length) items[idx].classList.add('quick-drop-before');
+        else list.classList.add('quick-drop-end');
+        return idx;
+      }
+
+      /** Handles a palette mouse-drag released over the quick list: reorder (from the list) or add (from the library). */
+      dropOnQuickPalette(drag, clientX, clientY) {
+        if (!drag || !drag.type) return false;
+        const idx = this.getQuickPaletteDropIndex(clientX, clientY);
+        this.clearQuickPaletteDropHint();
+        if (idx < 0) return false;
+        if (drag.fromQuick || this.isQuickPaletteType(drag.type)) this.moveQuickPaletteType(drag.type, idx);
+        else this.addQuickPaletteType(drag.type, idx);
+        return true;
       }
 
       armMoreGatesMode() {
@@ -4908,7 +5183,11 @@
               this.rendererRight._lastPaletteGhostKey = null;
               this.rendererRight.render();
             }
-            this.positionPaletteOverlayGhost(coords.clientX, coords.clientY);
+            if (this.updateQuickPaletteDropHint(coords.clientX, coords.clientY) >= 0) {
+              if (this._paletteGhostOverlayEl) this._paletteGhostOverlayEl.style.display = 'none';
+            } else {
+              this.positionPaletteOverlayGhost(coords.clientX, coords.clientY);
+            }
           }
         };
         if (typeof requestAnimationFrame === 'function') {
@@ -4921,7 +5200,7 @@
       bindPaletteItemDrag(item) {
         if (!item) return;
         item.addEventListener('mousedown', (e) => {
-          if (e.target && typeof e.target.closest === 'function' && e.target.closest('.palette-module-del')) return;
+          if (e.target && typeof e.target.closest === 'function' && e.target.closest(PALETTE_ITEM_CONTROLS)) return;
           const type = item.dataset && item.dataset.type;
           if (type && GATE_DELAY_TYPES[type] && typeof document !== 'undefined') {
             const sel = document.getElementById('palette-delay-type');
@@ -4939,7 +5218,8 @@
               startY: e.clientY,
               clientX: e.clientX,
               clientY: e.clientY,
-              started: false
+              started: false,
+              fromQuick: Boolean(item.classList && item.classList.contains('quick-item'))
             };
           }
         });
@@ -4950,6 +5230,7 @@
       }
 
       clearPaletteDragGhost() {
+        this.clearQuickPaletteDropHint();
         this._paletteDragType = null;
         this._paletteGhostCache = null;
         this._mousePaletteDrag = null;
@@ -5096,6 +5377,10 @@
             if (!md) return;
             this._mousePaletteDrag = null;
             if (!md.started) return;
+            if (this.dropOnQuickPalette(md, e.clientX, e.clientY)) {
+              this.clearPaletteDragGhost();
+              return;
+            }
             const target = this._getPaletteCanvasTargetAt(e.clientX, e.clientY);
             const dragType = md.type;
             this.clearPaletteDragGhost();
@@ -5135,83 +5420,96 @@
           window.addEventListener('dragend', () => this.clearPaletteDragGhost());
         }
         const items = document.querySelectorAll('.palette-item');
-        items.forEach((item) => {
-          this.bindPaletteItemDrag(item);
+        items.forEach((item) => this.bindPaletteItemActions(item));
 
-          item.addEventListener('click', () => {
-            const type = item.dataset.type;
-            if (!type) return;
-            this.armPlacement(type);
-            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
-          });
+        this.attachPaletteDrop(this.gridCanvas, () => this.getActiveTab(), () => this.renderer);
+      }
 
-          item.addEventListener('dblclick', () => {
-            const type = item.dataset.type;
-            if (!type) return;
-            this.cancelPlacement();
-            if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
-            if (type.startsWith('MODULE:')) {
-              const rect = this.gridCanvas.getBoundingClientRect();
-              const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
-              const tab = this.getActiveTab();
-              if (tab) this.pushHistory(tab);
-              if (this.placeCustomModule(this.circuit, this.renderer, type.slice(7), center.x, center.y)) {
-                this.renderer.render();
+      /** Click arms placement, double-click places at the view centre; bound once per palette entry. */
+      bindPaletteItemActions(item) {
+        if (!item || !item.dataset || item.dataset.paletteBound === '1') return;
+        item.dataset.paletteBound = '1';
+        this.bindPaletteItemDrag(item);
+        const isControl = (e) => Boolean(e && e.target && typeof e.target.closest === 'function' && e.target.closest(PALETTE_ITEM_CONTROLS));
+        item.addEventListener('click', (e) => {
+          if (isControl(e)) return;
+          const type = item.dataset.type;
+          if (!type) return;
+          const inLibrary = typeof item.closest === 'function' && Boolean(item.closest('#more-gates-modal'));
+          if (inLibrary && this._quickAddMode) {
+            this.addQuickPaletteType(type);
+            return;
+          }
+          this.armPlacement(type);
+          if (inLibrary) this.closeMoreGatesDialog();
+        });
+
+        item.addEventListener('dblclick', (e) => {
+          if (isControl(e)) return;
+          const type = item.dataset.type;
+          if (!type) return;
+          if (this._quickAddMode && typeof item.closest === 'function' && item.closest('#more-gates-modal')) return;
+          this.cancelPlacement();
+          if (typeof item.closest === 'function' && item.closest('#more-gates-modal')) this.closeMoreGatesDialog();
+          if (type.startsWith('MODULE:')) {
+            const rect = this.gridCanvas.getBoundingClientRect();
+            const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
+            const tab = this.getActiveTab();
+            if (tab) this.pushHistory(tab);
+            if (this.placeCustomModule(this.circuit, this.renderer, type.slice(7), center.x, center.y)) {
+              this.renderer.render();
+              this.refreshAll();
+            }
+            return;
+          }
+          if (type === 'PROBE') {
+            let targetWire = null;
+            if (this.renderer.selectedWireId) {
+              targetWire = this.circuit.wires.find(w => w.id === this.renderer.selectedWireId);
+            } else if (this.circuit.wires.length > 0) {
+              targetWire = this.circuit.wires[0];
+            }
+            if (targetWire) {
+              const probe = this.circuit.addProbe(targetWire.id, this.getDefaultParamsForNewComponent('PROBE'));
+              if (probe) {
+                this.selectItem(null, null, probe.id);
+                this.highlightInspector();
                 this.refreshAll();
               }
-              return;
+            } else {
+              this.showToast('📍 Erstelle zuerst eine Leitung oder ziehe den Messpunkt auf eine Leitung.');
             }
-            if (type === 'PROBE') {
-              let targetWire = null;
-              if (this.renderer.selectedWireId) {
-                targetWire = this.circuit.wires.find(w => w.id === this.renderer.selectedWireId);
-              } else if (this.circuit.wires.length > 0) {
-                targetWire = this.circuit.wires[0];
+            return;
+          }
+          if (type === 'NEGATOR') {
+            if (this.renderer.selectedCompId) {
+              const comp = this.circuit.getComponent(this.renderer.selectedCompId);
+              if (comp) {
+                comp.params.invertedOutput = !comp.params.invertedOutput;
+                this.circuit.syncImmediateWireLevels();
+                this.inspector.render(comp.id, null);
+                this.refreshAll();
+                this.showToast(`○ Ausgang von ${comp.params.label || comp.type} ${comp.params.invertedOutput ? 'negiert (○)' : 'normal'}`);
+                return;
               }
-              if (targetWire) {
-                const probe = this.circuit.addProbe(targetWire.id, this.getDefaultParamsForNewComponent('PROBE'));
-                if (probe) {
-                  this.selectItem(null, null, probe.id);
-                  this.highlightInspector();
-                  this.refreshAll();
-                }
-              } else {
-                this.showToast('📍 Erstelle zuerst eine Leitung oder ziehe den Messpunkt auf eine Leitung.');
-              }
-              return;
-            }
-            if (type === 'NEGATOR') {
-              if (this.renderer.selectedCompId) {
-                const comp = this.circuit.getComponent(this.renderer.selectedCompId);
-                if (comp) {
-                  comp.params.invertedOutput = !comp.params.invertedOutput;
-                  this.circuit.syncImmediateWireLevels();
-                  this.inspector.render(comp.id, null);
-                  this.refreshAll();
-                  this.showToast(`○ Ausgang von ${comp.params.label || comp.type} ${comp.params.invertedOutput ? 'negiert (○)' : 'normal'}`);
-                  return;
-                }
-              }
-              const rect = this.gridCanvas.getBoundingClientRect();
-              const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 20);
-              const comp = this.circuit.addComponent('NOT', centerWorld.x, centerWorld.y, this.getDefaultParamsForNewComponent('NOT'));
-              this.selectItem(comp.id, null);
-              this.highlightInspector();
-              this.refreshAll();
-              this.showToast('○ Invertierer platziert. Ziehe den Negator auf einen Pin zum Invertieren.');
-              return;
             }
             const rect = this.gridCanvas.getBoundingClientRect();
-            const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 30);
-            const customParams = this.getDefaultParamsForNewComponent(type);
-            const comp = this.circuit.addComponent(type, centerWorld.x, centerWorld.y, customParams);
+            const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 20);
+            const comp = this.circuit.addComponent('NOT', centerWorld.x, centerWorld.y, this.getDefaultParamsForNewComponent('NOT'));
             this.selectItem(comp.id, null);
             this.highlightInspector();
             this.refreshAll();
-          });
+            this.showToast('○ Invertierer platziert. Ziehe den Negator auf einen Pin zum Invertieren.');
+            return;
+          }
+          const rect = this.gridCanvas.getBoundingClientRect();
+          const centerWorld = this.renderer.screenToWorld(rect.width / 2 - 40, rect.height / 2 - 30);
+          const customParams = this.getDefaultParamsForNewComponent(type);
+          const comp = this.circuit.addComponent(type, centerWorld.x, centerWorld.y, customParams);
+          this.selectItem(comp.id, null);
+          this.highlightInspector();
+          this.refreshAll();
         });
-
-        this.attachPaletteDrop(this.gridCanvas, () => this.getActiveTab(), () => this.renderer);
       }
 
       attachPaletteDrop(canvas, getTargetTab, getRenderer) {
@@ -10521,28 +10819,23 @@
           item.appendChild(nameDiv);
           item.appendChild(delBtn);
 
-          this.bindPaletteItemDrag(item);
-          item.addEventListener('dblclick', (e) => {
-            if (e.target.closest('.palette-module-del')) return;
-            const rect = this.gridCanvas.getBoundingClientRect();
-            const center = this.renderer.screenToWorld(rect.width / 2, rect.height / 2);
-            const tab = this.getActiveTab();
-            if (tab) this.pushHistory(tab);
-            if (this.placeCustomModule(this.circuit, this.renderer, mod.id, center.x, center.y)) {
-              this.renderer.render();
-              this.refreshAll();
-            }
-          });
+          this.bindPaletteItemActions(item);
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!window.confirm(`Modul „${mod.name}“ wirklich löschen?`)) return;
             this.storeCustomModules(this.getCustomModules().filter(m => m.id !== mod.id));
+            if (this.isQuickPaletteType(`MODULE:${mod.id}`)) {
+              this.quickPaletteTypes = this.getQuickPaletteTypes().filter(t => t !== `MODULE:${mod.id}`);
+              this.saveQuickPalette();
+            }
             this.renderCustomModulePalette();
             this.showToast(`Modul „${mod.name}“ gelöscht.`);
           });
           grid.appendChild(item);
         }
         this.refreshLibraryCategoryRail();
+        this.decorateLibraryQuickToggles();
+        this.renderQuickPalette();
         if (this.paletteView === 'preview') this.renderPalettePreviews();
         if (typeof this.applyLibraryFilters === 'function') this.applyLibraryFilters();
       }
