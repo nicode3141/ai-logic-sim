@@ -46,6 +46,10 @@
           'menu.view.zoom_fit': 'Schaltung einpassen',
           'menu.view.analyzer': 'Impulsdiagramm',
           'menu.view.inspector': 'Inspector',
+          'menu.view.resetPanels': 'Panel-Layout zurücksetzen',
+          'panel.dragHint': 'Ziehen zum Verschieben · Doppelklick: andocken',
+          'panel.dockLeft': 'Links andocken',
+          'panel.dockRight': 'Rechts andocken',
           'menu.view.bridges': 'Leitungsbrücken',
           'menu.view.diagonal': 'Schräge Leitungen',
           'menu.view.theme': 'Theme',
@@ -216,6 +220,10 @@
           'menu.view.zoom_fit': 'Zoom to Fit',
           'menu.view.analyzer': 'Timing Diagram',
           'menu.view.inspector': 'Inspector',
+          'menu.view.resetPanels': 'Reset panel layout',
+          'panel.dragHint': 'Drag to move · double-click: dock',
+          'panel.dockLeft': 'Dock left',
+          'panel.dockRight': 'Dock right',
           'menu.view.bridges': 'Wire Bridges',
           'menu.view.diagonal': 'Diagonal Wires',
           'menu.view.theme': 'Theme',
@@ -601,7 +609,7 @@
       // --- messages ---
       '↶ Rückgängig ausgeführt': '↶ Undone', '↷ Wiederholen ausgeführt': '↷ Redone', 'Wähle mindestens zwei Bauteile aus.': 'Select at least two parts.',
       'Split-Screen aktiv': 'Split screen on',
-      'Einzelansicht aktiv': 'Single view on', '📸 Als PNG exportiert': '📸 Exported as PNG', 'Anordnen geht nur im Edit-Modus (Tab).': 'Aligning only works in edit mode (Tab).',
+      'Panel-Layout zurückgesetzt': 'Panel layout reset', 'Einzelansicht aktiv': 'Single view on', '📸 Als PNG exportiert': '📸 Exported as PNG', 'Anordnen geht nur im Edit-Modus (Tab).': 'Aligning only works in edit mode (Tab).',
       'Die Arbeitsfläche ist leer – es gibt nichts anzuordnen.': 'The canvas is empty – nothing to align.', 'Es gibt noch keine Leitungen.': 'There are no wires yet.',
       'Keine Bauteile zum Anordnen vorhanden.': 'No parts to align.', 'Die Datei ist zu groß (maximal 5 MB erlaubt).': 'The file is too large (5 MB max).',
       '📍 Erstelle zuerst eine Leitung oder ziehe den Messpunkt auf eine Leitung.': '📍 Draw a wire first or drop the probe on a wire.',
@@ -977,6 +985,8 @@
     ];
 
     const GRID_SIZE = 20;
+    const PANEL_DOCK_SIDES = ['left', 'right', 'float'];
+    const PANEL_DOCK_ZONE_PX = 110;
 
     const SYMBOL_STANDARDS = {
       DIN_40700: 'DIN 40700 (Deutsch)',
@@ -1198,6 +1208,7 @@
 
     const TABLER_ICONS = {
       pointer: '<path d="M4 3l7 17l2.5 -7.5l7.5 -2.5z" />',
+      grip: '<circle cx="9" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="19" r="1" />',
       hand: '<path d="M8 13v-7a1.5 1.5 0 0 1 3 0v5" /><path d="M11 11v-5a1.5 1.5 0 0 1 3 0v5" /><path d="M14 11v-3a1.5 1.5 0 0 1 3 0v7" /><path d="M8 12v-2a1.5 1.5 0 0 0 -3 0v7c0 3 2 5 5 5h3c3 0 5-2 5-5v-4a1.5 1.5 0 0 0 -3 0" />',
       wire: '<path d="M3 18h5l3-12h4l3 12h3" /><circle cx="3" cy="18" r="2" /><circle cx="21" cy="18" r="2" />',
       place: '<rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" rx="1" /><path d="M12 1v3M12 20v3M1 12h3M20 12h3" />',

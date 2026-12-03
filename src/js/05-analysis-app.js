@@ -1759,6 +1759,7 @@
         this.initContextMenuEvents();
         this.initCoordsEditor();
         this.initInspectorResizerEvents();
+        this.initPanelDocking();
         this.initModalEvents();
         this.initSettingsModalEvents();
         this.initShortcutSettingsEvents();
@@ -1788,11 +1789,8 @@
         this.updateUndoRedoUI();
         this.updateAlignMenuState();
 
-        // Ensure Properties (Eigenschaften) and Logic Analyzer (Impulsdiagramm) start expanded by default
-        const initInsp = document.getElementById('inspector');
-        const initInspExpand = document.getElementById('btn-inspector-expand');
-        if (initInsp && initInsp.classList) initInsp.classList.remove('collapsed');
-        if (initInspExpand && initInspExpand.style) initInspExpand.style.display = 'none';
+        // Properties (Eigenschaften) start expanded by default unless the user collapsed them before
+        this.setInspectorCollapsed(Boolean(this.panelLayout && this.panelLayout.inspector && this.panelLayout.inspector.collapsed), { persist: false, silent: true });
         const initAnalyzer = document.getElementById('analyzer-panel');
         if (initAnalyzer && initAnalyzer.style && initAnalyzer.style.display === 'none') {
           initAnalyzer.style.display = 'flex';
@@ -3996,9 +3994,8 @@
         const btnExpand = document.getElementById('btn-inspector-expand');
         if (inspector) {
           if (inspector.classList.contains('collapsed')) {
-            inspector.classList.remove('collapsed');
-            if (btnExpand) btnExpand.style.display = 'none';
-            this.renderer.resize();
+            if (btnExpand && btnExpand.style) btnExpand.style.display = 'block';
+            return;
           }
           inspector.classList.remove('highlight-pulse');
           void inspector.offsetWidth; // force DOM reflow to restart animation
@@ -8121,12 +8118,14 @@
         let isResizing = false;
         let startX = 0;
         let startW = 265;
+        let resizeDir = 1;
 
         resizer.addEventListener('mousedown', (e) => {
           if (inspector.classList.contains('collapsed')) return;
           isResizing = true;
           startX = e.clientX;
           startW = inspector.getBoundingClientRect().width;
+          resizeDir = inspector.classList.contains('dock-right') ? -1 : 1;
           resizer.classList.add('resizing');
           document.body.style.cursor = 'ew-resize';
           document.body.style.userSelect = 'none';
@@ -8135,7 +8134,7 @@
 
         window.addEventListener('mousemove', (e) => {
           if (!isResizing) return;
-          const dx = e.clientX - startX;
+          const dx = (e.clientX - startX) * resizeDir;
           const maxW = Math.max(200, window.innerWidth * 0.55);
           const newW = Math.max(140, Math.min(maxW, startW + dx));
           inspector.style.width = `${Math.round(newW)}px`;
@@ -8154,23 +8153,265 @@
         });
 
         if (btnToggle) {
-          btnToggle.addEventListener('click', () => {
-            inspector.classList.add('collapsed');
-            if (btnExpand) btnExpand.style.display = 'block';
-            this.renderer.resize();
-            this.updateScenarioGuide();
-          });
+          btnToggle.addEventListener('click', () => this.setInspectorCollapsed(true));
         }
 
         if (btnExpand) {
-          btnExpand.addEventListener('click', () => {
-            inspector.classList.remove('collapsed');
-            btnExpand.style.display = 'none';
-            this.renderer.resize();
-            if (!this.renderer.selectedCompId && !this.renderer.selectedWireId) this.inspector.render(null, null);
-            this.updateScenarioGuide();
-          });
+          btnExpand.addEventListener('click', () => this.setInspectorCollapsed(false));
         }
+      }
+
+      getDefaultPanelLayout() {
+        return {
+          inspector: { dock: 'left', x: 24, y: 24, collapsed: false },
+          palette: { dock: 'right', x: 24, y: 24 }
+        };
+      }
+
+      loadPanelLayout() {
+        const layout = this.getDefaultPanelLayout();
+        try {
+          const raw = localStorage.getItem('logicsim_panel_layout');
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (parsed && typeof parsed === 'object') {
+            for (const key of Object.keys(layout)) {
+              const src = parsed[key];
+              if (!src || typeof src !== 'object') continue;
+              if (PANEL_DOCK_SIDES.includes(src.dock)) layout[key].dock = src.dock;
+              if (Number.isFinite(src.x)) layout[key].x = Math.round(src.x);
+              if (Number.isFinite(src.y)) layout[key].y = Math.round(src.y);
+              if (key === 'inspector' && typeof src.collapsed === 'boolean') layout[key].collapsed = src.collapsed;
+            }
+          }
+        } catch (e) {
+          // Malformed or unavailable storage: keep the default layout
+        }
+        return layout;
+      }
+
+      savePanelLayout() {
+        try {
+          localStorage.setItem('logicsim_panel_layout', JSON.stringify(this.panelLayout));
+        } catch (e) {
+          // Storage may be full or disabled
+        }
+      }
+
+      getDockPanelElement(key) {
+        return document.getElementById(key === 'palette' ? 'sidebar-right' : 'inspector');
+      }
+
+      clampFloatingPanel(key) {
+        const st = this.panelLayout && this.panelLayout[key];
+        const el = this.getDockPanelElement(key);
+        const area = document.getElementById('main-area');
+        if (!st || !el || !area || typeof area.getBoundingClientRect !== 'function') return;
+        const a = area.getBoundingClientRect();
+        const r = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : { width: 0 };
+        const areaW = Number(a.width) || 0;
+        const areaH = Number(a.height) || 0;
+        const panelW = Math.min(Number(r.width) || 0, areaW);
+        st.x = Math.max(0, Math.min(Math.max(0, areaW - panelW), Number.isFinite(st.x) ? st.x : 0));
+        st.y = Math.max(0, Math.min(Math.max(0, areaH - 40), Number.isFinite(st.y) ? st.y : 0));
+      }
+
+      positionFloatingPanel(key) {
+        const el = this.getDockPanelElement(key);
+        const st = this.panelLayout && this.panelLayout[key];
+        if (!el || !el.style || !st) return;
+        if (st.dock === 'float') {
+          this.clampFloatingPanel(key);
+          el.style.left = `${st.x}px`;
+          el.style.top = `${st.y}px`;
+          const area = document.getElementById('main-area');
+          const areaH = area && typeof area.getBoundingClientRect === 'function' ? (Number(area.getBoundingClientRect().height) || 0) : 0;
+          el.style.maxHeight = areaH > 0 ? `${Math.max(120, Math.round(areaH - st.y - 8))}px` : '';
+        } else {
+          el.style.left = '';
+          el.style.top = '';
+          el.style.maxHeight = '';
+        }
+      }
+
+      applyPanelLayout() {
+        if (!this.panelLayout) this.panelLayout = this.getDefaultPanelLayout();
+        for (const key of Object.keys(this.panelLayout)) {
+          const el = this.getDockPanelElement(key);
+          const st = this.panelLayout[key];
+          if (!el || !el.classList || !st) continue;
+          for (const side of PANEL_DOCK_SIDES) el.classList.remove(`dock-${side}`);
+          el.classList.add(`dock-${st.dock}`);
+          if (el.dataset) el.dataset.dock = st.dock;
+          this.positionFloatingPanel(key);
+        }
+        this.setInspectorCollapsed(Boolean(this.panelLayout.inspector.collapsed), { persist: false, silent: true });
+        this.refreshCanvasAfterPanelChange();
+      }
+
+      refreshCanvasAfterPanelChange() {
+        if (this.renderer && typeof this.renderer.resize === 'function') this.renderer.resize();
+        if (this.splitScreenMode && this.rendererRight && typeof this.rendererRight.resize === 'function') this.rendererRight.resize();
+      }
+
+      setPanelDock(key, dock, pos) {
+        if (!this.panelLayout || !this.panelLayout[key] || !PANEL_DOCK_SIDES.includes(dock)) return false;
+        const st = this.panelLayout[key];
+        if (st.dock !== 'float') this.panelLastDock[key] = st.dock;
+        st.dock = dock;
+        if (pos && Number.isFinite(pos.x)) st.x = Math.round(pos.x);
+        if (pos && Number.isFinite(pos.y)) st.y = Math.round(pos.y);
+        this.applyPanelLayout();
+        this.savePanelLayout();
+        return true;
+      }
+
+      setInspectorCollapsed(collapsed, options = {}) {
+        const { persist = true, silent = false } = options;
+        const inspector = document.getElementById('inspector');
+        const btnExpand = document.getElementById('btn-inspector-expand');
+        if (!inspector || !inspector.classList) return;
+        const on = Boolean(collapsed);
+        inspector.classList.toggle('collapsed', on);
+        if (this.panelLayout && this.panelLayout.inspector) this.panelLayout.inspector.collapsed = on;
+        if (btnExpand && btnExpand.style) {
+          const dockedRight = Boolean(this.panelLayout && this.panelLayout.inspector && this.panelLayout.inspector.dock === 'right');
+          btnExpand.style.display = on ? 'block' : 'none';
+          btnExpand.style.left = dockedRight ? 'auto' : '12px';
+          btnExpand.style.right = dockedRight ? '12px' : 'auto';
+        }
+        if (persist) this.savePanelLayout();
+        if (silent) return;
+        this.refreshCanvasAfterPanelChange();
+        if (!on && this.inspector && this.renderer && !this.renderer.selectedCompId && !this.renderer.selectedWireId) {
+          this.inspector.render(null, null);
+        }
+        if (typeof this.updateScenarioGuide === 'function') this.updateScenarioGuide();
+      }
+
+      resetPanelLayout() {
+        this.panelLayout = this.getDefaultPanelLayout();
+        this.panelLastDock = { inspector: 'left', palette: 'right' };
+        this.applyPanelLayout();
+        this.savePanelLayout();
+        if (typeof this.showToast === 'function') this.showToast(I18N.phrase('Panel-Layout zurückgesetzt'));
+      }
+
+      getDockZoneAt(clientX) {
+        const area = document.getElementById('main-area');
+        if (!area || typeof area.getBoundingClientRect !== 'function') return null;
+        const a = area.getBoundingClientRect();
+        const rail = document.getElementById('tool-rail');
+        const railW = rail && typeof rail.getBoundingClientRect === 'function' ? (Number(rail.getBoundingClientRect().width) || 0) : 0;
+        const left = Number(a.left) || 0;
+        const right = left + (Number(a.width) || 0);
+        if (clientX <= left + railW + PANEL_DOCK_ZONE_PX) return 'left';
+        if (clientX >= right - PANEL_DOCK_ZONE_PX) return 'right';
+        return null;
+      }
+
+      initPanelDocking() {
+        this.panelLayout = this.loadPanelLayout();
+        this.panelLastDock = {
+          inspector: this.panelLayout.inspector.dock === 'float' ? 'left' : this.panelLayout.inspector.dock,
+          palette: this.panelLayout.palette.dock === 'float' ? 'right' : this.panelLayout.palette.dock
+        };
+        this.applyPanelLayout();
+
+        const area = document.getElementById('main-area');
+        const overlay = document.getElementById('dock-overlay');
+        const zones = overlay && typeof overlay.querySelectorAll === 'function' ? Array.from(overlay.querySelectorAll('[data-dock-zone]')) : [];
+        const isControl = (target) => Boolean(target && typeof target.closest === 'function' && target.closest('button, input, select, textarea, kbd'));
+        let drag = null;
+
+        const highlightZone = (zone) => {
+          zones.forEach(z => z.classList.toggle('active', Boolean(zone) && Boolean(z.dataset) && z.dataset.dockZone === zone));
+        };
+
+        const endDrag = () => {
+          document.body.classList.remove('panel-dragging');
+          if (overlay && overlay.classList) overlay.classList.remove('visible');
+          highlightZone(null);
+          if (drag && drag.el && drag.el.classList) drag.el.classList.remove('dragging');
+          drag = null;
+        };
+
+        document.querySelectorAll('.dock-handle[data-dock-panel]').forEach(handle => {
+          const key = handle.dataset ? handle.dataset.dockPanel : null;
+          if (!key || !this.panelLayout[key]) return;
+          handle.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || isControl(e.target)) return;
+            const el = this.getDockPanelElement(key);
+            if (!el) return;
+            drag = { key, el, startX: e.clientX, startY: e.clientY, active: false, offsetX: 0, offsetY: 0 };
+            e.preventDefault();
+          });
+          handle.addEventListener('dblclick', (e) => {
+            if (isControl(e.target)) return;
+            const st = this.panelLayout[key];
+            if (st.dock === 'float') {
+              this.setPanelDock(key, this.panelLastDock[key] || (key === 'palette' ? 'right' : 'left'));
+            } else {
+              this.setPanelDock(key, 'float', { x: 80, y: 40 });
+            }
+          });
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!drag || !area) return;
+          const st = this.panelLayout[drag.key];
+          const a = area.getBoundingClientRect();
+          if (!drag.active) {
+            if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5) return;
+            drag.active = true;
+            const r = drag.el.getBoundingClientRect();
+            drag.offsetX = drag.startX - r.left;
+            drag.offsetY = drag.startY - r.top;
+            if (st.dock !== 'float') {
+              this.panelLastDock[drag.key] = st.dock;
+              drag.offsetX = Math.min(drag.offsetX, 48);
+              drag.offsetY = Math.min(drag.offsetY, 16);
+              st.dock = 'float';
+              st.x = e.clientX - a.left - drag.offsetX;
+              st.y = e.clientY - a.top - drag.offsetY;
+              this.applyPanelLayout();
+            }
+            drag.el.classList.add('dragging');
+            document.body.classList.add('panel-dragging');
+            if (overlay && overlay.classList) overlay.classList.add('visible');
+          }
+          st.x = e.clientX - a.left - drag.offsetX;
+          st.y = e.clientY - a.top - drag.offsetY;
+          this.positionFloatingPanel(drag.key);
+          highlightZone(this.getDockZoneAt(e.clientX));
+        });
+
+        window.addEventListener('mouseup', (e) => {
+          if (!drag) return;
+          const { key, active } = drag;
+          endDrag();
+          if (!active) return;
+          const zone = this.getDockZoneAt(e.clientX);
+          if (zone) {
+            this.setPanelDock(key, zone);
+          } else {
+            this.applyPanelLayout();
+            this.savePanelLayout();
+          }
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (drag && drag.active && e.key === 'Escape') {
+            const key = drag.key;
+            endDrag();
+            this.setPanelDock(key, this.panelLastDock[key] || 'left');
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          for (const key of Object.keys(this.panelLayout)) {
+            if (this.panelLayout[key].dock === 'float') this.positionFloatingPanel(key);
+          }
+        });
       }
 
 
@@ -11053,15 +11294,11 @@
         document.getElementById('menu-item-toggle-inspector')?.addEventListener('click', () => {
           closeAllMenus();
           const p = document.getElementById('inspector');
-          const btnExpand = document.getElementById('btn-inspector-expand');
-          if (p) {
-            const collapse = !p.classList.contains('collapsed');
-            p.classList.toggle('collapsed', collapse);
-            if (btnExpand) btnExpand.style.display = collapse ? 'block' : 'none';
-            this.renderer.resize();
-            if (!collapse && !this.renderer.selectedCompId && !this.renderer.selectedWireId) this.inspector.render(null, null);
-            this.updateScenarioGuide();
-          }
+          if (p) this.setInspectorCollapsed(!p.classList.contains('collapsed'));
+        });
+        document.getElementById('menu-item-reset-panels')?.addEventListener('click', () => {
+          closeAllMenus();
+          this.resetPanelLayout();
         });
         document.getElementById('menu-item-toggle-bridges')?.addEventListener('click', () => {
           closeAllMenus();

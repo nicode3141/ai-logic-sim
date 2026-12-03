@@ -4673,3 +4673,60 @@
 
 /* Component cursor pointer (issue #4) */
 .palette-item, .gate-btn, [data-type] { cursor: pointer; }
+
+    /* Dockable panels (Properties + Component palette): dock left/right or float */
+    #canvas-container { order: 5; }
+    #inspector.dock-left { order: 1; }
+    #sidebar-right.dock-left { order: 2; border-left: none; border-right: 1px solid var(--border-dim); }
+    #inspector.dock-right { order: 8; border-right: none; border-left: 1px solid var(--border-dim); }
+    #sidebar-right.dock-right { order: 9; }
+    #inspector.dock-right #inspector-resizer { right: auto; left: -3px; }
+    #inspector.dock-right.collapsed { border-left: none; }
+    #inspector.dock-right #btn-inspector-toggle svg { transform: scaleX(-1); }
+
+    .dock-float {
+      position: absolute !important;
+      z-index: 45 !important;
+      order: 20;
+      border: 1px solid var(--border-bright) !important;
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.16);
+      max-height: calc(100% - 16px);
+    }
+    #inspector.dock-float { height: min(560px, calc(100% - 16px)); }
+    #inspector.dock-float.collapsed { display: none; }
+    #sidebar-right.dock-float { height: auto; }
+    .dock-float.dragging { opacity: 0.92; }
+
+    .dock-handle { cursor: grab; user-select: none; }
+    .dock-handle button, .dock-handle kbd { cursor: pointer; }
+    body.panel-dragging, body.panel-dragging * { cursor: grabbing !important; user-select: none !important; }
+    .dock-title { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+    .dock-grip { color: var(--text-dim); opacity: 0.65; transition: opacity 0.12s ease, color 0.12s ease; }
+    .dock-handle:hover .dock-grip { opacity: 1; color: var(--text-muted); }
+
+    .dock-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 44; display: none; }
+    .dock-overlay.visible { display: block; }
+    .dock-zone {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      width: 96px;
+      box-sizing: border-box;
+      border: 2px dashed var(--accent-blue);
+      border-radius: 8px;
+      background: var(--accent-blue-dim);
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      writing-mode: vertical-rl;
+      opacity: 0.45;
+      transition: opacity 0.12s ease, border-style 0.12s ease;
+    }
+    .dock-zone-left { left: calc(var(--rail-width) + 8px); }
+    .dock-zone-right { right: 8px; }
+    .dock-zone.active { opacity: 1; border-style: solid; }
