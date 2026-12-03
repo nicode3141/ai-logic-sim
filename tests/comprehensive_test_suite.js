@@ -6290,6 +6290,36 @@ runTest('WISH-103', 'Quick palette: add, remove and reorder components; order pe
   }
 });
 
+runTest('WISH-101', 'Delay menu in the component-library footer opens upward when there is no room below', () => {
+  const app = new LogicSimApp();
+  const trigger = document.getElementById('palette-delay-trigger');
+  const menu = document.getElementById('palette-delay-menu');
+  const prev = { h: window.innerHeight, rect: trigger.getBoundingClientRect, sh: menu.scrollHeight };
+  try {
+    window.innerHeight = 600;
+    menu.scrollHeight = 400;
+    trigger.getBoundingClientRect = () => ({ top: 520, bottom: 544, left: 30, right: 360, width: 330, height: 24 });
+    app.placePaletteDelayMenu(trigger, menu);
+    assertEqual(menu.classList.contains('open-up'), true, 'flips upward at the bottom of the viewport');
+    assertEqual(menu.style.maxHeight, '260px', 'keeps its preferred height when there is room above');
+
+    trigger.getBoundingClientRect = () => ({ top: 100, bottom: 124, left: 30, right: 360, width: 330, height: 24 });
+    app.placePaletteDelayMenu(trigger, menu);
+    assertEqual(menu.classList.contains('open-up'), false, 'opens downward when there is room below');
+
+    window.innerHeight = 300;
+    trigger.getBoundingClientRect = () => ({ top: 150, bottom: 174, left: 30, right: 360, width: 330, height: 24 });
+    app.placePaletteDelayMenu(trigger, menu);
+    assertEqual(menu.style.maxHeight, '142px', 'height capped to the free space');
+  } finally {
+    window.innerHeight = prev.h;
+    trigger.getBoundingClientRect = prev.rect;
+    menu.scrollHeight = prev.sh;
+  }
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual(/\.palette-delay-menu\.open-up\s*\{[^}]*bottom:\s*calc\(100% \+ 2px\)/.test(html), true, 'open-up rule anchors the menu above the trigger');
+});
+
 console.log('\n================================================================');
 console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================\n');

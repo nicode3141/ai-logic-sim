@@ -920,3 +920,18 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > füge beim modul panel hinzu das man eigenstöndig gatter hinzüfugen und verschieben kann
+
+---
+
+## 2026-12-03 — Delay menu in the component library stays on screen
+
+- **Author:** nicode
+- **Branch:** `fix/library-delay-menu`
+- **Related:** WISH-101
+- **Prompt:**
+
+> [Screenshot: Bauteilbibliothek, Verzögerungsmenü ragt unten aus dem Fenster] in der bauteil bibliothek ist das verzögerungsmenu nicht mehr richtig auf dem bildscirm
+
+> Commit the working tree changes with a sensible message.
+
+> Yes, fix only

@@ -4140,6 +4140,25 @@
         this.refreshLibraryCategoryRail();
       }
 
+      /**
+       * Opens the delay menu below its trigger, or above it when the viewport has more room there
+       * (e.g. in the component-library footer), and caps its height to the free space.
+       */
+      placePaletteDelayMenu(trigger, menu) {
+        if (!trigger || !menu || !menu.style || typeof trigger.getBoundingClientRect !== 'function') return;
+        const rect = trigger.getBoundingClientRect();
+        const viewH = (typeof window !== 'undefined' && window.innerHeight)
+          || (typeof document !== 'undefined' && document.documentElement && document.documentElement.clientHeight) || 0;
+        if (!viewH || !rect) return;
+        const margin = 8;
+        const below = viewH - rect.bottom - margin;
+        const above = rect.top - margin;
+        const preferred = 260;
+        const up = below < Math.min(preferred, menu.scrollHeight || preferred) && above > below;
+        if (menu.classList) menu.classList.toggle('open-up', up);
+        menu.style.maxHeight = `${Math.max(80, Math.min(preferred, up ? above : below))}px`;
+      }
+
       refreshLibraryCategoryRail() {
         const rail = document.getElementById('library-category-rail');
         if (!rail || typeof document.createElement !== 'function') return;
@@ -12246,6 +12265,7 @@
             if (typeof e.stopPropagation === 'function') e.stopPropagation();
             const isOpen = paletteDelayMenu.style.display !== 'none';
             paletteDelayMenu.style.display = isOpen ? 'none' : 'block';
+            if (!isOpen) this.placePaletteDelayMenu(paletteDelayTrigger, paletteDelayMenu);
             if (typeof paletteDelayTrigger.setAttribute === 'function') {
               paletteDelayTrigger.setAttribute('aria-expanded', String(!isOpen));
             }

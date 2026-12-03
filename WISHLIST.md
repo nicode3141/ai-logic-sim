@@ -137,6 +137,7 @@ feat/*, fix/*, chore/*, docs/* ──► PR / merge ──► dev ──► PR /
 | **WISH-102** | Impulsdiagramm-Kopfzeile ohne Zeilenumbrüche | `fix/analyzer-header-wrap` | 🟢 **Completed** | „60 Hz (17 ms)“ und „Zeitrahmen: … (N Ticks)“ brechen nicht mehr um; die Hz-Anzeige hat eine feste Breite, die Zeitrahmen-Anzeige kürzt bei Platzmangel mit „…“ und zeigt den vollen Text als Tooltip. |
 | **WISH-101** | Fremde Leitungen nie übereinander | `fix/wire-foreign-overlap` | 🟢 **Completed** | Leitungen verschiedener Netze dürfen weder kollinear übereinander liegen noch sich in Eck-/Endpunkten berühren. Router verlegt Pins auf halber Rasterhöhe (Gatter-Ausgänge), Überlappungen nach Zeichnen/Verschieben werden auch im manuellen Modus aufgelöst; handgeformte Leitungen bleiben unverändert. |
 | **WISH-103** | Anschluss-Markierung wählbar | `feat/pin-marker-style` | 🟢 **Completed** | In den Einstellungen lässt sich wählen, ob Gatter-Ein-/Ausgänge als Quadrat, Punkt oder gar nicht dargestellt werden; ausgeblendete Anschlüsse werden beim Überfahren sichtbar. Wird gespeichert. |
+| **WISH-101** | Verzögerungsmenü der Bauteilbibliothek bleibt im Bild | `fix/library-delay-menu` | 🟢 **Completed** | Das Verzögerungs-Auswahlmenü in der Fußzeile der Bauteilbibliothek klappt nach oben auf, wenn unter ihm zu wenig Platz ist, und begrenzt seine Höhe auf den freien Platz im Fenster (`placePaletteDelayMenu`, `.palette-delay-menu.open-up`). |
 
 ---
 
