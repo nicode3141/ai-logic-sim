@@ -792,3 +792,14 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > die icons sind auch leicht offcentered (Edit/Simulation mode toggle)
+
+---
+
+## 2026-12-03 — Dockable panels & sticky inspector collapse
+
+- **Author:** nicode
+- **Branch:** `feat/dockable-panels`
+- **Related:** WISH-094
+- **Prompt:**
+
+> kannst du machen das das panel mit den bauteilen und den eigenschatft panel wie bei photoshop oder andren professionelen softwares verschiebbar ist und wenn ich eigeschaften ausklappe es nicht automatisch sich wieder öffnent
