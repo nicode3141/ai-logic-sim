@@ -1,5 +1,8 @@
 # AI Logic Simulator (WebApp)
 
+**Github:** https://github.com/nicode3141/ai-logic-sim
+**Simulator:** https://nicode3141.github.io/ai-logic-sim/
+
 ## Projektbeschreibung
 
 Der **AI Logic Simulator** ist eine browserbasierte WebApp zur Simulation digitaler Logikschaltungen. Die Anwendung ermöglicht das Erstellen, Verbinden und Simulieren von Logikbausteinen direkt im Browser – ohne Installation, Build-Schritt oder externe Abhängigkeiten.
