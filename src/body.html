@@ -1,0 +1,1314 @@
+  <div id="app">
+    <nav id="app-menubar" class="app-menubar">
+      <div class="menubar-brand">
+        <div class="brand-icon">&amp;</div>
+        <span>LogicSim Pro</span>
+      </div>
+
+      <div class="menubar-menus">
+        <div class="menubar-item" data-menu="file">
+          <button class="menubar-btn" id="mbtn-file" data-i18n="menu.file">Datei</button>
+          <div class="menubar-dropdown" id="mdropdown-file" style="display: none;">
+            <button class="app-menu-item" id="menu-item-new">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-i18n="menu.file.new">Neu (Leeren)</span>
+              <span class="menu-shortcut">Strg+N</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-open">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span data-i18n="menu.file.open">Öffnen... (JSON Import)</span>
+              <span class="menu-shortcut">Strg+O</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-save">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span data-i18n="menu.file.save">Speichern... (JSON Export)</span>
+              <span class="menu-shortcut">Strg+S</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-export-png">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span data-i18n="menu.file.export_png">Bild exportieren (PNG)</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-export-pdf">
+              <span data-tabler-icon="print" data-tabler-size="14" style="display:inline-flex;width:14px;"></span>
+              <span data-i18n="menu.file.export_pdf">Als PDF exportieren</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-clear">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent-red);"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span style="color: var(--accent-red);">Arbeitsfläche leeren</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menubar-item" data-menu="edit">
+          <button class="menubar-btn" id="mbtn-edit" data-i18n="menu.edit">Bearbeiten</button>
+          <div class="menubar-dropdown" id="mdropdown-edit" style="display: none;">
+            <button class="app-menu-item" id="menu-item-undo">
+              <span style="font-size:14px; width:14px;">↶</span>
+              <span data-i18n="menu.edit.undo">Rückgängig</span>
+              <span class="menu-shortcut">Strg+Z</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-redo">
+              <span style="font-size:14px; width:14px;">↷</span>
+              <span data-i18n="menu.edit.redo">Wiederholen</span>
+              <span class="menu-shortcut">Strg+Y</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-select-all">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/></svg>
+              <span data-i18n="menu.edit.select_all">Alles auswählen</span>
+              <span class="menu-shortcut">Strg+A</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-copy">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-i18n="menu.edit.copy">Kopieren</span>
+              <span class="menu-shortcut">Strg+C</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-paste">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+              <span data-i18n="menu.edit.paste">Einfügen</span>
+              <span class="menu-shortcut">Strg+V</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-duplicate">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span data-i18n="menu.edit.duplicate">Duplizieren</span>
+              <span class="menu-shortcut">Strg+D</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-delete">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span data-i18n="menu.edit.delete">Löschen</span>
+              <span class="menu-shortcut">Entf</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-layout">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6z"/><path d="M5 14l.8 2 2 .8-2 .8L5 19.6l-.8-2-2-.8 2-.8z"/><path d="M18.5 14.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg>
+              <span data-i18n="menu.edit.layout">Auto-Anordnen</span>
+              <span class="menu-shortcut">A</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-reroute">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h5v12h5"/></svg>
+              <span data-i18n="menu.edit.reroute">Leitungen neu verlegen</span>
+              <span class="menu-shortcut">L</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menubar-item" data-menu="view">
+          <button class="menubar-btn" id="mbtn-view" data-i18n="menu.view">Ansicht</button>
+          <div class="menubar-dropdown" id="mdropdown-view" style="display: none;">
+            <button class="app-menu-item" id="menu-item-single-view">
+              <span class="norm-check" id="check-view-single">✓</span>
+              <span data-i18n="menu.view.single">Einzelansicht (Standard)</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-split-screen">
+              <span class="norm-check" id="check-view-split">&nbsp;</span>
+              <span data-i18n="menu.view.split">Split-Screen (Nebeneinander)</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-zoom-in">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              <span data-i18n="menu.view.zoom_in">Hineinzoomen</span>
+              <span class="menu-shortcut">+</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-zoom-out">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              <span data-i18n="menu.view.zoom_out">Herauszoomen</span>
+              <span class="menu-shortcut">-</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-zoom-reset">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span data-i18n="menu.view.zoom_reset">Ansicht zentrieren (100%)</span>
+              <span class="menu-shortcut">0</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-zoom-fit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              <span data-i18n="menu.view.zoom_fit">Ganze Schaltung einpassen</span>
+              <span class="menu-shortcut">F</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-toggle-analyzer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span data-i18n="menu.view.analyzer">Impulsdiagramm</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-toggle-inspector">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              <span data-i18n="menu.view.inspector">Inspector</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-reset-panels">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              <span data-i18n="menu.view.resetPanels">Panel-Layout zurücksetzen</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-toggle-bridges">
+              <span class="norm-check" id="check-view-bridges">✓</span>
+              <span data-i18n="menu.view.bridges">Leitungsbrücken bei Kreuzungen</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-toggle-diagonal">
+              <span class="norm-check" id="check-view-diagonal">✓</span>
+              <span data-i18n="menu.view.diagonal">Schräge Leitungen erlauben</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <div class="menu-section-header" style="padding: 4px 10px 2px 10px; font-size: 10px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="menu.view.language">Sprache / Language</div>
+            <button class="app-menu-item" id="menu-lang-de" data-lang-btn="de">
+              <span class="norm-check" id="check-lang-de">✓</span>
+              <span>Deutsch (DE)</span>
+            </button>
+            <button class="app-menu-item" id="menu-lang-en" data-lang-btn="en">
+              <span class="norm-check" id="check-lang-en">&nbsp;</span>
+              <span>English (EN)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menubar-item" data-menu="analysis">
+          <button class="menubar-btn" id="mbtn-analysis" data-i18n="menu.analysis">Analyse</button>
+          <div class="menubar-dropdown" id="mdropdown-analysis" style="display: none;">
+            <button class="app-menu-item" id="menu-item-truth-table">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              <span data-i18n="menu.analysis.truth_table">Wahrheitstabelle...</span>
+              <span class="menu-shortcut">Strg+T</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-bool-synth">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4l7-16h5"/><path d="M9 12h6"/><circle cx="19" cy="18" r="2"/></svg>
+              <span data-i18n="menu.analysis.bool_synth">Boolesche Schaltalgebra &amp; Synthese...</span>
+              <span class="menu-shortcut">Strg+B</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <button class="app-menu-item" id="menu-item-optimize-plan">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span data-i18n="menu.analysis.optimize_plan">Schaltplan optimieren</span>
+            </button>
+          </div>
+        </div>
+
+
+
+        <div class="menubar-item" data-menu="demos">
+          <button class="menubar-btn" id="mbtn-demos" data-i18n="menu.demos">Szenarien</button>
+          <div class="menubar-dropdown" id="mdropdown-demos" style="display: none; min-width: 300px;">
+            <button class="app-menu-item" id="menu-item-gallery">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span data-i18n="menu.demos.gallery">Szenario-Galerie öffnen…</span>
+              <span class="menu-shortcut">G</span>
+            </button>
+            <div class="app-menu-divider"></div>
+            <div class="app-menu-header">Direkt zu einer Stufe</div>
+            <div id="menu-scenario-levels"></div>
+          </div>
+        </div>
+
+        <div class="menubar-item" data-menu="help">
+          <button class="menubar-btn" id="mbtn-help" data-i18n="menu.help">Hilfe</button>
+          <div class="menubar-dropdown" id="mdropdown-help" style="display: none; min-width: 260px;">
+            <button class="app-menu-item" id="menu-item-help">
+              <span style="font-size:13px; width:14px; text-align:center; font-weight:700;">?</span>
+              <span data-i18n="menu.help.shortcuts">Tastenkürzel &amp; Bedienung…</span>
+              <span class="menu-shortcut">?</span>
+            </button>
+            <button class="app-menu-item" id="menu-item-welcome">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+              <span data-i18n="menu.help.welcome">Erste Schritte (Szenario 1 laden)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menubar-item">
+          <button class="menubar-btn" id="mbtn-settings">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="menu.settings">Einstellungen</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <header id="toolbar">
+      <div class="toolbar-group">
+        <div class="mode-switch" role="group" aria-label="Betriebsmodus">
+          <button id="btn-mode-edit" class="mode-btn active-edit" title="Bearbeiten: platzieren & verdrahten">
+            <span class="status-dot"></span>
+            <span data-tabler-icon="pointer" data-tabler-size="16"></span>
+            <span class="btn-text-full" data-i18n="toolbar.mode.edit">Edit</span>
+          </button>
+          <button id="btn-mode-sim" class="mode-btn" title="Simulieren: schalten & takten">
+            <span class="status-dot"></span>
+            <span data-tabler-icon="play" data-tabler-size="16"></span>
+            <span class="btn-text-full" data-i18n="toolbar.mode.sim">Simulation</span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="align-split" id="align-split">
+          <button id="btn-auto-route" class="btn btn-accent" title="Auto-Anordnen (A): Bauteile ordnen, Leitungen neu verlegen">
+            <span class="btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6z"/><path d="M5 14l.8 2 2 .8-2 .8L5 19.6l-.8-2-2-.8 2-.8z"/><path d="M18.5 14.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg></span>
+            <span>Auto-Anordnen</span>
+            <kbd class="btn-kbd">A</kbd>
+          </button>
+          <button id="btn-align-menu" class="btn btn-accent btn-caret" title="Anordnen: Werkzeuge & Optionen" aria-haspopup="true" aria-expanded="false">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="align-popover" class="align-popover" style="display: none;" role="menu">
+            <button class="align-row" data-align-action="all">
+              <span class="align-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6z"/><path d="M5 14l.8 2 2 .8-2 .8L5 19.6l-.8-2-2-.8 2-.8z"/><path d="M18.5 14.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg></span>
+              <span class="align-row-text"><strong>Alles anordnen</strong><small>Bauteile, Leitungen und Ansicht</small></span>
+              <kbd>A</kbd>
+            </button>
+            <button class="align-row" data-align-action="wires">
+              <span class="align-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h5v12h5"/></svg></span>
+              <span class="align-row-text"><strong>Nur Leitungen neu verlegen</strong><small>Bauteile bleiben stehen</small></span>
+              <kbd>L</kbd>
+            </button>
+            <button class="align-row" data-align-action="fit">
+              <span class="align-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span>
+              <span class="align-row-text"><strong>Ansicht einpassen</strong><small>Schaltung zentrieren</small></span>
+              <kbd>F</kbd>
+            </button>
+            <button class="align-row" data-align-action="optimize">
+              <span class="align-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+              <span class="align-row-text"><strong>Schaltplan optimieren</strong><small>Redundante Gatter &amp; Inverter vereinfachen</small></span>
+            </button>
+
+
+
+            <div class="align-section-title">Optionen</div>
+            <div class="align-option">
+              <span>Abstand</span>
+              <div class="seg-control" id="seg-layout-spacing">
+                <button data-spacing="compact">Kompakt</button>
+                <button data-spacing="normal" class="active">Normal</button>
+                <button data-spacing="wide">Weit</button>
+              </div>
+            </div>
+            <div class="align-option" title="Auto wählt die Variante mit weniger Kreuzungen und Knicken">
+              <span>Eingänge</span>
+              <div class="seg-control" id="seg-layout-inputs">
+                <button data-inputs="auto" class="active">Auto</button>
+                <button data-inputs="left">Links</button>
+                <button data-inputs="near">Am Bauteil</button>
+              </div>
+            </div>
+            <label class="align-check"><input type="checkbox" id="chk-layout-animation" checked /> <span>Anordnen animieren</span></label>
+            <label class="align-check"><input type="checkbox" id="chk-smart-wires" checked /> <span>Leitungen beim Verschieben neu verlegen</span></label>
+            <label class="align-check"><input type="checkbox" id="chk-wire-bridges" checked /> <span>Brücken an Kreuzungen</span></label>
+            <label class="align-check"><input type="checkbox" id="chk-optimize-plan" /> <span>Beim Anordnen Schaltung optimieren</span></label>
+            <div class="align-report" id="align-report">Noch nicht angeordnet.</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="toolbar-group sim-deck" id="sim-controls-group">
+          <button id="btn-sim-step-back" class="btn" disabled title="1 Tick zurück (halten: Rücklauf)">
+            <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="3" height="16" rx="0.8"/></svg></span>
+            <span class="btn-text">-1 Tick</span>
+          </button>
+          <button id="btn-sim-start" class="btn btn-primary" disabled title="Start / Pause (Leertaste)">
+            <span id="sim-play-icon" class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+            <span id="sim-play-text" data-i18n="toolbar.sim.start">Start</span>
+          </button>
+          <button id="btn-sim-step" class="btn" disabled title="1 Tick vor (halten: Vorlauf)">
+            <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16" y="4" width="3" height="16" rx="0.8"/></svg></span>
+            <span class="btn-text">+1 Tick</span>
+          </button>
+          <button id="btn-sim-reset" class="btn" disabled title="Simulation zurücksetzen">
+            <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></span>
+            <span class="btn-text">Reset</span>
+          </button>
+
+          <div class="freq-control disabled" id="freq-control-box">
+            <span class="freq-label" data-i18n="toolbar.sim.clock">Takt:</span>
+            <input type="range" id="slider-freq" min="1" max="60" value="10" />
+            <span class="freq-val" id="label-freq" title="Klicken, um den Takt direkt einzugeben (1–60 Hz)" tabindex="0" role="button">10 Hz (100 ms)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btn-scenarios" class="btn btn-scenarios" title="Szenarien (G)">
+          <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <span data-i18n="toolbar.scenarios">Szenarien</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button id="btn-quick-undo" class="btn btn-square" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
+          <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>
+        </button>
+        <button id="btn-quick-redo" class="btn btn-square" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
+          <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button id="btn-toggle-split" class="btn" title="Split-Screen: zwei Schaltungen nebeneinander">
+          <span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg></span>
+          <span id="split-btn-text" class="btn-text" data-i18n="toolbar.split">Split</span>
+        </button>
+
+
+
+        <button id="btn-help" class="btn btn-round" title="Hilfe & Tastenkürzel (?)">?</button>
+
+        <input type="file" id="file-import-input" accept=".json,application/json" style="display: none;" />
+      </div>
+    </header>
+
+    <div id="main-area">
+      <nav id="tool-rail" class="tool-rail" aria-label="Werkzeuge">
+        <button type="button" id="rail-select" class="rail-btn active edit-only" data-i18n-title="rail.select" title="Auswahl"><span data-tabler-icon="pointer" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-place" class="rail-btn edit-only" data-i18n-title="rail.place" title="Bauteil platzieren"><span data-tabler-icon="place" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-wire" class="rail-btn edit-only" data-i18n-title="rail.wire" title="Leitung zeichnen"><span data-tabler-icon="wire" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-probe" class="rail-btn edit-only" data-i18n-title="rail.probe" title="Messpunkt setzen"><span data-tabler-icon="probe" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-route" class="rail-btn edit-only" data-i18n-title="rail.route" title="Autoroute"><span data-tabler-icon="route" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-delete" class="rail-btn edit-only" data-i18n-title="rail.delete" title="Löschen"><span data-tabler-icon="trash" data-tabler-size="18"></span></button>
+        <div class="rail-divider"></div>
+        <button type="button" id="rail-undo" class="rail-btn edit-only" data-i18n-title="rail.undo" title="Rückgängig"><span data-tabler-icon="undo" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-redo" class="rail-btn edit-only" data-i18n-title="rail.redo" title="Wiederholen"><span data-tabler-icon="redo" data-tabler-size="18"></span></button>
+        <div class="rail-divider"></div>
+        <button type="button" id="rail-fit" class="rail-btn" data-i18n-title="rail.fit" title="Einpassen"><span data-tabler-icon="fit" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-zoom-in" class="rail-btn" data-i18n-title="rail.zoomIn" title="Hineinzoomen"><span data-tabler-icon="zoomIn" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-zoom-out" class="rail-btn" data-i18n-title="rail.zoomOut" title="Herauszoomen"><span data-tabler-icon="zoomOut" data-tabler-size="18"></span></button>
+        <div class="rail-divider"></div>
+        <button type="button" id="rail-analyzer" class="rail-btn" data-i18n-title="rail.analyzer" title="Impulsdiagramm"><span data-tabler-icon="analyzer" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-inspector" class="rail-btn" data-i18n-title="rail.inspector" title="Eigenschaften"><span data-tabler-icon="properties" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-shortcuts" class="rail-btn" data-i18n-title="rail.shortcuts" title="Tastenkürzel"><span data-tabler-icon="keyboard" data-tabler-size="18"></span></button>
+        <button type="button" id="rail-settings" class="rail-btn" data-i18n-title="rail.settings" title="Einstellungen"><span data-tabler-icon="settings" data-tabler-size="18"></span></button>
+      </nav>
+
+      <aside id="inspector">
+        <div id="inspector-resizer" title="Breite ziehen"></div>
+        <div class="panel-header dock-handle" data-dock-panel="inspector" data-i18n-title="panel.dragHint" title="Ziehen zum Verschieben · Doppelklick: andocken">
+          <span class="dock-title"><span class="dock-grip" data-tabler-icon="grip" data-tabler-size="14"></span><span data-i18n="panel.properties">Eigenschaften</span></span>
+          <button id="btn-inspector-toggle" class="collapse-btn" title="Inspector einklappen" style="font-size: 11px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </div>
+        <div id="inspector-content">
+          <div class="empty-inspector">
+            Wähle ein Bauteil oder eine Leitung aus.
+          </div>
+        </div>
+      </aside>
+
+      <template id="component-library-template">
+        <div class="panel-header">
+          <span data-i18n="palette.library">Bauteilbibliothek</span>
+          <span class="panel-subtitle" data-i18n="palette.placeHint">Klick = platzieren</span>
+        </div>
+        <div class="palette-view-bar">
+          <span class="palette-view-label">Ansicht</span>
+          <div class="palette-view-switch" role="group" aria-label="Palettenansicht">
+            <button type="button" class="palette-view-btn active" data-palette-view="labels" aria-pressed="true" title="Bauteile mit Beschriftung anzeigen">Beschriftung</button>
+            <button type="button" class="palette-view-btn" data-palette-view="preview" aria-pressed="false" title="Bauteile als gezeichnete Vorschau anzeigen">Vorschau</button>
+          </div>
+        </div>
+        <div class="palette-delay-bar" title="Verzögerung global oder modulspezifisch einstellen">
+          <div class="palette-delay-header">
+            <span>Verzögerung</span>
+            <span class="palette-delay-val" id="palette-global-delay-val">1 Tick (100 ms)</span>
+          </div>
+          <select id="palette-delay-type" class="palette-delay-select" aria-label="Modultyp für Verzögerung">
+            <option value="__GLOBAL__" data-base-label="Alle (Global)">Alle (Global)</option>
+            <option value="AND" data-base-label="AND-Gatter">AND-Gatter</option>
+            <option value="OR" data-base-label="OR-Gatter">OR-Gatter</option>
+            <option value="NOT" data-base-label="NOT-Gatter">NOT-Gatter</option>
+            <option value="NAND" data-base-label="NAND-Gatter">NAND-Gatter</option>
+            <option value="NOR" data-base-label="NOR-Gatter">NOR-Gatter</option>
+            <option value="XOR" data-base-label="XOR-Gatter">XOR-Gatter</option>
+            <option value="XNOR" data-base-label="XNOR-Gatter">XNOR-Gatter</option>
+            <option value="BUFFER" data-base-label="Puffer (BUFFER)">Puffer (BUFFER)</option>
+            <option value="TRI_STATE" data-base-label="Tri-State">Tri-State</option>
+            <option value="MAJORITY" data-base-label="Mehrheitsgatter">Mehrheitsgatter</option>
+            <option value="FULL_ADDER" data-base-label="Volladdierer">Volladdierer</option>
+            <option value="MUX" data-base-label="Multiplexer 2:1">Multiplexer 2:1</option>
+            <option value="DECODER" data-base-label="Decoder 2:4">Decoder 2:4</option>
+            <option value="BCD_DEC" data-base-label="BCD-zu-7-Segment-Decoder">BCD-zu-7-Segment-Decoder</option>
+            <option value="SR_FF" data-base-label="SR-Flipflop">SR-Flipflop</option>
+            <option value="D_FF" data-base-label="D-Flipflop">D-Flipflop</option>
+            <option value="JK_FF" data-base-label="JK-Flipflop">JK-Flipflop</option>
+            <option value="T_FF" data-base-label="T-Flipflop">T-Flipflop</option>
+            <option value="D_LATCH" data-base-label="D-Latch">D-Latch</option>
+            <option value="COUNTER" data-base-label="4-Bit-Zähler">4-Bit-Zähler</option>
+            <option value="SHIFT_REG" data-base-label="4-Bit-Schieberegister">4-Bit-Schieberegister</option>
+            <option value="CUSTOM_IC" data-base-label="Eigenes IC">Eigenes IC</option>
+          </select>
+          <div id="palette-delay-dropdown" class="palette-delay-dropdown">
+            <button type="button" id="palette-delay-trigger" class="palette-delay-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="palette-delay-trigger-label" class="palette-delay-trigger-label">Alle (Global)</span>
+              <span id="palette-delay-trigger-val" class="palette-delay-opt-val">100 ms</span>
+              <span class="palette-delay-caret">▾</span>
+            </button>
+            <div id="palette-delay-menu" class="palette-delay-menu" role="listbox" style="display: none;"></div>
+          </div>
+          <input type="range" id="palette-global-delay-slider" min="0" max="20" value="1" />
+        </div>
+        <div class="palette-search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+          <input type="text" id="palette-search-input" placeholder="Bauteil suchen…  ( / )" data-i18n-placeholder="palette.search" autocomplete="off" spellcheck="false" />
+          <button id="palette-search-clear" title="Suche leeren" style="display: none;">&times;</button>
+        </div>
+        <div id="palette-empty" class="palette-empty" style="display: none;" data-i18n="palette.empty">Kein Bauteil gefunden.</div>
+
+        <div class="palette-category" data-category="sources">
+          <div class="category-title" data-i18n="palette.cat.sources">Quellen (Inputs)</div>
+          <div class="palette-grid">
+            <div class="palette-item" draggable="true" data-type="SWITCH" title="Schalter: 0/1 umschalten">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="7" y2="12"/><circle cx="7.5" cy="12" r="1.5" fill="currentColor"/><line x1="7.5" y1="12" x2="16" y2="6.5"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="17.5" cy="18" r="1.5"/><line x1="19" y1="6" x2="22" y2="6"/><line x1="19" y1="18" x2="22" y2="18"/></svg></div>
+              <div class="palette-name" data-i18n="comp.SWITCH">Schalter</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="BUTTON" title="Taster: 1 solange gedrückt">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="15" x2="8" y2="15"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/><line x1="16" y1="15" x2="22" y2="15"/><line x1="6.5" y1="11" x2="17.5" y2="11" stroke-width="2.2"/><line x1="12" y1="11" x2="12" y2="4"/><line x1="8" y1="4" x2="16" y2="4" stroke-width="2.5"/></svg></div>
+              <div class="palette-name" data-i18n="comp.BUTTON">Taster</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="CLOCK" title="Taktgeber: einstellbare Halbperiode">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M6 14h3V10h6v4h3" stroke-width="1.8"/></svg></div>
+              <div class="palette-name" data-i18n="comp.CLOCK">Taktgeber</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="CONST" title="Konstante: fest 1 oder 0">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10.5 10l2-1.5V16" stroke-width="2.2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.CONST">Konstante</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="INPUT_PIN" title="Eingangspin: beschriftbar und umschaltbar">
+              <div class="palette-icon" data-tabler-icon="pin" data-tabler-size="17"></div>
+              <div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="OUTPUT_PIN" title="Ausgangspin: beschriftbarer Signalabgriff">
+              <div class="palette-icon" data-tabler-icon="pin" data-tabler-size="17"></div>
+              <div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="gates">
+          <div class="category-title" data-i18n="palette.cat.gates">Logikgatter (Gates)</div>
+          <div class="palette-grid">
+            <div class="palette-item" draggable="true" data-type="NOT" title="NOT (Invertierer): Auf Pin zum Invertieren (○), auf Leitung zum Einfügen oder frei platzieren">
+              <div class="palette-icon" id="pal-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 5 15 12 5 19 5 5"/><circle cx="18" cy="12" r="2.2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.NOT">NOT</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="AND" title="AND: 1, wenn alle Eingänge 1 sind">
+              <div class="palette-icon" id="pal-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h6a7 7 0 0 1 7 7 7 7 0 0 1-7 7H5z"/></svg></div>
+              <div class="palette-name" data-i18n="comp.AND">AND</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="OR" title="OR: 1, wenn mindestens ein Eingang 1 ist">
+              <div class="palette-icon" id="pal-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c3 3 3 11 0 14 7 0 12-2 16-7-4-5-9-7-16-7z"/></svg></div>
+              <div class="palette-name" data-i18n="comp.OR">OR</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="NAND" title="NAND: invertiertes AND">
+              <div class="palette-icon" id="pal-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h5a6.5 6.5 0 0 1 6.5 6.5A6.5 6.5 0 0 1 9 18H4z"/><circle cx="18" cy="11.5" r="2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.NAND">NAND</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="NOR" title="NOR: invertiertes OR">
+              <div class="palette-icon" id="pal-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c2.5 2.5 2.5 10 0 13 6 0 10.5-2 14-6.5C14.5 7 10 5 4 5z"/><circle cx="19.5" cy="11.5" r="2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.NOR">NOR</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="XOR" title="XOR: 1 bei ungerader Anzahl Einsen">
+              <div class="palette-icon" id="pal-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5c2.5 3 2.5 11 0 14"/><path d="M6 5c2.5 3 2.5 11 0 14 6.5 0 11-2 15-7-4-5-8.5-7-15-7z"/></svg></div>
+              <div class="palette-name" data-i18n="comp.XOR">XOR</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="XNOR" title="XNOR: 1 bei gerader Anzahl Einsen">
+              <div class="palette-icon" id="pal-icon-XNOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5c2.5 3 2.5 11 0 14"/><path d="M5 5c2.5 3 2.5 11 0 14 5.5 0 9.5-2 13-7-3.5-5-7.5-7-13-7z"/><circle cx="19.5" cy="12" r="2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.XNOR">XNOR</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="BUFFER" title="Puffer: gibt das Signal unverändert weiter">
+              <div class="palette-icon" id="pal-icon-BUFFER"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 5 18 12 6 19 6 5"/></svg></div>
+              <div class="palette-name">Puffer</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="TRI_STATE" title="Tri-State: leitet nur bei EN = 1">
+              <div class="palette-icon" id="pal-icon-TRI_STATE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 5 18 12 6 19 6 5"/><line x1="12" y1="21" x2="12" y2="15.5"/></svg></div>
+              <div class="palette-name" data-i18n="comp.TRI_STATE">Tri-State</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="MAJORITY" title="Mehrheit: 1, wenn mindestens 2 von 3 Eingängen 1 sind">
+              <div class="palette-icon" id="pal-icon-MAJORITY"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7a8 8 0 0 1 8 8 8 8 0 0 1-8 8H4z"/><text x="7" y="15" font-size="8" fill="currentColor" stroke="none" font-weight="bold">≥2</text></svg></div>
+              <div class="palette-name" data-i18n="comp.MAJORITY">Mehrheit</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="displays">
+          <div class="category-title" data-i18n="palette.cat.displays">Anzeigen &amp; Decoder</div>
+          <div class="palette-grid single-col">
+            <div class="palette-item" draggable="true" data-type="LED" title="LED: zeigt ein Signal an">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><line x1="6.34" y1="6.34" x2="17.66" y2="17.66"/><line x1="17.66" y1="6.34" x2="6.34" y2="17.66"/></svg></div>
+              <div class="palette-name">LED</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="SEVEN_SEG" title="7-Segment-Anzeige: Segmente a–g, DP">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 6h8M8 12h8M8 18h8M8 6v6M16 6v6M8 12v6M16 12v6" stroke-width="1.6"/></svg></div>
+              <div class="palette-name">7-Segment</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="BCD_DEC" title="Decoder: BCD (D0–D3) nach 7-Segment (a–g)">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h3a1.5 1.5 0 0 1 0 3H8m0 0h3.5a1.5 1.5 0 0 1 0 3H8M13 14h3M14.5 11v6"/></svg></div>
+              <div class="palette-name">BCD → 7-Segment</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="HEX_DISPLAY" title="Hex-Anzeige: 4 Bit als Ziffer 0–F">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6v5H9zM9 12v5h6v-5" stroke-width="1.6"/></svg></div>
+              <div class="palette-name">Hex-Anzeige</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="combinational">
+          <div class="category-title" data-i18n="palette.cat.combinational">Bausteine (Kombinatorik)</div>
+          <div class="palette-grid single-col">
+            <div class="palette-item" draggable="true" data-type="FULL_ADDER" title="Volladdierer: A + B + Cin = S, Cout">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 8H9l3.5 4L9 16h6" stroke-width="2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.FULL_ADDER">Volladdierer</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="COMPARATOR" title="Komparator: vergleicht zwei 4-Bit-Zahlen">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></div>
+              <div class="palette-name" data-i18n="comp.COMPARATOR">Komparator</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="MUX" title="Multiplexer 2:1: S wählt D0 oder D1">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4l10 4v8L7 20z"/><path d="M3 9h4M3 15h4M17 12h4"/></svg></div>
+              <div class="palette-name" data-i18n="comp.MUX_2TO1">Multiplexer 2:1</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="DECODER" title="Decoder 2-zu-4: genau ein Ausgang ist 1">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8l10-4v16L7 16z"/><path d="M3 10h4M3 14h4M17 7h4M17 12h4M17 17h4"/></svg></div>
+              <div class="palette-name">Decoder 2:4</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="sequential">
+          <div class="category-title" data-i18n="palette.cat.sequential">Schaltwerke (Sequential)</div>
+          <div class="palette-grid single-col">
+            <div class="palette-item" draggable="true" data-type="COUNTER" title="4-Bit-Zähler: binär (0–15) oder BCD (0–9)">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h2v6M13 9h4v3h-4v3h4"/></svg></div>
+              <div class="palette-name">4-Bit-Zähler</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="SHIFT_REG" title="4-Bit-Schieberegister: seriell rein, parallel raus">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h10M14 9l3 3-3 3M10 9l3 3-3 3"/></svg></div>
+              <div class="palette-name">Schieberegister</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="memory">
+          <div class="category-title" data-i18n="palette.cat.memory">Flip-Flops &amp; Speicher</div>
+          <div class="palette-grid">
+            <div class="palette-item" draggable="true" data-type="SR_FF" title="SR-Flipflop: setzen / rücksetzen">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><text x="12" y="14" font-size="7" fill="currentColor" stroke="none" text-anchor="middle" font-weight="bold">SR</text><polyline points="4 10 7 12 4 14"/></svg></div>
+              <div class="palette-name">SR-FF</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="D_FF" title="D-Flipflop: übernimmt D bei Taktflanke">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><text x="12" y="14" font-size="7" fill="currentColor" stroke="none" text-anchor="middle" font-weight="bold">D-FF</text><polyline points="4 14 7 16 4 18"/></svg></div>
+              <div class="palette-name" data-i18n="comp.D_FF">D-FF</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="JK_FF" title="JK-Flipflop: setzen, rücksetzen, kippen">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><text x="12" y="14" font-size="7" fill="currentColor" stroke="none" text-anchor="middle" font-weight="bold">JK</text><polyline points="4 10 7 12 4 14"/></svg></div>
+              <div class="palette-name" data-i18n="comp.JK_FF">JK-FF</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="T_FF" title="T-Flipflop: kippt bei T = 1">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><text x="12" y="14" font-size="7" fill="currentColor" stroke="none" text-anchor="middle" font-weight="bold">T-FF</text><polyline points="4 14 7 16 4 18"/></svg></div>
+              <div class="palette-name" data-i18n="comp.T_FF">T-FF</div>
+            </div>
+            <div class="palette-item" draggable="true" data-type="D_LATCH" title="D-Latch: folgt D, solange EN = 1">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><text x="12" y="14" font-size="6.5" fill="currentColor" stroke="none" text-anchor="middle" font-weight="bold">LATCH</text></svg></div>
+              <div class="palette-name" data-i18n="comp.D_LATCH">D-Latch</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-category" data-category="analysis">
+          <div class="category-title" data-i18n="palette.cat.analysis">Analyse</div>
+          <div class="palette-grid single-col">
+            <div class="palette-item" draggable="true" data-type="PROBE" title="Messpunkt: Leitung im Impulsdiagramm aufzeichnen">
+              <div class="palette-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 0-5 5c0 4 5 13 5 13s5-9 5-13a5 5 0 0 0-5-5z"/><circle cx="12" cy="7" r="2" fill="currentColor"/></svg></div>
+              <div class="palette-name" data-i18n="comp.PROBE">Messpunkt (Probe)</div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <main id="canvas-container">
+        <div id="tabs-bar" class="tabs-bar">
+          <div id="tabs-container" class="tabs-container"></div>
+          <button id="btn-new-tab" class="tab-add-btn" title="Neuer Tab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+
+        <div id="canvas-workspace" class="canvas-workspace">
+          <div id="canvas-pane-left" class="canvas-pane">
+            <div class="pane-header" id="pane-header-left" style="display: none;">
+              <span class="pane-title" id="pane-title-left">Schaltung 1 (Links)</span>
+              <span class="pane-badge" id="pane-badge-left">Fokus</span>
+            </div>
+            <canvas id="grid-canvas"></canvas>
+          </div>
+
+          <div id="canvas-splitter" class="canvas-splitter" style="display: none;">
+            <div class="splitter-handle"></div>
+          </div>
+
+          <div id="canvas-pane-right" class="canvas-pane" style="display: none;">
+            <div class="pane-header" id="pane-header-right">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <span class="pane-title" id="pane-title-right">Rechte Schaltung</span>
+                <span class="pane-badge" id="pane-badge-right" style="display: none;">Fokus</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <select id="select-pane-right-tab" class="select-pane-tab" title="Tab für die rechte Ansicht"></select>
+                <button id="btn-close-split" class="tab-close-btn" title="Split-Screen schließen">✕</button>
+              </div>
+            </div>
+            <canvas id="grid-canvas-right"></canvas>
+          </div>
+        </div>
+
+        <button id="btn-inspector-expand" class="btn inspector-side-tab" style="position: absolute; left: 0; top: 44px; z-index: 15; display: none; background: var(--bg-panel); border: 1px solid var(--border-bright);" title="Inspector wieder einblenden">
+          <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span>Eigenschaften</span>
+        </button>
+      </main>
+
+      <aside id="sidebar-right" class="sidebar-right right-sidebar" aria-label="Bauteile">
+        <div class="right-sidebar-header dock-handle" data-dock-panel="palette" data-i18n-title="panel.dragHint" title="Ziehen zum Verschieben · Doppelklick: andocken">
+          <span class="dock-title"><span class="dock-grip" data-tabler-icon="grip" data-tabler-size="12"></span><span data-i18n="palette.short">Bauteile</span></span>
+          <span class="right-sidebar-hint">/</span>
+        </div>
+        <div class="right-sidebar-label" data-i18n="palette.tools">Werkzeuge</div>
+        <div class="right-tool-grid">
+          <button type="button" id="right-tool-select" class="right-tool-btn" data-action="select" data-i18n-title="rail.select" title="Auswahl" onclick="window.logicSimApp && window.logicSimApp.activateRailTool('select')"><span data-tabler-icon="pointer" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-wire" class="right-tool-btn" data-action="wire" data-i18n-title="rail.wire" title="Leitung" onclick="window.logicSimApp && window.logicSimApp.activateRailTool('wire')"><span data-tabler-icon="wire" data-tabler-size="17"></span></button>
+          <button type="button" id="right-tool-probe" class="right-tool-btn" data-action="probe" data-i18n-title="rail.probe" title="Messpunkt" onclick="window.logicSimApp && window.logicSimApp.activateRailTool('probe')"><span data-tabler-icon="probe" data-tabler-size="17"></span></button>
+        </div>
+        <div class="right-sidebar-divider"></div>
+        <div class="right-sidebar-label" data-i18n="palette.cat.gates">Gatter (IEC)</div>
+        <div class="right-gate-list">
+          <div class="palette-item right-gate" draggable="true" data-type="AND" data-i18n-title="comp.AND" title="AND: 1, wenn alle Eingänge 1 sind"><div class="palette-icon" id="quick-icon-AND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="11" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text></svg></div><div class="palette-name" data-i18n="comp.AND">AND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="OR" data-i18n-title="comp.OR" title="OR: 1, wenn mindestens ein Eingang 1 ist"><div class="palette-icon" id="quick-icon-OR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text></svg></div><div class="palette-name" data-i18n="comp.OR">OR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOT" data-i18n-title="comp.NOT" title="NOT: Invertierer"><div class="palette-icon" id="quick-icon-NOT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="18"/><text x="10" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOT">NOT</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NAND" data-i18n-title="comp.NAND" title="NAND: invertiertes AND"><div class="palette-icon" id="quick-icon-NAND"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="10" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&amp;</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NAND">NAND</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="NOR" data-i18n-title="comp.NOR" title="NOR: invertiertes OR"><div class="palette-icon" id="quick-icon-NOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="13" height="18"/><text x="9.5" y="15" font-size="8.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">&#8805;1</text><circle cx="19" cy="12" r="2.2"/></svg></div><div class="palette-name" data-i18n="comp.NOR">NOR</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="XOR" data-i18n-title="comp.XOR" title="XOR: 1 bei ungerader Anzahl Einsen"><div class="palette-icon" id="quick-icon-XOR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><text x="12" y="15" font-size="9.5" font-family="monospace" text-anchor="middle" fill="currentColor" stroke="none" font-weight="bold">=1</text></svg></div><div class="palette-name" data-i18n="comp.XOR">XOR</div></div>
+        </div>
+        <div class="right-sidebar-divider"></div>
+        <div class="right-sidebar-label" data-i18n="palette.pins">Pins</div>
+        <div class="right-gate-list">
+          <div class="palette-item right-gate" draggable="true" data-type="INPUT_PIN" data-i18n-title="comp.INPUT_PIN" title="Eingangspin: umschaltbar"><div class="palette-icon" id="quick-icon-INPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.INPUT_PIN">Eingangspin</div></div>
+          <div class="palette-item right-gate" draggable="true" data-type="OUTPUT_PIN" data-i18n-title="comp.OUTPUT_PIN" title="Ausgangspin: Signalabgriff"><div class="palette-icon" id="quick-icon-OUTPUT_PIN" data-tabler-icon="pin" data-tabler-size="17"></div><div class="palette-name" data-i18n="comp.OUTPUT_PIN">Ausgangspin</div></div>
+        </div>
+        <button type="button" id="btn-more-gates" class="right-more-btn" data-open-more-gates="1" data-i18n-title="palette.all" title="Alle Bauteile">
+          <span data-tabler-icon="library" data-tabler-size="18"></span>
+          <span data-i18n="palette.all">Alle Bauteile</span>
+          <kbd>/</kbd>
+        </button>
+      </aside>
+      <div id="dock-overlay" class="dock-overlay" aria-hidden="true">
+        <div class="dock-zone dock-zone-left" data-dock-zone="left"><span data-i18n="panel.dockLeft">Links andocken</span></div>
+        <div class="dock-zone dock-zone-right" data-dock-zone="right"><span data-i18n="panel.dockRight">Rechts andocken</span></div>
+      </div>
+    </div>
+
+    <section id="analyzer-panel">
+      <div id="analyzer-resizer" title="Höhe ziehen"></div>
+      <div id="analyzer-header">
+        <div class="analyzer-title-group">
+          <button class="collapse-btn" id="btn-analyzer-toggle" title="Impulsdiagramm ein-/ausklappen">
+            <span id="analyzer-chevron"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span>Impulsdiagramm</span>
+          </button>
+          <span id="analyzer-probe-count" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">(0 Kanäle)</span>
+        </div>
+
+        <div class="toolbar-group sim-deck" id="analyzer-sim-controls">
+          <button id="btn-analyzer-sim-step-back" class="btn" disabled title="1 Tick zurück (halten: Rücklauf)">
+            <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="3" height="16" rx="0.8"/></svg></span>
+            <span class="btn-text">-1 Tick</span>
+          </button>
+          <button id="btn-analyzer-sim-start" class="btn btn-primary" disabled title="Start / Pause (Leertaste)">
+            <span id="analyzer-sim-play-icon" class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+            <span id="analyzer-sim-play-text" data-i18n="toolbar.sim.start">Start</span>
+          </button>
+          <button id="btn-analyzer-sim-step" class="btn" disabled title="1 Tick vor (halten: Vorlauf)">
+            <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16" y="4" width="3" height="16" rx="0.8"/></svg></span>
+            <span class="btn-text">+1 Tick</span>
+          </button>
+          <span id="analyzer-speed-badge" style="display: none;" title="Aktuelle Simulations-Geschwindigkeit">10 Hz (100 ms)</span>
+          <div class="freq-control disabled" id="analyzer-freq-control-box" style="margin-left: 6px;">
+            <span class="freq-label" data-i18n="toolbar.sim.clock">Takt:</span>
+            <input type="range" id="analyzer-slider-freq" min="1" max="60" value="10" />
+            <span class="freq-val" id="analyzer-label-freq" title="Klicken, um den Takt direkt einzugeben (1–60 Hz)" tabindex="0" role="button">10 Hz (100 ms)</span>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <div class="analyzer-loop-group">
+            <button id="btn-analyzer-set-in" class="btn" style="padding: 2px 7px; font-size: 11px;" title="Loop-Anfang am Cursor setzen (I)">
+              <span style="font-weight:700; color:var(--accent-blue);">[</span> In
+            </button>
+            <button id="btn-analyzer-set-out" class="btn" style="padding: 2px 7px; font-size: 11px;" title="Loop-Ende am Cursor setzen (O)">
+              <span style="font-weight:700; color:var(--accent-blue);">]</span> Out
+            </button>
+            <button id="btn-analyzer-loop" class="btn" style="padding: 2px 8px; font-size: 11px;" title="Bereich in Schleife abspielen (L)">
+              <span class="btn-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+              <span id="analyzer-loop-text">Loop Play</span>
+            </button>
+            <button id="btn-analyzer-clear-range" class="btn" style="padding: 2px 6px; font-size: 11px;" title="Loop-Bereich aufheben">
+              <span>✕</span>
+            </button>
+          </div>
+
+          <span id="analyzer-playhead-info" style="font-size: 11px; font-family: var(--font-mono); color: var(--accent-green); min-width: 60px;">t = 0</span>
+
+          <div class="freq-control" style="padding: 2px 8px;">
+            <span class="freq-label">Zeit-Zoom:</span>
+            <input type="range" id="slider-time-zoom" min="0.25" max="32" step="0.25" value="12" />
+            <span class="freq-val" id="label-time-zoom" style="display: none;">12 px/T</span>
+          </div>
+
+          <div class="freq-control" style="padding: 2px 8px;">
+            <span class="freq-label">Scroll:</span>
+            <input type="range" id="slider-time-scroll" min="0" max="100" value="100" style="width: 80px;" />
+          </div>
+
+          <button id="btn-analyzer-clear" class="btn" style="padding: 3px 9px; font-size: 11px;" title="Aufzeichnung löschen">
+            <span class="btn-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+            <span>Leeren</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="analyzer-body">
+        <div id="analyzer-canvas-wrap">
+          <canvas id="analyzer-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <footer id="statusbar">
+      <span class="status-item status-coords" id="status-coords" title="Doppelklick: zu Koordinate springen">X: 0 px, Y: 0 px</span>
+      <span class="status-pill" id="status-mode-pill"><span class="status-dot"></span><span id="hud-mode">EDIT</span></span>
+      <span class="status-item" title="Simulationsschritt">Tick <strong id="hud-tick">0</strong></span>
+      <span class="status-item" title="Bauteile / Leitungen"><strong id="hud-comp-count">0</strong> Bauteile · <strong id="hud-wire-count">0</strong> Leitungen</span>
+      <span class="status-item" id="status-selection" style="display: none;"></span>
+      <span class="status-item status-quality" id="status-quality" style="display: none;" title="Ergebnis der letzten Auto-Anordnung"></span>
+      <span class="status-hint" id="status-hint">Von Pin zu Pin ziehen verdrahtet · A: anordnen</span>
+      <span class="status-item" id="status-zoom">100 %</span>
+    </footer>
+
+    <div id="placement-ghost" class="placement-ghost" hidden></div>
+
+    <div id="coords-jump-popover" class="coords-popover" style="display: none;">
+      <div class="coords-popover-header">
+        <span>📍 Zu Koordinate springen</span>
+        <span class="coords-popover-field-limit">-5000 bis +5000 px</span>
+      </div>
+      <div class="coords-popover-body">
+        <label>X: <input type="number" id="coords-input-x" min="-5000" max="5000" step="20" value="0" /> px</label>
+        <label>Y: <input type="number" id="coords-input-y" min="-5000" max="5000" step="20" value="0" /> px</label>
+      </div>
+      <div class="coords-popover-actions">
+        <button id="coords-jump-btn" class="btn btn-primary" style="padding: 2px 10px; font-size: 11px;">Zentrieren</button>
+        <button id="coords-cancel-btn" class="btn" style="padding: 2px 10px; font-size: 11px;">Abbrechen</button>
+      </div>
+    </div>
+
+    <div id="canvas-context-menu" class="context-menu" style="display: none;"></div>
+
+    <div id="modal-backdrop" class="modal-backdrop" style="display: none;">
+      <div id="truth-table-modal" class="logic-modal" style="display: none;" role="dialog" aria-labelledby="tt-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg></span>
+            <div>
+              <h3 id="tt-title" class="modal-title">Wahrheitstabelle</h3>
+              <div id="tt-subtitle" class="modal-subtitle">Alle Eingangskombinationen der Schaltung</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="btn-close-tt" title="Schließen">&times;</button>
+        </div>
+        <div class="modal-body" id="tt-modal-body">
+        </div>
+        <div class="modal-footer">
+          <div class="footer-left" id="tt-footer-info">
+            <span>Tipp: Klick auf eine Zeile setzt die Schalter entsprechend.</span>
+          </div>
+          <div class="footer-right">
+            <button id="btn-copy-tt-csv" class="btn" title="Als CSV kopieren">CSV kopieren</button>
+            <button id="btn-copy-tt-md" class="btn" title="Als Markdown kopieren">Markdown kopieren</button>
+            <button id="btn-close-tt-footer" class="btn btn-primary">Schließen</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bool-synth-modal" class="logic-modal" style="display: none;" role="dialog" aria-labelledby="synth-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l7-16h5"/><path d="M9 12h6"/><circle cx="19" cy="18" r="2"/></svg></span>
+            <div>
+              <h3 id="synth-title" class="modal-title">Schaltalgebra &amp; Synthese</h3>
+              <div class="modal-subtitle">Term eingeben, Schaltung erzeugen</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="btn-close-synth" title="Schließen">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <span style="font-size:11px; font-weight:600; color:var(--text-muted);">Beispiele:</span>
+            <div class="synth-chips-row" id="synth-examples-row">
+              <span class="synth-op-chip" data-example="Y = A & B | !C" title="Einfaches Glied">Y = A &amp; B | !C</span>
+              <span class="synth-op-chip" data-example="S = A ^ B; Cout = A & B" title="1-Bit Halbaddierer">Halbaddierer</span>
+              <span class="synth-op-chip" data-example="S = A ^ B ^ Cin; Cout = (A & B) | (Cin & (A ^ B))" title="1-Bit Volladdierer">Volladdierer</span>
+              <span class="synth-op-chip" data-example="Y = (D0 & !S) | (D1 & S)" title="2-zu-1 Multiplexer">Multiplexer 2:1</span>
+              <span class="synth-op-chip" data-example="Y = (A NAND B) NAND (A NAND B)" title="XOR / De Morgan">NAND-Logik</span>
+              <span class="synth-op-chip" data-example="Y = A * B + C'" title="Ingenieur-Notation (Prime)">A * B + C'</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="synth-input" style="font-size:11px; font-weight:600; color:var(--text-muted);">Formel(n):</label>
+              <span style="font-size:10.5px; color:var(--text-dim);">Mehrere Ausgänge mit ; oder Zeilenumbruch trennen</span>
+            </div>
+            <textarea id="synth-input" class="synth-input-area" placeholder="z. B. Y = (A AND B) OR NOT C   oder   S = A ^ B ^ Cin; Cout = (A &amp; B) | (Cin &amp; (A ^ B))" spellcheck="false">Y = (A AND B) OR NOT C</textarea>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <span style="font-size:11px; font-weight:600; color:var(--text-muted);">Operatoren einfügen:</span>
+            <div class="synth-chips-row">
+              <span class="synth-op-chip" data-insert=" NOT ">¬ NOT</span>
+              <span class="synth-op-chip" data-insert=" AND ">∧ AND (&amp;)</span>
+              <span class="synth-op-chip" data-insert=" OR ">∨ OR (|)</span>
+              <span class="synth-op-chip" data-insert=" XOR ">⊕ XOR (^)</span>
+              <span class="synth-op-chip" data-insert=" -> ">→ Implikation (-&gt;)</span>
+              <span class="synth-op-chip" data-insert=" <-> ">↔ Äquivalenz (&lt;-&gt;)</span>
+              <span class="synth-op-chip" data-insert=" NAND ">NAND</span>
+              <span class="synth-op-chip" data-insert=" NOR ">NOR</span>
+              <span class="synth-op-chip" data-insert=" XNOR ">XNOR</span>
+              <span class="synth-op-chip" data-insert="'">' (Negationsstrich)</span>
+              <span class="synth-op-chip" data-insert="(  )">( ) Klammern</span>
+            </div>
+          </div>
+
+          <div class="synth-legend-box" id="synth-legend-box">
+            <div class="synth-legend-title">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>Syntax:</span>
+            </div>
+            <div class="synth-legend-grid">
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">¬ A, A&apos;, !A, ~A</span>
+                <span class="synth-legend-desc">Negation / Invertierung</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A ∧ B, A * B, A &amp; B</span>
+                <span class="synth-legend-desc">Konjunktion (AND)</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A ∨ B, A + B, A | B</span>
+                <span class="synth-legend-desc">Disjunktion (OR)</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A ⊕ B, A ^ B</span>
+                <span class="synth-legend-desc">Antivalenz (XOR)</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A → B, A -&gt; B, A =&gt; B</span>
+                <span class="synth-legend-desc">Implikation (¬A ∨ B)</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A ↔ B, A &equiv; B, A &lt;-&gt; B</span>
+                <span class="synth-legend-desc">Äquivalenz (XNOR)</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">A NAND B, A NOR B</span>
+                <span class="synth-legend-desc">Invertierte Verknüpfungen</span>
+              </div>
+              <div class="synth-legend-item">
+                <span class="synth-legend-math">( ... )</span>
+                <span class="synth-legend-desc">Klammer-Priorität</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="synth-preview-card" id="synth-preview-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim);">Vorschau:</span>
+              <span id="synth-status-badge" style="font-size:10.5px; font-weight:600; color:var(--accent-green);">Gültige Formel</span>
+            </div>
+            <div id="synth-math-preview" class="synth-math-display">Y = (A ∧ B) ∨ ¬C</div>
+            <div id="synth-mini-tt-wrap" style="max-height:160px; overflow-y:auto; border-radius:4px; border:1px solid var(--border-dim);">
+            </div>
+          </div>
+
+          <div class="synth-options-group">
+            <span style="font-weight:600; color:var(--text-muted);">Platzierung:</span>
+            <label class="synth-radio-label">
+              <input type="radio" name="synth-placement" value="append" checked />
+              <span>Zur aktuellen Schaltung hinzufügen</span>
+            </label>
+            <label class="synth-radio-label">
+              <input type="radio" name="synth-placement" value="replace" />
+              <span>Neue Schaltung (ersetzt die aktuelle)</span>
+            </label>
+            <label class="synth-radio-label" style="margin-left: 8px;">
+              <input type="checkbox" id="chk-synth-optimize" />
+              <span>Schaltplan optimieren (Teilausdrücke teilen &amp; Negationsblasen ○ nutzen)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="footer-left">
+            <span>Erzeugt Schalter, Gatter und LEDs – fertig verdrahtet.</span>
+          </div>
+          <div class="footer-right">
+            <button id="btn-close-synth-footer" class="btn">Abbrechen</button>
+            <button id="btn-run-synth" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              <span>Schaltung erzeugen</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="settings-modal" class="logic-modal" style="display: none; max-width: 580px;" role="dialog" aria-labelledby="settings-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <div>
+              <h3 id="settings-title" class="modal-title">Einstellungen</h3>
+              <div class="modal-subtitle">Farben, Symbole, Bedienung</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="btn-close-settings" title="Schließen">&times;</button>
+        </div>
+        <div class="modal-body" style="gap: 16px;">
+          <div class="settings-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <div class="settings-section-title" style="margin-bottom:0;" data-i18n="settings.signal_colors_title">Signalfarben (HIGH &amp; LOW):</div>
+              <button id="btn-reset-signal-colors" class="btn" style="font-size:10.5px; padding:2px 8px;" title="Auf Standard zurücksetzen" data-i18n="settings.reset_colors">Standard</button>
+            </div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px;" data-i18n="settings.signal_colors_desc">Wähle ein abgestimmtes Signal-Paar oder passe HIGH (1) und LOW (0) flüssig individuell an:</div>
+
+            <!-- Live Wire Preview Bar -->
+            <div id="signal-live-preview" class="signal-live-preview">
+              <div class="preview-channel">
+                <span class="preview-badge high-badge">HIGH (1)</span>
+                <div class="preview-wire-line high-wire">
+                  <span class="preview-dot high-dot"></span>
+                  <span class="preview-pulse-bar high-bar"></span>
+                </div>
+              </div>
+              <div class="preview-channel">
+                <span class="preview-badge low-badge">LOW (0)</span>
+                <div class="preview-wire-line low-wire">
+                  <span class="preview-dot low-dot"></span>
+                  <span class="preview-pulse-bar low-bar"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Presets Grid -->
+            <div class="signal-presets-label" data-i18n="settings.presets_label">Presets (HIGH / LOW):</div>
+            <div class="signal-preset-grid" id="settings-signal-presets"></div>
+
+            <!-- Custom Fluid Pickers -->
+            <div class="custom-signal-box">
+              <div class="custom-pickers-header">
+                <span style="font-size:11.5px; font-weight:700; color:var(--text-main);" data-i18n="settings.custom_colors_title">Individuelle Farbwahl:</span>
+                <span style="font-size:10.5px; color:var(--text-dim);" data-i18n="settings.fluid_hint">Live &amp; flüssig in Echtzeit</span>
+              </div>
+              <div class="custom-pickers-row">
+                <div class="custom-picker-col">
+                  <label class="custom-picker-label" for="settings-color-high">
+                    <span class="level-indicator high-dot"></span>
+                    <span>HIGH (Pegel 1)</span>
+                  </label>
+                  <div class="picker-input-group">
+                    <input type="color" id="settings-color-high" class="smooth-color-swatch" value="#00ff66" title="HIGH Signalfarbe flüssig wählen" />
+                    <input type="text" id="settings-hex-high" class="smooth-hex-input" value="#00ff66" maxlength="7" spellcheck="false" title="Hexadezimalcode" />
+                  </div>
+                </div>
+                <div class="custom-picker-col">
+                  <label class="custom-picker-label" for="settings-color-low">
+                    <span class="level-indicator low-dot"></span>
+                    <span>LOW (Pegel 0)</span>
+                  </label>
+                  <div class="picker-input-group">
+                    <input type="color" id="settings-color-low" class="smooth-color-swatch" value="#38465c" title="LOW Signalfarbe flüssig wählen" />
+                    <input type="text" id="settings-hex-low" class="smooth-hex-input" value="#38465c" maxlength="7" spellcheck="false" title="Hexadezimalcode" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Symbol-Norm:</div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 6px;">Symbolsatz für alle Gatter:</div>
+            <div class="norm-card-group" id="settings-norm-cards">
+              <div class="norm-card" data-norm="DIN_40700">
+                <div class="norm-card-badge">Historisch DE</div>
+                <div class="norm-card-title">DIN 40700</div>
+                <div class="norm-card-desc">Klassische deutsche Symbole.</div>
+              </div>
+              <div class="norm-card active" data-norm="DIN_EN_60617">
+                <div class="norm-card-badge">IEC Standard</div>
+                <div class="norm-card-title">DIN EN 60617</div>
+                <div class="norm-card-desc">Rechtecke mit &amp;, &ge;1, =1.</div>
+              </div>
+              <div class="norm-card" data-norm="ANSI">
+                <div class="norm-card-badge">US Standard</div>
+                <div class="norm-card-title">ANSI / IEEE</div>
+                <div class="norm-card-desc">Geschwungene US-Symbole.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title" data-i18n="settings.language_title">Sprache / Language:</div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 6px;" data-i18n="settings.language_desc">Wähle die Sprache der Benutzeroberfläche:</div>
+            <div class="seg-control" id="settings-lang-seg" style="display: inline-flex; margin-top: 4px;">
+              <button data-lang="de" class="active">Deutsch (DE)</button>
+              <button data-lang="en">English (EN)</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Bedienung:</div>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-edit-interactive" checked />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Schalter im Edit-Modus klickbar</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Ein Klick schaltet um – ohne Wechsel in den Sim-Modus.</div>
+                </div>
+              </label>
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-auto-save" checked />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Schaltung automatisch im Browser sichern</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Die Schaltung bleibt nach dem Neuladen erhalten.</div>
+                </div>
+              </label>
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-wire-bridges" checked />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Leitungsbrücken an Kreuzungen</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Kreuzende Leitungen als Bogen zeichnen. Aus: gerade Kreuzungen.</div>
+                </div>
+              </label>
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-collapse-probe-labels" />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Messpunkt-Namen einklappen</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Lange Messpunkt-Namen auf der Schaltfläche kürzen (…). Aus: vollständiger Name.</div>
+                </div>
+              </label>
+              <div class="settings-checkbox-label" style="cursor: default;">
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Anschluss-Markierung an Gattern</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Darstellung der Ein-/Ausgänge: Quadrat, Punkt oder ausgeblendet (beim Überfahren sichtbar).</div>
+                  <div class="seg-control" id="settings-pin-style-seg" style="display: inline-flex; margin-top: 6px;">
+                    <button type="button" id="settings-pin-style-square" data-pin-style="square" class="active" aria-pressed="true">Quadrat</button>
+                    <button type="button" id="settings-pin-style-dot" data-pin-style="dot" aria-pressed="false">Punkt</button>
+                    <button type="button" id="settings-pin-style-none" data-pin-style="none" aria-pressed="false">Keine</button>
+                  </div>
+                </div>
+              </div>
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-allow-diagonal-wires" checked />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Schräge Leitungen erlauben</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Diagonale Leitungsführung mit Umschalt-Taste erlauben. Aus: strikt rechtwinklig.</div>
+                </div>
+              </label>
+              <label class="settings-checkbox-label">
+                <input type="checkbox" id="settings-optimize-plan" />
+                <div>
+                  <div style="font-weight: 600; color: var(--text-main);">Schaltplan automatisch optimieren</div>
+                  <div style="font-size: 11px; color: var(--text-dim);">Fasst beim Anordnen und bei der Synthese identische Gatter zusammen, vereinfacht Doppelnegationen und nutzt Negationsblasen (○).</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title" data-i18n="settings.shortcuts_title">Tastenkürzel:</div>
+            <div style="font-size: 11px; color: var(--text-dim); margin: 4px 0 8px;" data-i18n="settings.shortcuts_hint">Klicken und neue Taste drücken…</div>
+            <div id="shortcut-list" class="shortcut-list"></div>
+            <button class="btn shortcut-reset" id="btn-shortcuts-reset" data-i18n="settings.shortcuts_reset">Standard wiederherstellen</button>
+          </div>
+
+          <!-- 3b. Oberflaechengroesse -->
+          <div class="settings-section">
+            <div class="settings-section-title">Oberflächengröße (Schrift &amp; Bedienelemente):</div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px;">Menüs, Werkzeugleiste, Palette und Eigenschaften größer oder kleiner darstellen. Die Zeichenfläche bleibt unverändert.</div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <button class="btn" id="btn-ui-scale-down" title="Kleiner">A&minus;</button>
+              <input type="range" id="settings-ui-scale" min="80" max="160" step="5" value="100" style="flex: 1;" aria-label="Oberflächengröße in Prozent" />
+              <button class="btn" id="btn-ui-scale-up" title="Größer">A+</button>
+              <span id="settings-ui-scale-value" style="min-width: 48px; text-align: right; font-family: var(--font-mono); color: var(--text-main);">100 %</span>
+            </div>
+          </div>
+
+          <!-- 4. Workbench-Design & Themes -->
+          <div class="settings-section">
+            <div class="settings-section-title">Design:</div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px;">Aussehen der Oberfläche:</div>
+            <div class="theme-card-group" id="settings-theme-cards">
+              <div class="theme-card active" data-theme="modern">
+                <div class="theme-card-preview theme-preview-modern">
+                  <div class="theme-preview-topbar"></div>
+                  <div class="theme-preview-gate"></div>
+                </div>
+                <div class="theme-card-title">Modern Dark</div>
+                <div class="theme-card-desc">Dunkles Schiefergrau, dezenter Kontrast.</div>
+              </div>
+              <div class="theme-card" data-theme="pitch_black">
+                <div class="theme-card-preview theme-preview-pitch-black">
+                  <div class="theme-preview-topbar"></div>
+                  <div class="theme-preview-gate"></div>
+                </div>
+                <div class="theme-card-title">Pitch Black</div>
+                <div class="theme-card-desc">Reines Schwarz, ohne Glow.</div>
+              </div>
+              <div class="theme-card" data-theme="java_swing">
+                <div class="theme-card-preview theme-preview-java-swing">
+                  <div class="theme-preview-topbar"></div>
+                  <div class="theme-preview-gate"></div>
+                </div>
+                <div class="theme-card-title">Java Swing</div>
+                <div class="theme-card-desc">Retro-Look der 90er, weißes Papier.</div>
+              </div>
+              <div class="theme-card" data-theme="blueprint">
+                <div class="theme-card-preview theme-preview-blueprint">
+                  <div class="theme-preview-topbar"></div>
+                  <div class="theme-preview-gate"></div>
+                </div>
+                <div class="theme-card-title">Nordic Blueprint</div>
+                <div class="theme-card-desc">Marineblau mit Reißbrett-Raster.</div>
+              </div>
+              <div class="theme-card" data-theme="light_cad">
+                <div class="theme-card-preview theme-preview-light-cad">
+                  <div class="theme-preview-topbar"></div>
+                  <div class="theme-preview-gate"></div>
+                </div>
+                <div class="theme-card-title">Clean Light</div>
+                <div class="theme-card-desc">Hell, klare Konturen.</div>
+              </div>
+            </div>
+            <select id="settings-canvas-theme" style="display: none;">
+              <option value="tech_dots" selected>tech_dots</option>
+              <option value="deep_black">deep_black</option>
+              <option value="blueprint">blueprint</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="footer-left">
+            <span>Änderungen gelten sofort.</span>
+          </div>
+          <div class="footer-right">
+            <button id="btn-reset-settings" class="btn">Auf Standard zurücksetzen</button>
+            <button id="btn-close-settings-footer" class="btn btn-primary">Fertig</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="scenario-modal" class="logic-modal scenario-modal" style="display: none;" role="dialog" aria-labelledby="scenario-modal-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+            <div>
+              <h3 id="scenario-modal-title" class="modal-title">Szenarien – von leicht bis komplex</h3>
+              <div class="modal-subtitle" id="scenario-modal-subtitle">Fertige Schaltungen zum Ausprobieren und Weiterbauen</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="btn-close-scenarios" title="Schließen">&times;</button>
+        </div>
+        <div class="scenario-toolbar">
+          <div class="scenario-levels" id="scenario-level-chips"></div>
+          <div class="scenario-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+            <input type="text" id="scenario-search-input" placeholder="Szenario suchen…" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+        <div class="modal-body scenario-body" id="scenario-grid"></div>
+        <div class="modal-footer">
+          <div class="footer-left">
+            <div class="scenario-progress"><div class="scenario-progress-bar" id="scenario-progress-bar"></div></div>
+            <span id="scenario-progress-text">0 von 38 erkundet</span>
+          </div>
+          <div class="footer-right">
+            <label class="settings-checkbox-label" style="margin: 0;"><input type="checkbox" id="chk-scenario-new-tab" /> <span>In neuem Tab öffnen</span></label>
+            <button id="btn-scenario-empty" class="btn">Leere Arbeitsfläche</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-modal" class="logic-modal" style="display: none; max-width: 760px;" role="dialog" aria-labelledby="help-modal-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon" style="font-weight: 800; font-size: 16px;">?</span>
+            <div>
+              <h3 id="help-modal-title" class="modal-title">Tastenkürzel</h3>
+              <div class="modal-subtitle">Alles Wichtige auf einen Blick</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="btn-close-help" title="Schließen">&times;</button>
+        </div>
+        <div class="modal-body help-body">
+          <div class="help-col">
+            <div class="help-title">Bauen</div>
+            <div class="help-row"><span>Bauteil platzieren</span><span>aus der Palette ziehen oder doppelklicken</span></div>
+            <div class="help-row"><span>Leitung ziehen</span><span>von Pin zu Pin ziehen, Klicks setzen Knicke</span></div>
+            <div class="help-row"><span>Eingang/Ausgang negieren</span><span>Doppelklick auf einen Gatter-Pin</span></div>
+            <div class="help-row"><span>Messpunkt setzen</span><span>„Messpunkt“ auf eine Leitung ziehen</span></div>
+            <div class="help-row"><span>Mehrfachauswahl</span><span>Rahmen ziehen oder <kbd>Umschalt</kbd>+Klick</span></div>
+            <div class="help-row"><span>Kontextmenü</span><span>Rechtsklick auf Bauteil, Leitung oder Fläche</span></div>
+            <div class="help-title">Anordnen</div>
+            <div class="help-row"><span>Auto-Anordnen</span><span data-shortcut-display="edit.layout"><kbd>A</kbd></span></div>
+            <div class="help-row"><span>Leitungen neu verlegen</span><span data-shortcut-display="edit.reroute"><kbd>L</kbd></span></div>
+            <div class="help-row"><span>Auswahl verschieben</span><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> (ein Rasterschritt)</span></div>
+            <div class="help-row"><span>Anordnen-Optionen</span><span>Pfeil neben „Auto-Anordnen“</span></div>
+          </div>
+          <div class="help-col">
+            <div class="help-title">Ansicht</div>
+            <div class="help-row"><span>Zoomen</span><span>Mausrad, <kbd>+</kbd> / <kbd>−</kbd></span></div>
+            <div class="help-row"><span>Verschieben</span><span><kbd>Leertaste</kbd> halten + ziehen, oder mittlere Maustaste</span></div>
+            <div class="help-row"><span>Alles einpassen</span><span data-shortcut-display="view.zoom_fit"><kbd>F</kbd></span></div>
+            <div class="help-row"><span>Szenarien</span><span data-shortcut-display="demos.gallery"><kbd>G</kbd></span></div>
+            <div class="help-title">Simulation</div>
+            <div class="help-row"><span>Edit ↔ Simulation</span><span data-shortcut-display="view.mode"><kbd>Tab</kbd></span></div>
+            <div class="help-row"><span>Start / Pause</span><span><kbd>Leertaste</kbd> (im Simulationsmodus)</span></div>
+            <div class="help-row"><span>Einzelschritt</span><span><kbd>.</kbd> vor, <kbd>,</kbd> zurück</span></div>
+            <div class="help-title">Bearbeiten</div>
+            <div class="help-row"><span>Rückgängig / Wiederholen</span><span><span data-shortcut-display="edit.undo"><kbd>Strg</kbd>+<kbd>Z</kbd></span> / <span data-shortcut-display="edit.redo"><kbd>Strg</kbd>+<kbd>Y</kbd></span></span></div>
+            <div class="help-row"><span>Kopieren / Einfügen / Duplizieren</span><span><span data-shortcut-display="edit.copy"><kbd>Strg</kbd>+<kbd>C</kbd></span> / <span data-shortcut-display="edit.paste"><kbd>V</kbd></span> / <span data-shortcut-display="edit.duplicate"><kbd>D</kbd></span></span></div>
+            <div class="help-row"><span>Löschen</span><span data-shortcut-display="edit.delete"><kbd>Entf</kbd></span></div>
+            <div class="help-row"><span>Wahrheitstabelle / Schaltalgebra</span><span><span data-shortcut-display="analysis.truth_table"><kbd>Strg</kbd>+<kbd>T</kbd></span> / <span data-shortcut-display="analysis.bool_synth"><kbd>Strg</kbd>+<kbd>B</kbd></span></span></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div class="footer-left">Tipp: Schalter lassen sich auch im Edit-Modus anklicken.</div>
+          <div class="footer-right"><button id="btn-close-help-footer" class="btn btn-primary">Verstanden</button></div>
+        </div>
+      </div>
+
+      <div id="more-gates-modal" class="logic-modal component-library-modal" style="display: none;" role="dialog" aria-labelledby="more-gates-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon"><span data-tabler-icon="library" data-tabler-size="18"></span></span>
+            <div>
+              <h3 id="more-gates-title" class="modal-title" data-i18n="palette.library">Bauteilbibliothek</h3>
+              <div class="modal-subtitle" data-i18n="palette.hint">Kategorie wählen oder suchen · Klick platziert das Bauteil</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" data-close-more-gates="1" data-i18n-title="palette.close" title="Schließen"><span data-tabler-icon="close" data-tabler-size="17"></span></button>
+        </div>
+        <div class="modal-body library-body">
+          <nav id="library-category-rail" class="library-category-rail" aria-label="Bauteilkategorien"></nav>
+          <div id="component-library-content" class="component-library-content"></div>
+        </div>
+        <div class="modal-footer library-footer">
+          <div id="library-delay-slot" class="library-delay-slot"></div>
+          <div class="footer-right">
+            <span class="library-tip" data-i18n="palette.dragHint">Ziehen oder klicken · Esc zum Abbrechen</span>
+            <button type="button" class="btn" data-close-more-gates="1" data-i18n="palette.close">Schließen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
