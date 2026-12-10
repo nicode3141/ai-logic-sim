@@ -891,3 +891,21 @@ Comment 2: "When clicking on the end of a gate, it should switch to wiring mode 
 - **Prompt:**
 
 > [Screenshot: AND/NOT-Gatter mit quadratischen Anschluss-Markierungen] mache eine weitere einstellung das die eingänge quadrate, punkte oder nicht da ist
+
+---
+
+## 2026-12-09 — Create readme for assignment
+
+- **Author:** nicode
+- **Branch:** `feat/kicad-prof`
+- **Related:** assignment (Programmieren mit KI)
+- **Prompt:**
+
+> please make changes to the readme (rename the correct file) to fit those tasks: 
+> Aufgabe: Programmieren mit KI
+> Entwickeln Sie eine kleine WebApp mit Hilfe einer Coding Harness.
+> Thema: frei wählbar.
+> Teamgröße: Einzelarbeit oder Gruppe mit bis zu 3 Studierenden. Bitte alle teilhabenden Matrikelnummern ins File schreiben.
+> Technische Anforderungen: Die App muss als eine einzige HTML-Seite umgesetzt werden. HTML, CSS und JavaScript dürfen verwendet werden. Alternativ kann die App als eine einzige PHP-Seite umgesetzt werden. PHP darf verwendet werden, um Daten zu verarbeiten oder anzuzeigen.
+> Zusätzlich hochladen: readme.md – Hier sollte das Programm beschrieben werden und die verwendeten Prompts aufgelistet werden. Zusätzlich wär ein kleiner Erfahrungsbericht erstrebenswert. Dieser sollte kurz auflisten, was gut lief, was eher schlecht und was sie gelernt haben.
+> Hinweis: Falls Bilder eine Rolle spielen, bitte eigene Bilder verwenden oder Bilder mit KI erstellen und kenntlich machen.
