@@ -10,6 +10,7 @@ Die App wurde als Einzelarbeit/Gruppenarbeit im Rahmen der Aufgabe „Programmie
 
 - 3038420, Nicolas Pfeifer
 - 3036906, Fabian Kuhnsch
+- 3039250, Samuel Engel
 
 ## Tools benutzt
 
@@ -17,11 +18,15 @@ Die App wurde als Einzelarbeit/Gruppenarbeit im Rahmen der Aufgabe „Programmie
 
 - T3 Code
 - Opencode
+- Antigravity (Google)
 
 #### KI Modelle
 
 - OpenCode Big Pickle
 - OpenCode Beam Free
+- Gemini 3.8 Flash
+- Gemini 4 Hydrogen
+- Gemini 4 Neon
 
 ## Technische Umsetzung
 
