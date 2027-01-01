@@ -4806,7 +4806,11 @@
           btn.addEventListener('mousedown', start);
           window.addEventListener('mouseup', () => {
             stop();
-            setTimeout(() => { handledByMouse = false; }, 0);
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(() => { handledByMouse = false; });
+            } else {
+              handledByMouse = false;
+            }
           });
           btn.addEventListener('mouseleave', stop);
           btn.addEventListener('touchstart', (e) => {
@@ -4814,7 +4818,11 @@
           }, { passive: true });
           window.addEventListener('touchend', () => {
             stop();
-            setTimeout(() => { handledByMouse = false; }, 0);
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(() => { handledByMouse = false; });
+            } else {
+              handledByMouse = false;
+            }
           });
           window.addEventListener('touchcancel', stop);
 
